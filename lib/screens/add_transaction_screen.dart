@@ -305,7 +305,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       );
       await _recurringService.addRule(rule);
       if (!kIsWeb) {
-        await ExpenseReminderService().onTransactionSaved(_selectedDate);
+        await ExpenseReminderService().evaluate(userId);
       }
     } else {
       final tx = TransactionModel(
@@ -327,7 +327,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         await _txService.addTransaction(tx);
       }
       if (!kIsWeb) {
-        await ExpenseReminderService().onTransactionSaved(tx.date);
+        await ExpenseReminderService().evaluate(userId);
         if (!_isIncome) {
           await BudgetAlertService().checkAfterExpense(
             userId: userId,

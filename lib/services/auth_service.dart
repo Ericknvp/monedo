@@ -1,3 +1,4 @@
+import 'expense_reminder_service.dart';
 // ============================================================
 // auth_service.dart
 // Maneja todo lo relacionado con autenticación de usuarios:
@@ -164,7 +165,10 @@ class AuthService {
         case 'cancelled-popup-request':
           return (null, false);
         default:
-          return ('Error al iniciar sesión con Google. Intenta de nuevo', false);
+          return (
+            'Error al iniciar sesión con Google. Intenta de nuevo',
+            false
+          );
       }
     } catch (_) {
       return ('Error al iniciar sesión con Google. Intenta de nuevo', false);
@@ -199,8 +203,7 @@ class AuthService {
     final trimmed = email.trim();
     if (trimmed.isEmpty) return 'Ingresa tu correo electrónico';
     try {
-      final origin =
-          kIsWeb ? Uri.base.origin : 'https://monedo-e7849.web.app';
+      final origin = kIsWeb ? Uri.base.origin : 'https://monedo-e7849.web.app';
       await _auth.sendPasswordResetEmail(
         email: trimmed,
         actionCodeSettings: ActionCodeSettings(
@@ -272,8 +275,7 @@ class AuthService {
 
   // ---- Indica si la cuenta tiene contraseña (no solo Google, etc.) ----
   bool get hasPasswordProvider =>
-      currentUser?.providerData.any((p) => p.providerId == 'password') ??
-      false;
+      currentUser?.providerData.any((p) => p.providerId == 'password') ?? false;
 
   // ---- Cambia la contraseña del usuario autenticado ----
   Future<String?> changePassword({
@@ -310,16 +312,15 @@ class AuthService {
   // ---- Cerrar sesión ----
   Future<void> logout() async {
     await _auth.signOut();
+    if (!kIsWeb) await ExpenseReminderService().cancel();
   }
 
   // ---- Obtiene los datos del usuario actual desde Firestore ----
   Future<UserModel?> getCurrentUserData() async {
     try {
       if (currentUser == null) return null;
-      final doc = await _firestore
-          .collection('users')
-          .doc(currentUser!.uid)
-          .get();
+      final doc =
+          await _firestore.collection('users').doc(currentUser!.uid).get();
       if (!doc.exists) return null;
       return UserModel.fromMap(doc.data()!, doc.id);
     } catch (e) {

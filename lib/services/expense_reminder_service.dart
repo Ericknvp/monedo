@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'notification_service.dart';
@@ -8,9 +9,12 @@ import 'transaction_service.dart';
 /// movimiento, comparando contra si ya hay algo registrado hoy — así nunca
 /// llega si el usuario ya cumplió, y no hace falta backend para saberlo.
 class ExpenseReminderService {
-  static const _kEnabledKey = 'reminder_enabled';
-  static const _kHourKey = 'reminder_hour';
-  static const _kMinuteKey = 'reminder_minute';
+  String get _kEnabledKey =>
+      'reminder_enabled_${FirebaseAuth.instance.currentUser?.uid}';
+  String get _kHourKey =>
+      'reminder_hour_${FirebaseAuth.instance.currentUser?.uid}';
+  String get _kMinuteKey =>
+      'reminder_minute_${FirebaseAuth.instance.currentUser?.uid}';
   static const _notifKey = 'daily_expense_reminder';
 
   static const defaultTime = TimeOfDay(hour: 20, minute: 0);
@@ -76,11 +80,12 @@ class ExpenseReminderService {
         return;
       }
 
+      if (FirebaseAuth.instance.currentUser?.uid != userId) return;
       await _notifications.scheduleAt(
         key: _notifKey,
         dateTime: target,
-        title: 'No olvides tus movimientos de hoy',
-        body: '¿Ya registraste tus gastos o ingresos de hoy en Monedo?',
+        title: 'Registra tus gastos de hoy',
+        body: '¿Ya registraste tus gastos de hoy en Monedo?',
       );
     } catch (_) {
       // No se pudo programar el recordatorio: el resto de la app sigue
@@ -92,21 +97,17 @@ class ExpenseReminderService {
     final monthTx = await _txService
         .getTransactionsByMonth(userId, now.year, now.month)
         .first;
-    return monthTx.any((t) => _isSameDay(t.date, now));
+    return monthTx.any((t) => t.countsAsExpense && _isSameDay(t.date, now));
   }
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  /// Se llama justo después de guardar un movimiento: si es de hoy, ya no
-  /// hace falta esperar a la próxima apertura de la app para cancelar el
-  /// aviso ya armado.
-  Future<void> onTransactionSaved(DateTime transactionDate) async {
-    if (!_isSameDay(transactionDate, DateTime.now())) return;
+  Future<void> cancel() async {
     try {
       await _notifications.cancel(_notifKey);
     } catch (_) {
-      // No es crítico: en el peor caso el aviso de hoy suena de más.
+      return;
     }
   }
 }
