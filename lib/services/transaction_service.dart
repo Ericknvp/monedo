@@ -1,34 +1,112 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/transaction.dart';
-import 'account_service.dart';
+import '../utils/money.dart';
 
 class TransactionService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final AccountService _accountService = AccountService();
-
-  CollectionReference get _transactions =>
+  final FirebaseFirestore _firestore;
+  TransactionService({FirebaseFirestore? db})
+      : _firestore = db ?? FirebaseFirestore.instance;
+  CollectionReference<Map<String, dynamic>> get _transactions =>
       _firestore.collection('transactions');
-  CollectionReference get _goals => _firestore.collection('goals');
 
-  // ---- Ajusta el monto ahorrado de una meta de forma atómica ----
-  // (Se implementa aquí en vez de reutilizar GoalService para evitar una
-  // dependencia circular: GoalService también depende de TransactionService.)
-  Future<void> _adjustGoalSaved(String goalId, double delta) async {
-    if (delta == 0) return;
-    await _goals.doc(goalId).update({
-      'savedAmount': FieldValue.increment(delta),
-    });
+  Future<void> addTransaction(TransactionModel item) async {
+    await _firestore.runTransaction((tr) => stage(tr, after: item));
   }
 
-  double _signedAmount(TransactionModel t) => t.isIncome ? t.amount : -t.amount;
+  // Las lecturas preceden a todas las escrituras, incluido el cursor recurrente.
+  Future<void> stage(Transaction tr,
+      {TransactionModel? before, TransactionModel? after}) async {
+    final item = after ?? before!;
+    if (after != null &&
+        (cents(after.amount) <= 0 ||
+            (after.accountId == null && after.kind != MovementKind.purchase))) {
+      throw const LedgerError('Revisa el monto y el bolsillo.');
+    }
+    if (before != null &&
+        after != null &&
+        (!before.editable ||
+            !after.editable ||
+            before.id != after.id ||
+            before.userId != after.userId)) {
+      throw const LedgerError('Este movimiento no admite edición directa.');
+    }
+    final ref =
+        before == null ? _transactions.doc() : _transactions.doc(before.id);
+    if (before != null) {
+      final snap = await tr.get(ref);
+      if (!snap.exists) return;
+      final actual = TransactionModel.fromMap(snap.data()!, snap.id);
+      final expected = before.toMap();
+      if (actual
+          .toMap()
+          .entries
+          .any((entry) => expected[entry.key] != entry.value)) {
+        throw const LedgerError('El movimiento cambió. Vuelve a abrirlo.');
+      }
+    }
+    final deltas = <String, int>{};
+    int goalDelta = 0;
+    void apply(TransactionModel t, int direction) {
+      final amount = cents(t.amount) * direction;
+      final id = t.accountId;
+      if (id != null)
+        deltas[id] = (deltas[id] ?? 0) + (t.isIncome ? amount : -amount);
+      if (t.isTransfer) {
+        final dest = t.transferAccountId;
+        if (dest == null || dest == id)
+          throw const LedgerError('Revisa los bolsillos de la transferencia.');
+        deltas[dest] = (deltas[dest] ?? 0) + amount;
+      }
+      if (t.goalId != null)
+        goalDelta += t.kind == MovementKind.saving ? amount : -amount;
+    }
 
-  // ---- Agrega una nueva transacción y ajusta el saldo del bolsillo ----
-  Future<void> addTransaction(TransactionModel transaction) async {
-    await _transactions.add(transaction.toMap());
-    if (transaction.accountId != null) {
-      await _accountService.adjustBalance(
-          transaction.accountId!, _signedAmount(transaction));
+    if (before != null) apply(before, -1);
+    if (after != null) apply(after, 1);
+    final balances = <DocumentReference<Map<String, dynamic>>, double>{};
+    for (final entry in deltas.entries) {
+      final account = _firestore.collection('accounts').doc(entry.key);
+      final data = (await tr.get(account)).data();
+      if (data == null ||
+          data['userId'] != item.userId ||
+          data['archived'] == true)
+        throw const LedgerError(
+            'El bolsillo ya no está disponible. Restáuralo antes de continuar.');
+      final balance = cents(data['balance'] as num) + entry.value;
+      if (balance < 0 &&
+          entry.value < 0 &&
+          (before?.isTransfer == true ||
+              before?.kind == MovementKind.withdrawal)) {
+        throw const LedgerError(
+            'Saldo insuficiente para deshacer esta operación.');
+      }
+      balances[account] = units(balance);
+    }
+    if (item.goalId != null) {
+      final goal = _firestore.collection('goals').doc(item.goalId);
+      final data = (await tr.get(goal)).data();
+      if (data == null ||
+          data['archived'] == true ||
+          data['userId'] != item.userId)
+        throw const LedgerError('La meta ya no está disponible.');
+      final current = cents(data['savedAmount'] as num);
+      final total = current + goalDelta;
+      if (total < 0)
+        throw const LedgerError(
+            'La meta no tiene suficiente dinero disponible.');
+      if (goalDelta > 0 && total > cents(data['targetAmount'] as num))
+        throw const LedgerError('El importe supera lo que falta para la meta.');
+      tr.update(goal, {'savedAmount': units(total)});
+    }
+    for (final entry in balances.entries) {
+      tr.update(entry.key, {'balance': entry.value});
+    }
+    if (after == null) {
+      tr.delete(ref);
+    } else if (before == null) {
+      tr.set(ref, after.toMap());
+    } else {
+      tr.update(ref, after.toMap());
     }
   }
 
@@ -72,8 +150,8 @@ class TransactionService {
   // ---- Obtiene el historial de aportes de una meta de ahorro ----
   Stream<List<TransactionModel>> getGoalContributions(
       String userId, String goalId) {
-    return getTransactions(userId)
-        .map((transactions) => transactions.where((t) => t.goalId == goalId).toList());
+    return getTransactions(userId).map((transactions) =>
+        transactions.where((t) => t.goalId == goalId).toList());
   }
 
   // ---- Obtiene transacciones dentro de un rango [start, end) ----
@@ -98,111 +176,37 @@ class TransactionService {
         'expenses': 0.0,
       };
     }
-    for (var t in transactions.where((t) => !t.isTransfer)) {
+    for (var t
+        in transactions.where((t) => t.countsAsIncome || t.countsAsExpense)) {
       final day = DateTime(t.date.year, t.date.month, t.date.day);
       final bucket = result[day];
       if (bucket == null) continue;
-      final key = t.isIncome ? 'income' : 'expenses';
-      bucket[key] = (bucket[key] ?? 0) + t.amount;
+      final key = t.countsAsIncome ? 'income' : 'expenses';
+      bucket[key] = units(cents(bucket[key] ?? 0) + cents(t.amount));
     }
     return result;
   }
 
   // ---- Edita una transacción existente y corrige el saldo del/los bolsillo(s) ----
+
   Future<void> updateTransaction(
-      TransactionModel oldTransaction, TransactionModel newTransaction) async {
-    await _transactions.doc(newTransaction.id).update(newTransaction.toMap());
-
-    if (oldTransaction.accountId == newTransaction.accountId) {
-      final delta =
-          _signedAmount(newTransaction) - _signedAmount(oldTransaction);
-      if (oldTransaction.accountId != null) {
-        await _accountService.adjustBalance(oldTransaction.accountId!, delta);
-      }
-    } else {
-      if (oldTransaction.accountId != null) {
-        await _accountService.adjustBalance(
-            oldTransaction.accountId!, -_signedAmount(oldTransaction));
-      }
-      if (newTransaction.accountId != null) {
-        await _accountService.adjustBalance(
-            newTransaction.accountId!, _signedAmount(newTransaction));
-      }
+          TransactionModel oldTransaction, TransactionModel newTransaction) =>
+      _firestore.runTransaction(
+          (tr) => stage(tr, before: oldTransaction, after: newTransaction));
+  Future<void> deleteTransaction(TransactionModel transaction) =>
+      _firestore.runTransaction((tr) => stage(tr, before: transaction));
+  double calculateBalance(List<TransactionModel> items) =>
+      units(cents(calculateIncome(items)) - cents(calculateExpenses(items)));
+  double calculateIncome(List<TransactionModel> items) =>
+      moneyTotal(items.where((t) => t.countsAsIncome).map((t) => t.amount));
+  double calculateExpenses(List<TransactionModel> items) =>
+      moneyTotal(items.where((t) => t.countsAsExpense).map((t) => t.amount));
+  Map<String, double> getExpensesByCategory(List<TransactionModel> items) {
+    final totals = <String, double>{};
+    for (final t in items.where((t) => t.countsAsExpense)) {
+      totals[t.category] =
+          units(cents(totals[t.category] ?? 0) + cents(t.amount));
     }
-
-    if (oldTransaction.goalId == newTransaction.goalId) {
-      if (oldTransaction.goalId != null) {
-        final delta = newTransaction.amount - oldTransaction.amount;
-        await _adjustGoalSaved(oldTransaction.goalId!, delta);
-      }
-    } else {
-      if (oldTransaction.goalId != null) {
-        await _adjustGoalSaved(
-            oldTransaction.goalId!, -oldTransaction.amount);
-      }
-      if (newTransaction.goalId != null) {
-        await _adjustGoalSaved(
-            newTransaction.goalId!, newTransaction.amount);
-      }
-    }
-  }
-
-  // ---- Elimina una transacción y revierte su efecto en el bolsillo y la meta ----
-  //
-  // Si es una transferencia, revierte el saldo de ambos bolsillos
-  // involucrados (origen y destino) para no dejarla a medias.
-  Future<void> deleteTransaction(TransactionModel transaction) async {
-    await _transactions.doc(transaction.id).delete();
-    if (transaction.accountId != null) {
-      await _accountService.adjustBalance(
-          transaction.accountId!, -_signedAmount(transaction));
-    }
-    if (transaction.isTransfer && transaction.transferAccountId != null) {
-      await _accountService.adjustBalance(
-          transaction.transferAccountId!, -transaction.amount);
-    }
-    if (transaction.goalId != null) {
-      await _adjustGoalSaved(
-          transaction.goalId!, -transaction.amount);
-    }
-  }
-
-  // ---- Calcula el balance total (excluye transferencias entre bolsillos propios) ----
-  double calculateBalance(List<TransactionModel> transactions) {
-    double balance = 0;
-    for (var t in transactions) {
-      if (t.isTransfer) continue;
-      if (t.isIncome) {
-        balance += t.amount;
-      } else {
-        balance -= t.amount; // Incluye ahorros (categoría 'Ahorro')
-      }
-    }
-    return balance;
-  }
-
-  // ---- Calcula el total de ingresos (excluye transferencias entre bolsillos propios) ----
-  double calculateIncome(List<TransactionModel> transactions) {
-    return transactions
-        .where((t) => t.isIncome && !t.isTransfer)
-        .fold(0.0, (sum, t) => sum + t.amount);
-  }
-
-  // ---- Calcula el total de gastos (incluye ahorros, excluye transferencias) ----
-  double calculateExpenses(List<TransactionModel> transactions) {
-    return transactions
-        .where((t) => !t.isIncome && !t.isTransfer)
-        .fold(0.0, (sum, t) => sum + t.amount);
-  }
-
-  // ---- Agrupa gastos por categoría para las gráficas (excluye transferencias) ----
-  Map<String, double> getExpensesByCategory(
-      List<TransactionModel> transactions) {
-    final Map<String, double> categoryMap = {};
-    for (var t in transactions.where((t) => !t.isIncome && !t.isTransfer)) {
-      categoryMap[t.category] =
-          (categoryMap[t.category] ?? 0) + t.amount;
-    }
-    return categoryMap;
+    return totals;
   }
 }
