@@ -236,10 +236,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               CoachStep(
                 key: _tourAccountsCardKey,
-                title: 'Dónde está tu dinero',
+                title: 'Mis bolsillos',
                 description:
-                    'Aquí ves en qué cuentas o bolsillos está repartido tu '
-                    'dinero. Tócala para agregar o administrar los tuyos.',
+                    'Toca un bolsillo para editar su nombre o actualizar el saldo. Usa Ver todos para administrarlos.',
                 align: isDesktop ? ContentAlign.top : ContentAlign.bottom,
               ),
               if (isDesktop)

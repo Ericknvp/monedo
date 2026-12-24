@@ -33,7 +33,12 @@ class AccountsSummaryCard extends StatelessWidget {
                     TextButton.styleFrom(foregroundColor: AppTheme.secondary),
                 child: Text(accounts.isEmpty ? 'Agregar' : 'Ver todos'))
           ]),
-          const SizedBox(height: 6),
+          if (accounts.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text('Toca un bolsillo para editar su saldo.',
+                    style: GoogleFonts.beVietnamPro(
+                        fontSize: 13, color: AppTheme.onSurfaceVariant))),
           if (accounts.isEmpty)
             InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -113,7 +118,10 @@ class AccountsSummaryCard extends StatelessWidget {
                                       style: GoogleFonts.beVietnamPro(
                                           color: AppTheme.onSurfaceVariant,
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w500)))
+                                          fontWeight: FontWeight.w500))),
+                              const SizedBox(width: 4),
+                              Icon(Icons.edit_outlined,
+                                  size: 15, color: AppTheme.onSurfaceVariant)
                             ]),
                             const SizedBox(height: 10),
                             FittedBox(
