@@ -435,8 +435,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     final now = DateTime.now();
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
-    if (isDesktop) return _buildDesktop(userId, now);
-    return _buildMobile(userId, now);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: reduced ? 140 : 390),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, child) => Opacity(
+            opacity: v,
+            child: Transform.translate(
+                offset: Offset(0, reduced ? 0 : 14 * (1 - v)), child: child)),
+        child:
+            isDesktop ? _buildDesktop(userId, now) : _buildMobile(userId, now));
   }
 
   // ── DESKTOP ───────────────────────────────────────────────────
