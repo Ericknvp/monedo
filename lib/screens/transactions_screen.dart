@@ -27,14 +27,18 @@ import 'recurring_transactions_screen.dart';
 enum _DateFilterMode { all, month, range }
 
 class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen(
+      {super.key, this.service, this.userId, this.accounts});
+  final TransactionService? service;
+  final String? userId;
+  final Stream<List<AccountModel>>? accounts;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
-  final _txService = TransactionService();
+  late final _txService = widget.service ?? TransactionService();
   final _searchCtrl = TextEditingController();
   String _filter = 'Todos';
   String _searchQuery = '';
@@ -84,9 +88,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   @override
   void initState() {
     super.initState();
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final userId =
+        widget.userId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
     _txStream = _txService.getTransactions(userId);
-    _accountsStream =
+    _accountsStream = widget.accounts ??
         AccountService().getAccounts(userId, includeArchived: true);
   }
 
@@ -910,7 +915,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             return Center(
                 child: OutlinedButton.icon(
                     onPressed: () => setState(() => _txStream =
-                        _txService.getTransactions(
+                        _txService.getTransactions(widget.userId ??
                             FirebaseAuth.instance.currentUser!.uid)),
                     icon: const Icon(Icons.refresh),
                     label: const Text('Reintentar cargar movimientos')));
