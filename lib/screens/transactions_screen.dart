@@ -250,7 +250,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
+        builder: (ctx, setSheetState) => SingleChildScrollView(
           padding: EdgeInsets.only(
             left: 24,
             right: 24,
@@ -373,6 +373,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     setState(() {
+                      _expanded = false;
                       _dateMode = mode;
                       _filterMonth = month;
                       _filterYear = year;
@@ -416,7 +417,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
+        builder: (ctx, setSheetState) => SingleChildScrollView(
           padding: EdgeInsets.only(
             left: 24,
             right: 24,
@@ -487,6 +488,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     setState(() {
+                      _expanded = false;
                       _selectedCategories = selected;
                       _currentPage = 0;
                     });
@@ -525,7 +527,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
+        builder: (ctx, setSheetState) => SingleChildScrollView(
           padding: EdgeInsets.only(
             left: 24,
             right: 24,
@@ -596,6 +598,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     setState(() {
+                      _expanded = false;
                       _selectedAccountIds = selected;
                       _currentPage = 0;
                     });
@@ -652,14 +655,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
               const SizedBox(width: 7),
             ],
-            Text(
+            Flexible(
+                child: Text(
               label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.beVietnamPro(
                 color: selected ? Colors.white : AppTheme.onSurfaceVariant,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
-            ),
+            )),
             if (selected) ...[
               const SizedBox(width: 6),
               const Icon(Icons.check_rounded, size: 14, color: Colors.white),
