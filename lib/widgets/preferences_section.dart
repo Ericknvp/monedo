@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import '../screens/ledger_audit_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -108,6 +109,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
 
     final newUsername = await showDialog<String>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: AppTheme.surfaceContainerLowest,
@@ -264,6 +266,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
             builder: (_) => const SizedBox.shrink(),
             onTap: () => showDialog(
               context: context,
+              animationStyle: modalMotion(context),
               builder: (_) => const ChangePasswordDialog(),
             ),
           ),

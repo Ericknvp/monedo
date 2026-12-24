@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import '../widgets/section_navigation.dart';
 import '../utils/money.dart';
 import '../utils/balance_visibility.dart';
@@ -403,6 +404,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Future<bool?> _confirmLogout() => showDialog<bool>(
         context: context,
+        animationStyle: modalMotion(context),
         builder: (ctx) => AlertDialog(
           backgroundColor: AppTheme.surfaceContainerLowest,
           shape:
@@ -1327,6 +1329,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<bool> _deleteTransaction(TransactionModel t) async {
     final confirm = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

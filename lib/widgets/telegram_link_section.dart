@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -71,6 +72,7 @@ class _TelegramLinkSectionState extends State<TelegramLinkSection> {
   Future<void> _confirmUnlink() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

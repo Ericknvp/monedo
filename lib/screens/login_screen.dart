@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -155,6 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? null
                   : () => showDialog(
                       context: context,
+                      animationStyle: modalMotion(context),
                       builder: (_) => const ForgotPasswordDialog()),
               style: TextButton.styleFrom(
                   foregroundColor: AppTheme.secondary,

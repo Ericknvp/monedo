@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/update_service.dart';
@@ -16,6 +17,7 @@ Future<void> checkAndShowUpdateDialog(BuildContext context) async {
 
   showDialog(
     context: context,
+    animationStyle: modalMotion(context),
     builder: (ctx) => AlertDialog(
       backgroundColor: AppTheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

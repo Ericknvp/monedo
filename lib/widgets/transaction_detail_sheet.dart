@@ -44,6 +44,7 @@ Future<void> showTransactionDetail(
   if (isDesktop) {
     return showDialog(
       context: context,
+      animationStyle: modalMotion(context),
       barrierColor: Colors.black.withOpacity(0.55),
       builder: (_) => _DesktopDetailDialog(
         transaction: transaction,

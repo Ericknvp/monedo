@@ -164,6 +164,7 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
   Future<bool> _confirmDelete(TransactionModel t) async {
     final confirm = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ Future<bool?> showTelegramLinkDialog(
 }) {
   return showDialog<bool>(
     context: context,
+    animationStyle: modalMotion(context),
     barrierDismissible: false,
     builder: (_) => TelegramLinkDialog(username: username),
   );

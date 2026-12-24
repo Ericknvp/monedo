@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
@@ -13,6 +14,7 @@ Future<DateTime?> showAppDatePicker(
 }) {
   return showDialog<DateTime>(
     context: context,
+    animationStyle: modalMotion(context),
     barrierColor: Colors.black.withOpacity(0.45),
     builder: (_) => _AppDatePickerDialog(
       initialDate: initialDate,

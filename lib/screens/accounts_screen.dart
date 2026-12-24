@@ -31,6 +31,7 @@ Future<String?> showAddAccountSheet(
   if (isDesktop) {
     return showDialog<String>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.all(24),
@@ -150,6 +151,7 @@ Future<void> showEditAccountDialog(
               if (parsed != account.balance) {
                 final confirmed = await showDialog<bool>(
                   context: ctx,
+                  animationStyle: modalMotion(ctx),
                   builder: (confirmCtx) => AlertDialog(
                     backgroundColor: AppTheme.surfaceContainerLowest,
                     shape: RoundedRectangleBorder(
@@ -226,6 +228,7 @@ Future<void> showTransferSheet(
   if (isDesktop) {
     return showDialog(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.all(24),
@@ -311,6 +314,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     }
     final confirm = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

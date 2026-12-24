@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -184,6 +185,7 @@ Future<bool> confirmDestructiveAction(
 }) async {
   final confirm = await showDialog<bool>(
     context: context,
+    animationStyle: modalMotion(context),
     builder: (ctx) => AlertDialog(
       backgroundColor: AppTheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

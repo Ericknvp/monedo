@@ -116,6 +116,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final uid = _userId;
     final confirm = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

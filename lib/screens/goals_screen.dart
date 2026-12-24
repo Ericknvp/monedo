@@ -396,6 +396,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     if (isDesktop) {
       showDialog(
         context: context,
+        animationStyle: modalMotion(context),
         builder: (_) => Dialog(
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.all(24),
@@ -1173,6 +1174,7 @@ class _GoalCardState extends State<_GoalCard> {
     bool busy = false;
     await showDialog<void>(
         context: context,
+        animationStyle: modalMotion(context),
         barrierDismissible: false,
         builder: (dialog) => StatefulBuilder(
             builder: (ctx, refresh) => PopScope(
@@ -1264,6 +1266,7 @@ class _GoalCardState extends State<_GoalCard> {
     }
     final confirm = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
