@@ -1,3 +1,4 @@
+import '../utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/account.dart';
@@ -16,7 +17,7 @@ class TransferPreview extends StatelessWidget {
     if (from.id == to.id || value == null || !value.isFinite || value <= 0) {
       return const SizedBox.shrink();
     }
-    if (value > from.balance) {
+    if (cents(value) > cents(from.balance)) {
       return Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text('Saldo insuficiente en ${from.name}',
@@ -54,8 +55,8 @@ class TransferPreview extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.primary)),
-          row(from.name, from.balance - value),
-          row(to.name, to.balance + value),
+          row(from.name, units(cents(from.balance) - cents(value))),
+          row(to.name, units(cents(to.balance) + cents(value))),
         ]));
   }
 }

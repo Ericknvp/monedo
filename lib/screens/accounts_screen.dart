@@ -213,7 +213,13 @@ Future<void> showTransferSheet(
   required List<AccountModel> accounts,
 }) {
   final isDesktop = MediaQuery.of(context).size.width >= 900;
-
+  final stream =
+      AccountService().getAccounts(FirebaseAuth.instance.currentUser!.uid);
+  Widget liveSheet(bool desktop) => StreamBuilder<List<AccountModel>>(
+      stream: stream,
+      initialData: accounts,
+      builder: (context, snapshot) => _TransferSheet(
+          accounts: snapshot.data ?? accounts, isDialog: desktop));
   if (isDesktop) {
     return showDialog(
       context: context,
@@ -229,7 +235,7 @@ Future<void> showTransferSheet(
               clipBehavior: Clip.antiAlias,
               elevation: 4,
               shadowColor: Colors.black.withValues(alpha: 0.12),
-              child: _TransferSheet(accounts: accounts, isDialog: true),
+              child: liveSheet(true),
             ),
           ),
         ),
@@ -244,7 +250,7 @@ Future<void> showTransferSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (ctx) => _TransferSheet(accounts: accounts, isDialog: false),
+    builder: (ctx) => liveSheet(false),
   );
 }
 
@@ -1097,7 +1103,7 @@ class _TransferSheetState extends State<_TransferSheet> {
       setState(() => _amountError = 'Ingresa un monto mayor que cero');
       return;
     }
-    if (amount > from.balance) return;
+    if (cents(amount) > cents(from.balance)) return;
     setState(() {
       _saving = true;
       _error = null;
