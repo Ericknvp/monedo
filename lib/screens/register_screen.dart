@@ -19,6 +19,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _usernameFocus = FocusNode();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -51,10 +52,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ? 'Las contraseñas no coinciden'
               : null;
     });
-    return _usernameError == null &&
-        _emailError == null &&
-        _passwordError == null &&
-        _confirmError == null;
+    if (_usernameError != null) {
+      _usernameFocus.requestFocus();
+      return false;
+    }
+    if (_emailError != null) {
+      _emailFocus.requestFocus();
+      return false;
+    }
+    if (_passwordError != null) {
+      _passwordFocus.requestFocus();
+      return false;
+    }
+    if (_confirmError != null) {
+      _confirmFocus.requestFocus();
+      return false;
+    }
+    return true;
   }
 
   Future<void> _register() async {
@@ -110,6 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    _usernameFocus.dispose();
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -140,6 +155,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       AppTextField(
         controller: _usernameController,
+        focusNode: _usernameFocus,
         label: 'Nombre de usuario',
         icon: Icons.person_outline_rounded,
         textCapitalization: TextCapitalization.words,

@@ -18,6 +18,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _emailFocus = FocusNode();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _passwordFocus = FocusNode();
@@ -34,7 +35,15 @@ class _LoginScreenState extends State<LoginScreen> {
           ? 'Ingresa tu contraseña'
           : null;
     });
-    return _emailError == null && _passwordError == null;
+    if (_emailError != null) {
+      _emailFocus.requestFocus();
+      return false;
+    }
+    if (_passwordError != null) {
+      _passwordFocus.requestFocus();
+      return false;
+    }
+    return true;
   }
 
   Future<void> _login() async {
@@ -91,6 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _emailFocus.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _passwordFocus.dispose();
@@ -111,6 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       AppTextField(
         controller: _emailController,
+        focusNode: _emailFocus,
         label: 'Correo electrónico',
         icon: Icons.email_outlined,
         keyboardType: TextInputType.emailAddress,
