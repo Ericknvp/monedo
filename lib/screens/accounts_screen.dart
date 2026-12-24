@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/account.dart';
@@ -39,8 +38,8 @@ Future<String?> showAddAccountSheet(
               color: AppTheme.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,
-              elevation: 24,
-              shadowColor: Colors.black.withOpacity(0.4),
+              elevation: 4,
+              shadowColor: Colors.black.withValues(alpha: 0.12),
               child: _AddAccountSheet(userId: userId, isDialog: true),
             ),
           ),
@@ -222,8 +221,8 @@ Future<void> showTransferSheet(
               color: AppTheme.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,
-              elevation: 24,
-              shadowColor: Colors.black.withOpacity(0.4),
+              elevation: 4,
+              shadowColor: Colors.black.withValues(alpha: 0.12),
               child: _TransferSheet(accounts: accounts, isDialog: true),
             ),
           ),
@@ -253,7 +252,7 @@ Future<void> openAccountsScreen(BuildContext context) {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => const AccountsScreen(isDialog: true),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
@@ -378,8 +377,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
             color: AppTheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
-            elevation: 24,
-            shadowColor: Colors.black.withOpacity(0.4),
+            elevation: 4,
+            shadowColor: Colors.black.withValues(alpha: 0.12),
             child: Column(
               children: [
                 Padding(
@@ -390,7 +389,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppTheme.secondary.withOpacity(0.12),
+                          color: AppTheme.secondary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Icon(Icons.account_balance_wallet_outlined,
@@ -452,11 +451,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.account_balance_wallet_rounded,
+                              const Icon(Icons.account_balance_wallet_rounded,
                                   color: AppTheme.secondaryFixed, size: 16),
                               const SizedBox(width: 8),
                               Text(
-                                'Balance total',
+                                'Saldo total',
                                 style: GoogleFonts.beVietnamPro(
                                   color: AppTheme.secondaryFixed,
                                   fontSize: 13,
@@ -464,19 +463,21 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 ),
                               ),
                               const Spacer(),
-                              BalanceVisibilityToggle(color: AppTheme.secondaryFixed),
+                              const BalanceVisibilityToggle(color: AppTheme.secondaryFixed),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          MaskedAmount(
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: MaskedAmount(
                             total,
-                            animate: true,
+                            animate: !MediaQuery.disableAnimationsOf(context),
                             style: GoogleFonts.plusJakartaSans(
                               color: Colors.white,
                               fontSize: 30,
                               fontWeight: FontWeight.w700,
                             ),
-                          ),
+                          )),
                           const SizedBox(height: 4),
                           Text(
                             '${accounts.length} ${accounts.length == 1 ? 'bolsillo' : 'bolsillos'}',
@@ -579,7 +580,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                     width: 40,
                                     height: 40,
                                     decoration: BoxDecoration(
-                                      color: color.withOpacity(0.1),
+                                      color: color.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Icon(
@@ -799,7 +800,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppTheme.secondary.withOpacity(0.12),
+              color: AppTheme.secondary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(Icons.account_balance_wallet_rounded,
@@ -926,7 +927,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         decoration: BoxDecoration(
           color: selected
-              ? AppTheme.secondary.withOpacity(0.08)
+              ? AppTheme.secondary.withValues(alpha: 0.08)
               : AppTheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -1068,7 +1069,7 @@ class _TransferSheetState extends State<_TransferSheet> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppTheme.secondary.withOpacity(0.12),
+              color: AppTheme.secondary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(Icons.swap_horiz_rounded,
