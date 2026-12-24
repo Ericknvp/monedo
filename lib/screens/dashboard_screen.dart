@@ -482,7 +482,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _buildSidebar() {
     return Container(
       key: _tourNavKey,
-      width: 280,
+      width: 248,
       decoration: const BoxDecoration(
         color: AppTheme.navyFixed,
         border: Border(right: BorderSide(color: Colors.white10)),
@@ -515,18 +515,28 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ),
 
-          // Nav
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Column(
-              children: _navItems.asMap().entries.map((e) {
-                return _sidebarItem(e.value.$1, e.value.$2, e.key);
-              }).toList(),
-            ),
-          ),
-
-          const Spacer(),
-
+          Expanded(
+              child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  children: [
+                for (final e in _navItems.asMap().entries) ...[
+                  if ([0, 4, 7].contains(e.key))
+                    Padding(
+                        padding:
+                            EdgeInsets.fromLTRB(14, e.key == 0 ? 0 : 22, 8, 10),
+                        child: Text(
+                            e.key == 0
+                                ? 'Resumen'
+                                : e.key == 4
+                                    ? 'Organización'
+                                    : 'Cuenta',
+                            style: GoogleFonts.beVietnamPro(
+                                color: AppTheme.onPrimaryFixedVariant,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600))),
+                  _sidebarItem(e.value.$1, e.value.$2, e.key)
+                ]
+              ])),
           // User footer
           Container(
             margin: const EdgeInsets.all(12),
@@ -546,7 +556,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ),
                   child: Center(
                     child: Text(
-                      (_currentUser?.username ?? 'U')[0].toUpperCase(),
+                      ((_currentUser?.username.isNotEmpty ?? false)
+                              ? _currentUser!.username
+                              : 'U')
+                          .characters
+                          .first
+                          .toUpperCase(),
                       style: GoogleFonts.plusJakartaSans(
                         color: AppTheme.onSecondaryFixed,
                         fontWeight: FontWeight.w700,
@@ -589,39 +604,52 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _sidebarItem(IconData icon, String label, int index) {
-    final isSelected = _selectedIndex == index;
-    return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: () => _setIndex(index),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            margin: const EdgeInsets.symmetric(vertical: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-            decoration: BoxDecoration(
-              color: isSelected ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(100),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  color: isSelected ? AppTheme.navyFixed : Colors.white,
-                  size: 20,
-                ),
-                const SizedBox(width: 14),
-                Text(
-                  label,
-                  style: GoogleFonts.beVietnamPro(
-                    color: isSelected ? AppTheme.navyFixed : Colors.white,
-                    fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ));
+    final selected = _selectedIndex == index;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final tint = selected
+        ? AppTheme.secondaryFixed
+        : Colors.white.withValues(alpha: .85);
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Semantics(
+            selected: selected,
+            button: true,
+            child: Material(
+                animationDuration: Duration(milliseconds: still ? 0 : 180),
+                color: selected
+                    ? AppTheme.secondaryFixed.withValues(alpha: .13)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(13),
+                child: InkWell(
+                    onTap: () => _setIndex(index),
+                    hoverColor: Colors.white10,
+                    focusColor: Colors.white12,
+                    borderRadius: BorderRadius.circular(13),
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 13),
+                        child: Row(children: [
+                          AnimatedSlide(
+                              offset: Offset(!still && selected ? 0.1 : 0, 0),
+                              duration: const Duration(milliseconds: 170),
+                              curve: Curves.easeOutCubic,
+                              child: Icon(icon, size: 21, color: tint)),
+                          const SizedBox(width: 14),
+                          Expanded(
+                              child: Text(label,
+                                  style: GoogleFonts.beVietnamPro(
+                                      fontSize: 14,
+                                      color: tint,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500))),
+                          AnimatedScale(
+                              scale: selected ? 1 : 0,
+                              duration: Duration(milliseconds: still ? 0 : 180),
+                              curve: Curves.easeOutCubic,
+                              child: const Icon(Icons.circle,
+                                  size: 7, color: AppTheme.secondaryFixed))
+                        ]))))));
   }
 
   Widget _buildDesktopHeader(String userId) {
