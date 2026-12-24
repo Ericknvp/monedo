@@ -138,7 +138,8 @@ class _MaskedAmountState extends State<MaskedAmount>
               maxLines: widget.maxLines,
               overflow: widget.overflow);
         }
-        final baseColor = widget.style?.color ?? DefaultTextStyle.of(context).style.color;
+        final baseColor =
+            widget.style?.color ?? DefaultTextStyle.of(context).style.color;
         return TweenAnimationBuilder<double>(
           tween: Tween(begin: _from, end: _to),
           duration: const Duration(milliseconds: 1300),
@@ -156,7 +157,8 @@ class _MaskedAmountState extends State<MaskedAmount>
                 }
                 return Text(
                   CurrencyFormatter.format(value),
-                  style: (widget.style ?? const TextStyle()).copyWith(color: color),
+                  style: (widget.style ?? const TextStyle())
+                      .copyWith(color: color),
                   maxLines: widget.maxLines,
                   overflow: widget.overflow,
                 );
@@ -173,7 +175,8 @@ class _MaskedAmountState extends State<MaskedAmount>
 /// app. Reactivo a [BalanceVisibility.hiddenNotifier] para reflejar el
 /// estado actual sin importar desde qué tarjeta se togglee.
 class BalanceVisibilityToggle extends StatelessWidget {
-  const BalanceVisibilityToggle({super.key, required this.color, this.size = 18});
+  const BalanceVisibilityToggle(
+      {super.key, required this.color, this.size = 18});
 
   final Color color;
   final double size;
@@ -182,18 +185,23 @@ class BalanceVisibilityToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: BalanceVisibility.hiddenNotifier,
-      builder: (context, hidden, _) => InkWell(
-        borderRadius: BorderRadius.circular(100),
-        onTap: BalanceVisibility.toggle,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Icon(
-            hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-            color: color,
-            size: size,
-          ),
-        ),
-      ),
+      builder: (context, hidden, _) => IconButton(
+          tooltip: hidden ? 'Mostrar saldos' : 'Ocultar saldos',
+          onPressed: BalanceVisibility.toggle,
+          icon: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: Tween<double>(begin: .78, end: 1).animate(animation),
+                  child: FadeTransition(opacity: animation, child: child)),
+              child: Icon(
+                  hidden
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                  key: ValueKey(hidden),
+                  color: color,
+                  size: size))),
     );
   }
 }
