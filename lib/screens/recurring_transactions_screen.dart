@@ -1,3 +1,6 @@
+import '../services/transaction_service.dart';
+import '../models/transaction.dart';
+import '../widgets/masked_balance.dart';
 import '../utils/recurrence_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -89,6 +92,56 @@ Future<void> openRecurringTransactionsScreen(BuildContext context) {
     context,
     MaterialPageRoute(builder: (_) => const RecurringTransactionsScreen()),
   );
+}
+
+void _history(BuildContext context, RecurringTransactionModel rule) {
+  final stream = TransactionService().getTransactions(rule.userId);
+  showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+              child: Column(children: [
+            Text('Historial de la regla',
+                style: Theme.of(context).textTheme.titleLarge),
+            Expanded(
+                child: StreamBuilder<List<TransactionModel>>(
+                    stream: stream,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError)
+                        return const Center(
+                            child: Text('No se pudo cargar el historial.'));
+                      if (!snapshot.hasData)
+                        return const Center(child: CircularProgressIndicator());
+                      final entries = snapshot.data!
+                          .where((t) => t.recurringId == rule.id)
+                          .toList();
+                      if (entries.isEmpty)
+                        return const Center(
+                            child: Text('Aún no hay movimientos registrados.'));
+                      return ListView.builder(
+                          itemCount: entries.length,
+                          itemBuilder: (context, index) {
+                            final t = entries[index];
+                            return ListTile(
+                                title: Text(t.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                                subtitle: Text(MaterialLocalizations.of(context)
+                                    .formatMediumDate(t.date)),
+                                trailing: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                        maxWidth:
+                                            MediaQuery.sizeOf(context).width *
+                                                .36),
+                                    child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: MaskedAmount(t.isIncome
+                                            ? t.amount
+                                            : -t.amount))));
+                          });
+                    }))
+          ])));
 }
 
 class RecurringTransactionsScreen extends StatelessWidget {
@@ -286,6 +339,9 @@ class RecurringTransactionsScreen extends StatelessWidget {
                               fontSize: 12,
                             ),
                           ),
+                          TextButton(
+                              onPressed: () => _history(context, r),
+                              child: const Text("Ver historial")),
                         ],
                       ),
                     ),
