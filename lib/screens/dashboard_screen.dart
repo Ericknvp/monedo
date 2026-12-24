@@ -659,6 +659,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ── DESKTOP HOME ──────────────────────────────────────────────
+  Widget _accountSection(
+      AsyncSnapshot<List<AccountModel>> snapshot, String userId) {
+    if (snapshot.hasError)
+      return const Text('No se pudieron cargar los bolsillos.');
+    if (!snapshot.hasData)
+      return const LinearProgressIndicator(
+          minHeight: 2, semanticsLabel: 'Cargando bolsillos');
+    return _homeEntry(
+        70,
+        AccountsSummaryCard(
+            key: _tourAccountsCardKey,
+            onAdd: () => showAddAccountSheet(context, userId: userId),
+            accounts: snapshot.requireData));
+  }
+
   Widget _homeEntry(int delay, Widget child) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
     return FadeSlideIn(delay: Duration(milliseconds: delay), child: child);
@@ -711,13 +726,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           privacyToggleKey: _tourPrivacyToggleKey)),
                   const SizedBox(height: 24),
 
-                  _homeEntry(
-                      70,
-                      AccountsSummaryCard(
-                          key: _tourAccountsCardKey,
-                          onAdd: () =>
-                              showAddAccountSheet(context, userId: userId),
-                          accounts: accSnap.data ?? [])),
+                  _accountSection(accSnap, userId),
                   const SizedBox(height: 24),
 
                   // Franja de métricas: un solo contenedor dividido en vez de
@@ -1390,13 +1399,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           expenses: monthSnap.hasData ? expenses : null,
                           privacyToggleKey: _tourPrivacyToggleKey)),
                   const SizedBox(height: 20),
-                  _homeEntry(
-                      70,
-                      AccountsSummaryCard(
-                          key: _tourAccountsCardKey,
-                          onAdd: () =>
-                              showAddAccountSheet(context, userId: userId),
-                          accounts: accSnap.data ?? [])),
+                  _accountSection(accSnap, userId),
                   const SizedBox(height: 16),
                   _homeEntry(
                       130, _buildRecentPanel(monthTx, monthSnap, limit: 5)),
