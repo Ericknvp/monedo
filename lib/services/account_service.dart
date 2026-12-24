@@ -67,17 +67,19 @@ class AccountService {
           await _transactions.where('userId', isEqualTo: userId).get();
       orphanedTx = txSnap.docs.where((d) {
         final data = d.data() as Map<String, dynamic>;
-        return data['accountId'] == null;
+        return data['accountId'] == null &&
+            data['operation'] != 'purchase' &&
+            data['transferAccountId'] == null;
       }).toList();
 
-      var legacyBalance = 0.0;
+      var legacyBalance = 0;
       for (final d in orphanedTx) {
         final data = d.data() as Map<String, dynamic>;
-        final amount = (data['amount'] ?? 0).toDouble();
+        final amount = cents(data['amount'] as num);
         final isIncome = data['isIncome'] ?? false;
         legacyBalance += isIncome ? amount : -amount;
       }
-      startingBalance += legacyBalance;
+      startingBalance = units(cents(initialBalance) + legacyBalance);
     }
 
     final doc = _accounts.doc();
