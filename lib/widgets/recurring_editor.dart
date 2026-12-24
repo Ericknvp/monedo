@@ -124,6 +124,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
   late bool _noEndDate;
   DateTime? _endDate;
   bool _isLoading = false;
+  late bool _paused;
 
   bool get _isEditing => widget.current != null;
 
@@ -136,6 +137,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
       text:
           current != null ? CurrencyFormatter.formatNumber(current.amount) : '',
     );
+    _paused = current?.paused ?? false;
     _isIncome = current?.isIncome ?? false;
     _category = current?.category ?? 'Otros';
     _accountId = current?.accountId;
@@ -166,14 +168,23 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
   }
 
   Future<void> _save() async {
+    if (_isLoading) return;
     final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
-    if (_titleCtrl.text.trim().isEmpty || amount == null || amount <= 0) {
+    if (_titleCtrl.text.trim().isEmpty ||
+        amount == null ||
+        amount <= 0 ||
+        _accountId == null ||
+        (!_noEndDate && _endDate == null)) {
+      showAppToast(context,
+          message: 'Revisa descripción, monto, bolsillo y fecha de fin.',
+          icon: Icons.error_outline_rounded);
       return;
     }
     setState(() => _isLoading = true);
     final current = widget.current;
     final base = RecurringTransactionModel(
       id: current?.id ?? '',
+      paused: _paused,
       userId: widget.userId,
       title: _titleCtrl.text.trim(),
       amount: amount,
@@ -289,6 +300,14 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_isEditing)
+          SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Pausar recurrencia'),
+              subtitle: const Text(
+                  'Al reanudar se omitirán las fechas de la pausa. La próxima ejecución será después de hoy.'),
+              value: _paused,
+              onChanged: (v) => setState(() => _paused = v)),
         AppTextField(
           controller: _titleCtrl,
           label: 'Descripción',

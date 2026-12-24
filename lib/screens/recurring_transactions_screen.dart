@@ -1,3 +1,4 @@
+import '../utils/recurrence_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -49,9 +50,7 @@ String _summary(RecurringTransactionModel r) {
     case RecurrenceFrequency.yearly:
       final day = r.dayOfMonth ?? r.startDate.day;
       final month = _monthNames[r.startDate.month - 1];
-      return n == 1
-          ? 'Cada año · $day $month'
-          : 'Cada $n años · $day $month';
+      return n == 1 ? 'Cada año · $day $month' : 'Cada $n años · $day $month';
   }
 }
 
@@ -227,6 +226,17 @@ class RecurringTransactionsScreen extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (context, i) {
             final r = rules[i];
+            final next = nextOccurrence(r);
+            String short(DateTime d) => '${d.day}/${d.month}/${d.year}';
+            final status = r.paused
+                ? 'En pausa'
+                : r.accountId == null
+                    ? 'Revisa el bolsillo'
+                    : next == null
+                        ? 'Finalizada'
+                        : next.isBefore(calendarDate(DateTime.now()))
+                            ? 'Pendiente · ${short(next)}'
+                            : 'Próxima · ${short(next)}';
             return InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () =>
@@ -250,7 +260,8 @@ class RecurringTransactionsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(CategoryIconRegistry.iconFor(r.category),
-                          size: 20, color: CategoryColors.forCategory(r.category)),
+                          size: 20,
+                          color: CategoryColors.forCategory(r.category)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -269,7 +280,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            _summary(r),
+                            '${_summary(r)}\n$status${r.lastGeneratedDate == null ? "" : "\nÚltima fecha procesada · ${short(r.lastGeneratedDate!)}"}',
                             style: GoogleFonts.beVietnamPro(
                               color: AppTheme.onSurfaceVariant,
                               fontSize: 12,
@@ -282,7 +293,8 @@ class RecurringTransactionsScreen extends StatelessWidget {
                     Text(
                       CurrencyFormatter.formatWithSign(r.amount, r.isIncome),
                       style: GoogleFonts.beVietnamPro(
-                        color: r.isIncome ? AppTheme.secondary : AppTheme.errorRed,
+                        color:
+                            r.isIncome ? AppTheme.secondary : AppTheme.errorRed,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
