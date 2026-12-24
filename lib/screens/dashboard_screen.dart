@@ -727,7 +727,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         width: 360,
                         child: KeyedSubtree(
                           key: _tourRecentActivityKey,
-                          child: _buildRecentPanel(monthTx, userId),
+                          child: _buildRecentPanel(monthTx, monthSnap),
                         ),
                       ),
                     ],
@@ -1088,7 +1088,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildRecentPanel(List<TransactionModel> monthTx, String userId) {
+  Widget _buildRecentPanel(List<TransactionModel> monthTx,
+      AsyncSnapshot<List<TransactionModel>> snapshot,
+      {int limit = 7}) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLow,
@@ -1102,17 +1104,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.fromLTRB(20, 20, 12, 12),
             child: Row(
               children: [
-                Text(
-                  'Actividad reciente',
+                Expanded(
+                    child: Text(
+                  'Movimientos',
                   style: GoogleFonts.plusJakartaSans(
                     color: AppTheme.primary,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
-                ),
-                const Spacer(),
+                )),
                 TextButton(
-                  onPressed: () => setState(() => _selectedIndex = 1),
+                  onPressed: () => _setIndex(1),
                   child: Text(
                     'Ver todos',
                     style: GoogleFonts.beVietnamPro(
@@ -1126,7 +1128,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           Divider(height: 1, color: AppTheme.surfaceVariant),
-          if (monthTx.isEmpty)
+          if (snapshot.hasError)
+            const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('No se pudieron cargar los movimientos.'))
+          else if (!snapshot.hasData)
+            const LinearProgressIndicator(minHeight: 2)
+          else if (monthTx.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Center(
@@ -1136,7 +1144,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         size: 40, color: AppTheme.outlineVariant),
                     const SizedBox(height: 10),
                     Text(
-                      'Sin movimientos este mes',
+                      'Aún no tienes movimientos este mes',
+                      textAlign: TextAlign.center,
                       style: GoogleFonts.beVietnamPro(
                           color: AppTheme.onSurfaceVariant, fontSize: 13),
                     ),
@@ -1145,15 +1154,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             )
           else
-            ...monthTx.take(7).toList().asMap().entries.map((e) => FadeSlideIn(
-                  delay: Duration(milliseconds: e.key * 35),
-                  child: TransactionTile(
-                    transaction: e.value,
-                    onEdit: () =>
-                        openAddTransaction(context, transaction: e.value),
-                    onDelete: () => _deleteTransaction(e.value),
-                  ),
-                )),
+            ...monthTx
+                .take(limit)
+                .toList()
+                .asMap()
+                .entries
+                .map((e) => FadeSlideIn(
+                      delay: Duration(milliseconds: e.key * 35),
+                      child: TransactionTile(
+                        transaction: e.value,
+                        onEdit: () =>
+                            openAddTransaction(context, transaction: e.value),
+                        onDelete: () => _deleteTransaction(e.value),
+                      ),
+                    )),
           const SizedBox(height: 8),
         ],
       ),
@@ -1358,49 +1372,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 20),
                   AccountsSummaryCard(
                       key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Últimos movimientos',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: AppTheme.primary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (monthTx.isEmpty)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          children: [
-                            Icon(Icons.receipt_long_outlined,
-                                size: 56, color: AppTheme.outlineVariant),
-                            const SizedBox(height: 14),
-                            Text(
-                              'No hay movimientos este mes',
-                              style: GoogleFonts.beVietnamPro(
-                                  color: AppTheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  else
-                    ...monthTx
-                        .take(5)
-                        .toList()
-                        .asMap()
-                        .entries
-                        .map((e) => FadeSlideIn(
-                              delay: Duration(milliseconds: e.key * 35),
-                              child: TransactionTile(
-                                transaction: e.value,
-                                onEdit: () => openAddTransaction(context,
-                                    transaction: e.value),
-                                onDelete: () => _deleteTransaction(e.value),
-                              ),
-                            )),
+                  const SizedBox(height: 16),
+                  _buildRecentPanel(monthTx, monthSnap, limit: 5),
                 ],
               ),
             );
