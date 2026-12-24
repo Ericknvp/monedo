@@ -832,94 +832,59 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     required VoidCallback onTap,
     required VoidCallback onClear,
   }) {
-    return PressableScale(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color: active ? AppTheme.navyFixed : AppTheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(100),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon,
-                size: 15,
-                color: active ? Colors.white : AppTheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.beVietnamPro(
-                color: active ? Colors.white : AppTheme.onSurfaceVariant,
-                fontSize: 13,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-            if (active) ...[
-              const SizedBox(width: 6),
-              PressableScale(
-                onTap: onClear,
-                child: const Icon(Icons.close_rounded,
-                    size: 15, color: Colors.white),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    return InputChip(
+        avatar: Icon(icon, size: 17),
+        label: Text(label, overflow: TextOverflow.ellipsis),
+        selected: active,
+        showCheckmark: false,
+        onPressed: onTap,
+        onDeleted: active ? onClear : null,
+        deleteButtonTooltipMessage: 'Quitar filtro',
+        selectedColor: AppTheme.secondaryContainer);
   }
 
   /// Barra de búsqueda por título o nota — píldora persistente arriba de
   /// los chips de filtro, siempre visible (no una hoja aparte) porque es la
   /// acción que más se usa y más rápido debe sentirse.
   Widget _buildSearchBar() {
-    return Container(
-      key: OnboardingTargets.searchBar,
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.search_rounded,
-              size: 19, color: AppTheme.onSurfaceVariant),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _searchCtrl,
-              style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary, fontSize: 14),
-              decoration: InputDecoration(
-                isDense: true,
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: 'Buscar concepto, categoría o nota',
-                hintStyle: GoogleFonts.beVietnamPro(
-                    color: AppTheme.outline, fontSize: 14),
-              ),
-              onChanged: (v) => setState(() {
-                _top();
-                _searchQuery = v.trim();
-                _currentPage = 0;
-              }),
-            ),
-          ),
-          if (_searchCtrl.text.isNotEmpty)
-            GestureDetector(
-              onTap: () => setState(() {
-                _searchCtrl.clear();
-                _searchQuery = '';
-                _currentPage = 0;
-              }),
-              child: Icon(Icons.close_rounded,
-                  size: 18, color: AppTheme.onSurfaceVariant),
-            ),
-        ],
-      ),
-    );
+    return TextField(
+        key: OnboardingTargets.searchBar,
+        controller: _searchCtrl,
+        textInputAction: TextInputAction.search,
+        style: GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: 14),
+        decoration: InputDecoration(
+            hintText: MediaQuery.sizeOf(context).width < 520
+                ? 'Buscar movimiento'
+                : 'Buscar concepto, categoría o nota',
+            filled: true,
+            fillColor: AppTheme.surfaceContainerLowest,
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _searchCtrl.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Borrar búsqueda',
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      _query('');
+                    },
+                    icon: const Icon(Icons.close_rounded)),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: AppTheme.outlineVariant)),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: AppTheme.secondary, width: 1.6))),
+        onChanged: _query);
+  }
+
+  void _query(String value) {
+    _top();
+    setState(() {
+      _searchQuery = value.trim();
+      _currentPage = 0;
+    });
   }
 
   @override
