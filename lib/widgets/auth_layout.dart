@@ -252,3 +252,15 @@ class _BalanceChart extends CustomPainter {
   @override
   bool shouldRepaint(_BalanceChart oldDelegate) => false;
 }
+
+Route<void> authRoute(BuildContext context, Widget screen) {
+  final duration = MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 220);
+  return PageRouteBuilder<void>(
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
+      pageBuilder: (_, animation, secondary) => screen,
+      transitionsBuilder: (_, animation, secondary, child) =>
+          FadeTransition(opacity: animation, child: child));
+}

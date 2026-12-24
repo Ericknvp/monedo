@@ -105,8 +105,8 @@ class _LoginScreenState extends State<LoginScreen> {
       google: _signInWithGoogle,
       loading: _isLoading,
       usingGoogle: _usingGoogle,
-      switchScreen: () => Navigator.push(
-          context, MaterialPageRoute(builder: (_) => const RegisterScreen())));
+      switchScreen: () =>
+          Navigator.push(context, authRoute(context, const RegisterScreen())));
   Widget _buildFormFields() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       AppTextField(

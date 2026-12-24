@@ -128,8 +128,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       google: _signInWithGoogle,
       loading: _isLoading,
       usingGoogle: _usingGoogle,
-      switchScreen: () => Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => const LoginScreen())));
+      switchScreen: () {
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+          return;
+        }
+        Navigator.pushReplacement(
+            context, authRoute(context, const LoginScreen()));
+      });
   Widget _buildFormFields() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       AppTextField(
