@@ -1131,17 +1131,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Expanded(
                     child: Text(
-                  'Movimientos',
+                  'Movimientos del mes',
                   style: GoogleFonts.plusJakartaSans(
                     color: AppTheme.primary,
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 )),
                 TextButton(
                   onPressed: () => _setIndex(1),
                   child: Text(
-                    'Ver todos',
+                    'Historial',
                     style: GoogleFonts.beVietnamPro(
                       color: AppTheme.secondary,
                       fontSize: 12,
@@ -1174,6 +1174,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       style: GoogleFonts.beVietnamPro(
                           color: AppTheme.onSurfaceVariant, fontSize: 13),
                     ),
+                    TextButton.icon(
+                        onPressed: () => openAddTransaction(context),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Agregar movimiento')),
                   ],
                 ),
               ),
