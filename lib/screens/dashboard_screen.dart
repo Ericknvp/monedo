@@ -1258,6 +1258,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: IndexedStack(index: safeIndex, children: pages),
       floatingActionButton: safeIndex == 0
           ? FloatingActionButton(
+              tooltip: 'Agregar movimiento',
               key: _tourAddButtonKey,
               backgroundColor: AppTheme.successFixed,
               foregroundColor: Colors.white,
@@ -1323,48 +1324,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final expenses = _txService.calculateExpenses(monthTx);
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          _currentUser != null
-                              ? '@${_currentUser!.username}'
-                              : 'Usuario',
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.beVietnamPro(
-                              color: AppTheme.onSurfaceVariant,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '·',
-                        style: GoogleFonts.beVietnamPro(
-                            color: AppTheme.onSurfaceVariant, fontSize: 15),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _formatGreetingDate(now),
-                        style: GoogleFonts.beVietnamPro(
-                            color: AppTheme.onSurfaceVariant, fontSize: 15),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tu resumen del mes',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: AppTheme.primary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                  Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 18),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_formatGreetingDate(now),
+                                style: GoogleFonts.beVietnamPro(
+                                    fontSize: 13,
+                                    color: AppTheme.onSurfaceVariant)),
+                            const SizedBox(height: 4),
+                            Text(
+                                _currentUser == null
+                                    ? 'Resumen del mes'
+                                    : 'Hola, ${_currentUser!.username}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -.7,
+                                    color: AppTheme.primary))
+                          ])),
                   BalanceCard(
                       balance: totalBalance,
                       income: monthSnap.hasData ? income : null,
