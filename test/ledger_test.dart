@@ -206,4 +206,18 @@ void main() {
     expect(await balance(), 1000);
     expect(await balance('b'), 1000);
   });
+
+  test('Abrir y reanudar el día del vencimiento cobra una sola vez', () async {
+    final due = DateTime(2024, 1, 24);
+    final scheduled = await recurring.addRule(
+        rule(frequency: RecurrenceFrequency.monthly, day: 24),
+        now: DateTime(2024, 1, 23));
+    expect(await items(), isEmpty);
+    await recurring.generateDueTransactions('u', now: due);
+    final second = RecurringTransactionService(firestore: db, notify: false);
+    await second.generateForRule(scheduled, now: DateTime(2024, 1, 24, 23, 59));
+    await second.generateDueTransactions('u', now: due);
+    expect((await items()).single.recurringId, scheduled.id);
+    expect(await balance(), 999);
+  });
 }
