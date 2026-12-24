@@ -23,6 +23,8 @@ class BudgetAlertService {
     required DateTime date,
   }) async {
     try {
+      final today = DateTime.now();
+      if (date.year != today.year || date.month != today.month) return;
       final budgets = await _budgetService.getBudgets(userId).first;
       BudgetModel? budget;
       for (final b in budgets) {
@@ -42,14 +44,16 @@ class BudgetAlertService {
 
       if (ratio >= 1.0) {
         await _notifyOnce(
-          markerKey: 'budget_100_${category}_$monthKey',
-          title: 'Superaste tu presupuesto de $category',
+          markerKey: 'budget_100_${userId}_${category}_$monthKey',
+          title: ratio > 1
+              ? 'Superaste tu presupuesto de $category'
+              : 'Alcanzaste tu presupuesto de $category',
           body: 'Ya llevas ${CurrencyFormatter.format(spent)} de '
               '${CurrencyFormatter.format(budget.monthlyLimit)} este mes.',
         );
       } else if (ratio >= 0.8) {
         await _notifyOnce(
-          markerKey: 'budget_80_${category}_$monthKey',
+          markerKey: 'budget_80_${userId}_${category}_$monthKey',
           title: 'Vas al 80% de tu presupuesto de $category',
           body: '${CurrencyFormatter.format(spent)} de '
               '${CurrencyFormatter.format(budget.monthlyLimit)} este mes.',
@@ -67,7 +71,9 @@ class BudgetAlertService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(markerKey) ?? false) return;
-    await prefs.setBool(markerKey, true);
-    await _notifications.showNow(key: markerKey, title: title, body: body);
+    if (await _notifications.showNow(
+        key: markerKey, title: title, body: body)) {
+      await prefs.setBool(markerKey, true);
+    }
   }
 }

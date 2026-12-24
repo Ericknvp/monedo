@@ -45,7 +45,9 @@ class GoalMilestoneService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(markerKey) ?? false) return;
-    await prefs.setBool(markerKey, true);
-    await _notifications.showNow(key: markerKey, title: title, body: body);
+    if (await _notifications.showNow(
+        key: markerKey, title: title, body: body)) {
+      await prefs.setBool(markerKey, true);
+    }
   }
 }

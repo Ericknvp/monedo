@@ -95,19 +95,21 @@ class NotificationService {
 
   /// Dispara una notificación de inmediato (alertas de presupuesto, metas,
   /// movimientos recurrentes recién generados, y el botón de prueba).
-  Future<void> showNow({
+  Future<bool> showNow({
     required String key,
     required String title,
     required String body,
   }) async {
-    if (kIsWeb) return;
+    if (kIsWeb) return false;
     await init();
+    if (await _androidPlugin()?.areNotificationsEnabled() != true) return false;
     await _plugin.show(
       id: _idFor(key),
       title: title,
       body: body,
       notificationDetails: _details,
     );
+    return true;
   }
 
   /// Programa una notificación única para una fecha/hora futura (recordatorio
