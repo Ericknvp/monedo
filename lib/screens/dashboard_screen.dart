@@ -23,7 +23,7 @@ import '../utils/category_icons.dart';
 import '../utils/category_colors.dart';
 import '../utils/category_visibility.dart';
 import '../widgets/balance_card.dart';
-import '../widgets/masked_balance.dart';
+
 import '../widgets/accounts_summary.dart';
 import '../widgets/transaction_tile.dart';
 import '../widgets/update_dialog.dart';
@@ -45,8 +45,18 @@ import 'categories_screen.dart';
 import 'budgets_screen.dart';
 
 const _greetingMonths = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 String _formatGreetingDate(DateTime d) =>
@@ -86,8 +96,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // (ver [OnboardingTour]) en la pestaña de inicio. Se comparten entre las
   // variantes móvil y de escritorio porque solo una está montada/visible
   // según el ancho de pantalla.
-  final _tourPrivacyToggleKey = GlobalKey(debugLabel: 'onboarding_privacy_toggle');
-  final _tourAccountsCardKey = GlobalKey(debugLabel: 'onboarding_accounts_card');
+  final _tourPrivacyToggleKey =
+      GlobalKey(debugLabel: 'onboarding_privacy_toggle');
+  final _tourAccountsCardKey =
+      GlobalKey(debugLabel: 'onboarding_accounts_card');
   final _tourAddButtonKey = GlobalKey(debugLabel: 'onboarding_add_button');
   final _tourNavKey = GlobalKey(debugLabel: 'onboarding_nav');
   final _tourRecentActivityKey =
@@ -182,7 +194,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
-    final isDesktop = mounted ? MediaQuery.of(context).size.width >= 900 : false;
+    final isDesktop =
+        mounted ? MediaQuery.of(context).size.width >= 900 : false;
 
     late final String section;
     late final List<CoachStep> Function() buildSteps;
@@ -200,7 +213,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 description:
                     'Toca aquí cada vez que gastes o recibas dinero. Es el '
                     'atajo que más vas a usar.',
-                shape: isDesktop ? ShapeLightFocus.RRect : ShapeLightFocus.Circle,
+                shape:
+                    isDesktop ? ShapeLightFocus.RRect : ShapeLightFocus.Circle,
                 // En móvil el FAB vive pegado a la esquina inferior, muy
                 // cerca de la barra de navegación: alinear la burbuja
                 // "arriba del objetivo" con el cálculo automático la deja
@@ -208,9 +222,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 // posición fija, lejos del borde inferior, evita el choque
                 // sin importar el tamaño real de la burbuja.
                 align: isDesktop ? ContentAlign.bottom : ContentAlign.custom,
-                customPosition: isDesktop
-                    ? null
-                    : CustomTargetContentPosition(bottom: 170),
+                customPosition:
+                    isDesktop ? null : CustomTargetContentPosition(bottom: 170),
               ),
               CoachStep(
                 key: _tourPrivacyToggleKey,
@@ -246,7 +259,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     'metas y ajustes.',
                 align: ContentAlign.custom,
                 customPosition: CustomTargetContentPosition(
-                    top: isDesktop ? 140 : null, bottom: isDesktop ? null : 170),
+                    top: isDesktop ? 140 : null,
+                    bottom: isDesktop ? null : 170),
               ),
             ];
         break;
@@ -256,16 +270,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               CoachStep(
                 key: OnboardingTargets.searchBar,
                 title: 'Busca cualquier movimiento',
-                description:
-                    'Escribe una palabra de la descripción o nota y '
+                description: 'Escribe una palabra de la descripción o nota y '
                     'aparecerá al instante.',
                 align: ContentAlign.bottom,
               ),
               CoachStep(
                 key: OnboardingTargets.filters,
                 title: 'Filtra a tu gusto',
-                description:
-                    'Combina tipo, fecha, categoría o bolsillo para '
+                description: 'Combina tipo, fecha, categoría o bolsillo para '
                     'encontrar justo lo que buscas.',
                 align: ContentAlign.bottom,
               ),
@@ -285,8 +297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               CoachStep(
                 key: OnboardingTargets.monthSelector,
                 title: 'Cambia de periodo',
-                description:
-                    'Muévete entre meses para comparar tus ingresos y '
+                description: 'Muévete entre meses para comparar tus ingresos y '
                     'gastos.',
                 align: ContentAlign.bottom,
               ),
@@ -306,8 +317,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               CoachStep(
                 key: OnboardingTargets.createGoal,
                 title: 'Crea tu primera meta',
-                description:
-                    'Ponle un nombre, un monto objetivo y una fecha: '
+                description: 'Ponle un nombre, un monto objetivo y una fecha: '
                     'llevamos el progreso por ti.',
                 align: ContentAlign.top,
               ),
@@ -335,8 +345,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final result = <_MonthData>[];
     for (int i = 5; i >= 0; i--) {
       final d = DateTime(now.year, now.month - i, 1);
-      final transactions =
-          await _txService.getTransactionsByMonth(userId, d.year, d.month).first;
+      final transactions = await _txService
+          .getTransactionsByMonth(userId, d.year, d.month)
+          .first;
       result.add(_MonthData(
         month: d,
         income: _txService.calculateIncome(transactions),
@@ -366,7 +377,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: GoogleFonts.plusJakartaSans(
                   color: AppTheme.primary, fontWeight: FontWeight.w600)),
           content: Text('¿Seguro que quieres salir de tu cuenta?',
-              style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant)),
+              style:
+                  GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -423,7 +435,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 // pierden su suscripción ni vuelven a emitir un snapshot
                 // vacío de arranque, que disparaba de nuevo animaciones
                 // (conteo del balance) que solo deben verse una vez.
-                Expanded(child: IndexedStack(index: safeIndex, children: pages)),
+                Expanded(
+                    child: IndexedStack(index: safeIndex, children: pages)),
               ],
             ),
           ),
@@ -511,7 +524,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    _currentUser != null ? '@${_currentUser!.username}' : 'Usuario',
+                    _currentUser != null
+                        ? '@${_currentUser!.username}'
+                        : 'Usuario',
                     style: GoogleFonts.beVietnamPro(
                       color: Colors.white,
                       fontSize: 13,
@@ -542,44 +557,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _sidebarItem(IconData icon, String label, int index) {
     final isSelected = _selectedIndex == index;
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-      onTap: () => _setIndex(index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(100),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppTheme.navyFixed : Colors.white,
-              size: 20,
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: () => _setIndex(index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+            decoration: BoxDecoration(
+              color: isSelected ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(100),
             ),
-            const SizedBox(width: 14),
-            Text(
-              label,
-              style: GoogleFonts.beVietnamPro(
-                color: isSelected ? AppTheme.navyFixed : Colors.white,
-                fontSize: 14,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-              ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  color: isSelected ? AppTheme.navyFixed : Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  label,
+                  style: GoogleFonts.beVietnamPro(
+                    color: isSelected ? AppTheme.navyFixed : Colors.white,
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    ));
+          ),
+        ));
   }
 
   Widget _buildDesktopHeader(String userId) {
     final now = DateTime.now();
     const months = [
-      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+      'enero',
+      'febrero',
+      'marzo',
+      'abril',
+      'mayo',
+      'junio',
+      'julio',
+      'agosto',
+      'septiembre',
+      'octubre',
+      'noviembre',
+      'diciembre'
     ];
     final dateStr = '${now.day} de ${months[now.month - 1]} de ${now.year}';
 
@@ -647,7 +672,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (accSnap.hasData) _maybeShowHomeTour();
 
         return StreamBuilder<List<TransactionModel>>(
-          stream: _txService.getTransactionsByMonth(userId, now.year, now.month),
+          stream:
+              _txService.getTransactionsByMonth(userId, now.year, now.month),
           builder: (context, monthSnap) {
             final monthTx = monthSnap.data ?? [];
             final income = _txService.calculateIncome(monthTx);
@@ -672,10 +698,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Hero card
-                  _buildHeroCard(totalBalance, income, expenses),
+                  BalanceCard(
+                      balance: totalBalance,
+                      income: monthSnap.hasData ? income : null,
+                      expenses: monthSnap.hasData ? expenses : null,
+                      privacyToggleKey: _tourPrivacyToggleKey),
                   const SizedBox(height: 24),
 
-                  AccountsSummaryCard(key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
+                  AccountsSummaryCard(
+                      key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
                   const SizedBox(height: 24),
 
                   // Franja de métricas: un solo contenedor dividido en vez de
@@ -748,8 +779,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _statDivider() =>
-      Container(width: 1, color: AppTheme.surfaceVariant);
+  Widget _statDivider() => Container(width: 1, color: AppTheme.surfaceVariant);
 
   Widget _statSegment(String value, String label, IconData icon, Color color) {
     return Padding(
@@ -763,7 +793,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary, fontSize: 22, fontWeight: FontWeight.w700),
+                color: AppTheme.primary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Row(
@@ -816,7 +848,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _comparisonRow(IconData icon, Color color, String label, String value) {
+  Widget _comparisonRow(
+      IconData icon, Color color, String label, String value) {
     return Row(
       children: [
         Icon(icon, size: 16, color: color),
@@ -835,7 +868,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary, fontSize: 14, fontWeight: FontWeight.w700),
+                color: AppTheme.primary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -870,132 +905,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildHeroCard(double? balance, double income, double expenses) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(32),
-      decoration: BoxDecoration(
-        gradient: AppTheme.heroGradient,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          Positioned(
-            top: -40,
-            left: -40,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF96F6C8).withOpacity(0.25),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.account_balance_wallet_rounded,
-                      color: AppTheme.secondaryFixed, size: 17),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Balance total',
-                    style: GoogleFonts.beVietnamPro(
-                      color: AppTheme.secondaryFixed,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  BalanceVisibilityToggle(
-                      key: _tourPrivacyToggleKey, color: AppTheme.secondaryFixed),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  MaskedAmount(
-                    balance,
-                    animate: true,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white,
-                      fontSize: 36,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.72,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    CurrencyFormatter.current.code,
-                    style: GoogleFonts.beVietnamPro(
-                      color: AppTheme.secondaryFixed,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  _heroChip(
-                    Icons.arrow_upward_rounded,
-                    'Ingresos del mes: ${CurrencyFormatter.format(income)}',
-                    AppTheme.secondaryFixed,
-                    AppTheme.onSecondaryFixed,
-                  ),
-                  _heroChip(
-                    Icons.arrow_downward_rounded,
-                    'Gastos del mes: ${CurrencyFormatter.format(expenses)}',
-                    Colors.white.withOpacity(0.12),
-                    Colors.white,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heroChip(IconData icon, String text, Color bg, Color fg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: fg),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: GoogleFonts.beVietnamPro(
-                color: fg, fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBarChartCard(String userId) {
-    const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-                        'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const monthNames = [
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic'
+    ];
 
     return Container(
       padding: const EdgeInsets.all(28),
@@ -1019,7 +943,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppTheme.surfaceContainer,
                   borderRadius: BorderRadius.circular(100),
@@ -1047,7 +972,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final data = snap.data!;
               final maxY = data.fold<double>(
                 0,
-                (prev, d) => [prev, d.income, d.expenses].reduce((a, b) => a > b ? a : b),
+                (prev, d) => [prev, d.income, d.expenses]
+                    .reduce((a, b) => a > b ? a : b),
               );
 
               return SizedBox(
@@ -1389,7 +1315,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (accSnap.hasData) _maybeShowHomeTour();
 
         return StreamBuilder<List<TransactionModel>>(
-          stream: _txService.getTransactionsByMonth(userId, now.year, now.month),
+          stream:
+              _txService.getTransactionsByMonth(userId, now.year, now.month),
           builder: (context, monthSnap) {
             final monthTx = monthSnap.data ?? [];
             final income = _txService.calculateIncome(monthTx);
@@ -1440,11 +1367,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 20),
                   BalanceCard(
                       balance: totalBalance,
-                      income: income,
-                      expenses: expenses,
+                      income: monthSnap.hasData ? income : null,
+                      expenses: monthSnap.hasData ? expenses : null,
                       privacyToggleKey: _tourPrivacyToggleKey),
                   const SizedBox(height: 20),
-                  AccountsSummaryCard(key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
+                  AccountsSummaryCard(
+                      key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
                   const SizedBox(height: 28),
                   Text(
                     'Últimos movimientos',

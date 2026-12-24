@@ -8,8 +8,8 @@ class BalanceCard extends StatelessWidget {
   /// `null` mientras el saldo real todavía no llegó del stream (ver doc de
   /// [MaskedAmount]).
   final double? balance;
-  final double income;
-  final double expenses;
+  final double? income;
+  final double? expenses;
 
   /// Llave opcional para señalar el toggle de modo privado desde afuera
   /// (recorrido guiado de bienvenida, ver [OnboardingTour]).
@@ -25,128 +25,94 @@ class BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        gradient: AppTheme.heroGradient,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          Positioned(
-            top: -40,
-            left: -40,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF96F6C8).withOpacity(0.22),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.account_balance_wallet_rounded,
-                      color: AppTheme.secondaryFixed, size: 16),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Balance disponible',
-                    style: GoogleFonts.beVietnamPro(
+    final still = MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(builder: (context, box) {
+      final wide = box.maxWidth >= 690;
+      final net =
+          income == null || expenses == null ? null : income! - expenses!;
+      final summary =
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+              child: Text('Saldo total · ${CurrencyFormatter.current.code}',
+                  style: GoogleFonts.beVietnamPro(
                       color: AppTheme.secondaryFixed,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  BalanceVisibilityToggle(
-                      key: privacyToggleKey, color: AppTheme.secondaryFixed),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  MaskedAmount(
-                    balance,
-                    animate: true,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.68,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    CurrencyFormatter.current.code,
-                    style: GoogleFonts.beVietnamPro(
-                      color: AppTheme.secondaryFixed,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  _chip(
-                    Icons.arrow_upward_rounded,
-                    'Ingresos: ${CurrencyFormatter.format(income)}',
-                    AppTheme.secondaryFixed,
-                    AppTheme.onSecondaryFixed,
-                  ),
-                  _chip(
-                    Icons.arrow_downward_rounded,
-                    'Gastos: ${CurrencyFormatter.format(expenses)}',
-                    Colors.white.withOpacity(0.1),
-                    Colors.white,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500))),
+          BalanceVisibilityToggle(
+              key: privacyToggleKey, color: AppTheme.secondaryFixed)
+        ]),
+        _money(balance, wide ? 42 : 34, animate: !still),
+        SizedBox(height: wide ? 20 : 12),
+        Row(children: [
+          Flexible(
+              child: Text('Resultado del mes',
+                  style: GoogleFonts.beVietnamPro(
+                      fontSize: 13, color: const Color(0xffc1d4db)))),
+          const SizedBox(width: 10),
+          Flexible(child: _money(net, 15, color: AppTheme.secondaryFixed))
+        ])
+      ]);
+      final flows = Row(children: [
+        Expanded(child: _flow(true, income)),
+        const SizedBox(width: 12),
+        Expanded(child: _flow(false, expenses))
+      ]);
+      return Container(
+          padding: EdgeInsets.fromLTRB(
+              wide ? 30 : 20, wide ? 18 : 10, wide ? 30 : 20, wide ? 26 : 18),
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppTheme.navyFixed, Color(0xff104654)])),
+          child: wide
+              ? Row(children: [
+                  Expanded(child: summary),
+                  const SizedBox(width: 36),
+                  Expanded(child: flows)
+                ])
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [summary, const SizedBox(height: 18), flows]));
+    });
   }
 
-  Widget _chip(IconData icon, String text, Color bg, Color fg) {
+  Widget _money(double? amount, double size,
+          {Color color = Colors.white, bool animate = false}) =>
+      FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: amount == null
+              ? Text('—', style: TextStyle(color: color, fontSize: size))
+              : MaskedAmount(amount,
+                  animate: animate,
+                  style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w700,
+                      fontSize: size,
+                      letterSpacing: -size * .025,
+                      color: color)));
+
+  Widget _flow(bool incoming, double? amount) {
+    final accent = incoming ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: fg),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: GoogleFonts.beVietnamPro(
-              color: fg,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+            color: const Color(0x13ffffff),
+            borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(incoming ? Icons.south_west_rounded : Icons.north_east_rounded,
+                size: 16, color: accent),
+            const SizedBox(width: 6),
+            Flexible(
+                child: Text(incoming ? 'Ingresos' : 'Gastos',
+                    style: GoogleFonts.beVietnamPro(
+                        color: Colors.white, fontSize: 13)))
+          ]),
+          const SizedBox(height: 8),
+          _money(amount, 18)
+        ]));
   }
 }
