@@ -1,3 +1,4 @@
+import 'widgets/session_transition.dart';
 // ============================================================
 // main.dart
 // Punto de entrada de la app Monedo.
@@ -22,7 +23,8 @@ import 'widgets/setup_gate.dart';
 import 'widgets/branded_loading_screen.dart';
 import 'utils/currency_formatter.dart';
 import 'utils/balance_visibility.dart';
-import 'utils/web_redirect.dart' if (dart.library.io) 'utils/web_redirect_stub.dart';
+import 'utils/web_redirect.dart'
+    if (dart.library.io) 'utils/web_redirect_stub.dart';
 
 void main() async {
   // Este método segura que Flutter esté inicializado antes de Firebase
@@ -78,6 +80,9 @@ class _MonedoAppState extends State<MonedoApp> with WidgetsBindingObserver {
       builder: (context, isDark, _) {
         return MaterialApp(
           title: 'Monedo',
+          builder: (_, child) => SessionTransition(
+              sessions: AuthService().authStateChanges.map((user) => user?.uid),
+              child: child!),
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
