@@ -874,12 +874,13 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
-          Row(
+          IntrinsicHeight(child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: _kindCard(
                   label: 'Efectivo',
-                  description: 'El dinero que tienes a la mano',
+                  description: 'Dinero en billetes y monedas',
                   icon: Icons.payments_rounded,
                   selected: _kind == _AccountKind.cash,
                   onTap: _pickCash,
@@ -889,14 +890,14 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
               Expanded(
                 child: _kindCard(
                   label: 'Banco o billetera',
-                  description: 'Ej: PayPal, tu banco...',
+                  description: 'Cuenta bancaria o digital',
                   icon: Icons.account_balance_rounded,
                   selected: _kind == _AccountKind.bank,
                   onTap: _pickBank,
                 ),
               ),
             ],
-          ),
+          )),
           if (_kind == null && _error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -960,8 +961,9 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero : const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
         decoration: BoxDecoration(
           color: selected
               ? AppTheme.secondary.withValues(alpha: 0.08)
@@ -969,15 +971,21 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? AppTheme.secondary : AppTheme.outlineVariant,
-            width: selected ? 1.6 : 1,
+            width: 1.5,
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon,
-                color: selected ? AppTheme.secondary : AppTheme.onSurfaceVariant,
-                size: 24),
+            Row(children: [
+              Icon(icon,
+                  color: selected ? AppTheme.secondary : AppTheme.onSurfaceVariant,
+                  size: 24),
+              const Spacer(),
+              Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  color: selected ? AppTheme.secondary : AppTheme.outline,
+                  size: 18),
+            ]),
             const SizedBox(height: 10),
             Text(
               label,
