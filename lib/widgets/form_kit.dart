@@ -1,3 +1,4 @@
+import 'masked_balance.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -126,18 +127,22 @@ class FullWidthPrimaryButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 18),
           elevation: 0,
         ),
-        child: isLoading
-            ? const SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2.4),
-              )
-            : Text(
-                label,
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16, fontWeight: FontWeight.w600),
-              ),
+        child: AnimatedSwitcher(
+            duration: Duration(
+                milliseconds:
+                    MediaQuery.disableAnimationsOf(context) ? 0 : 160),
+            child: isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                        semanticsLabel: "Guardando", strokeWidth: 2.4),
+                  )
+                : Text(
+                    label,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16, fontWeight: FontWeight.w600),
+                  )),
       ),
     );
   }
@@ -216,7 +221,7 @@ Future<bool> confirmDestructiveAction(
 
 /// Chip compacto usado dentro del selector de bolsillo (ícono coloreado +
 /// nombre), tanto colapsado como dentro de la lista desplegable.
-Widget _accountChip(AccountModel account) {
+Widget _accountChip(AccountModel account, {bool balance = false}) {
   final color = AccountColors.forAccount(account);
   return Row(
     mainAxisSize: MainAxisSize.min,
@@ -224,7 +229,8 @@ Widget _accountChip(AccountModel account) {
       Container(
         width: 20,
         height: 20,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
+        decoration:
+            BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
         child: const Icon(Icons.account_balance_wallet_rounded,
             size: 11, color: Colors.white),
       ),
@@ -234,9 +240,20 @@ Widget _accountChip(AccountModel account) {
           account.name,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.beVietnamPro(
-              color: AppTheme.primary, fontSize: 14.5, fontWeight: FontWeight.w500),
+              color: AppTheme.primary,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500),
         ),
       ),
+      if (balance) ...[
+        const SizedBox(width: 8),
+        Flexible(
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: MaskedAmount(account.balance,
+                    style: TextStyle(
+                        color: AppTheme.onSurfaceVariant, fontSize: 13))))
+      ],
     ],
   );
 }
@@ -275,6 +292,16 @@ class AccountPickerField extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             FormFieldLabel(label, dense: dense),
+            if (snap.hasError)
+              Text('No pudimos cargar los bolsillos.',
+                  style: TextStyle(color: AppTheme.errorRed))
+            else if (!snap.hasData)
+              const LinearProgressIndicator(minHeight: 2)
+            else if (!hasSelection && selectedAccountId != null)
+              Text('Elige otro bolsillo. El anterior ya no está disponible.',
+                  style: TextStyle(color: AppTheme.errorRed))
+            else if (accounts.isEmpty)
+              const Text('Crea un bolsillo para continuar.'),
             AppFieldShell(
               icon: Icons.account_balance_wallet_outlined,
               dense: dense,
@@ -299,7 +326,7 @@ class AccountPickerField extends StatelessWidget {
                   items: accounts
                       .map((a) => DropdownMenuItem(
                             value: a.id,
-                            child: _accountChip(a),
+                            child: _accountChip(a, balance: true),
                           ))
                       .toList(),
                   onChanged: onChanged,
@@ -313,7 +340,7 @@ class AccountPickerField extends StatelessWidget {
                 onTap: () async {
                   final created =
                       await showAddAccountSheet(context, userId: userId);
-                  if (created != null) onChanged(created);
+                  if (context.mounted && created != null) onChanged(created);
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -467,7 +494,9 @@ class _AnimatedCategoryWrap extends StatelessWidget {
           positioned.add(
             AnimatedPositioned(
               key: item.key,
-              duration: const Duration(milliseconds: 320),
+              duration: Duration(
+                  milliseconds:
+                      MediaQuery.disableAnimationsOf(context) ? 0 : 210),
               curve: Curves.easeOutCubic,
               left: x,
               top: y,
@@ -507,6 +536,7 @@ class CategoryPickerField extends StatefulWidget {
   final String selectedCategory;
   final ValueChanged<String> onChanged;
   final bool compact;
+
   /// Muestra "Agregar categoría" / "Mis categorías" bajo la grilla.
   final bool showQuickLinks;
 
@@ -532,8 +562,8 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
               ..sort();
             // "Transferencia" es una categoría de sistema (la asigna la app
             // al mover dinero entre bolsillos propios), nunca elegible a mano.
-            final visibleDefaults = kDefaultCategoryIcons.keys.where((n) =>
-                n != 'Transferencia' && !disabledDefaults.contains(n));
+            final visibleDefaults = kDefaultCategoryIcons.keys.where(
+                (n) => n != 'Transferencia' && !disabledDefaults.contains(n));
             final allNames = <String>{
               ...visibleDefaults,
               ...customNames,
@@ -567,9 +597,8 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                       // El color de la categoría (no un navy fijo): en modo
                       // oscuro `navyFixed` casi se confundía con el fondo de
                       // los chips sin seleccionar (ambos casi negros).
-                      color: isSelected
-                          ? color
-                          : AppTheme.surfaceContainerLowest,
+                      color:
+                          isSelected ? color : AppTheme.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(9),
                       border: Border.all(
                         color: isSelected
@@ -696,7 +725,9 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                         ),
                       ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 260),
+                  duration: Duration(
+                      milliseconds:
+                          MediaQuery.disableAnimationsOf(context) ? 0 : 210),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.topLeft,
                   child: _AnimatedCategoryWrap(
@@ -719,9 +750,10 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                             // el fondo es translúcido cuando no está elegida.
                             icon: Icon(
                               CategoryIconRegistry.iconFor(name),
-                              color: (widget.selectedCategory == name || compact)
-                                  ? Colors.white
-                                  : CategoryColors.forCategory(name),
+                              color:
+                                  (widget.selectedCategory == name || compact)
+                                      ? Colors.white
+                                      : CategoryColors.forCategory(name),
                               size: compact ? 13 : 22,
                             ),
                             label: name,
@@ -741,7 +773,11 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                           ),
                           child: tile(
                             icon: AnimatedRotation(
-                              duration: const Duration(milliseconds: 260),
+                              duration: Duration(
+                                  milliseconds:
+                                      MediaQuery.disableAnimationsOf(context)
+                                          ? 0
+                                          : 210),
                               curve: Curves.easeOutCubic,
                               turns: _showAll ? 0.5 : 0,
                               child: Icon(Icons.expand_more_rounded,
