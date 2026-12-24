@@ -133,9 +133,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     final current = widget.current;
     _titleCtrl = TextEditingController(text: current?.title ?? '');
     _amountCtrl = TextEditingController(
-      text: current != null
-          ? CurrencyFormatter.formatNumber(current.amount)
-          : '',
+      text:
+          current != null ? CurrencyFormatter.formatNumber(current.amount) : '',
     );
     _isIncome = current?.isIncome ?? false;
     _category = current?.category ?? 'Otros';
@@ -173,9 +172,6 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     }
     setState(() => _isLoading = true);
     final current = widget.current;
-    // No se crea además una transacción suelta para hoy: generateForRule ya
-    // genera la primera ocurrencia (startDate siempre está vencida, porque
-    // el date picker no permite fechas futuras).
     final base = RecurringTransactionModel(
       id: current?.id ?? '',
       userId: widget.userId,
@@ -200,8 +196,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
       if (current != null) {
         await _service.updateRule(base);
       } else {
-        final saved = await _service.addRule(base);
-        await _service.generateForRule(saved);
+        await _service.addRule(base);
       }
     } catch (_) {
       if (mounted) {
@@ -283,7 +278,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon,
-            size: 16, color: enabled ? AppTheme.primary : AppTheme.outlineVariant),
+            size: 16,
+            color: enabled ? AppTheme.primary : AppTheme.outlineVariant),
       ),
     );
   }
@@ -324,7 +320,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _isIncome ? AppTheme.successFixed : AppTheme.dangerFixed,
+                  color:
+                      _isIncome ? AppTheme.successFixed : AppTheme.dangerFixed,
                   borderRadius: BorderRadius.circular(compact ? 10 : 14),
                 ),
                 child: Text(
@@ -364,9 +361,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
         Row(
           children: [
             _stepperButton(Icons.remove_rounded,
-                onTap: _interval > 1
-                    ? () => setState(() => _interval--)
-                    : null),
+                onTap:
+                    _interval > 1 ? () => setState(() => _interval--) : null),
             SizedBox(
               width: 36,
               child: Text(
@@ -379,9 +375,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
               ),
             ),
             _stepperButton(Icons.add_rounded,
-                onTap: _interval < 99
-                    ? () => setState(() => _interval++)
-                    : null),
+                onTap:
+                    _interval < 99 ? () => setState(() => _interval++) : null),
             const SizedBox(width: 8),
             Text(_intervalUnitLabel(_frequency, _interval),
                 style: GoogleFonts.beVietnamPro(
@@ -414,7 +409,9 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                       child: Text(
                         _weekdayLetters[i],
                         style: GoogleFonts.beVietnamPro(
-                          color: selected ? Colors.white : AppTheme.onSurfaceVariant,
+                          color: selected
+                              ? Colors.white
+                              : AppTheme.onSurfaceVariant,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),

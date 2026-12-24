@@ -129,7 +129,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
     );
-    if (picked != null) setState(() => _selectedDate = picked);
+    if (picked != null && mounted)
+      setState(() {
+        _selectedDate = picked;
+        if (_endDate?.isBefore(picked) == true) _endDate = picked;
+      });
   }
 
   Future<void> _selectEndDate() async {
@@ -187,6 +191,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _save() async {
     if (_isLoading) return;
+    if (_showRecurring &&
+        !_noEndDate &&
+        (_endDate == null ||
+            _endDate!.isBefore(DateTime(
+                _selectedDate.year, _selectedDate.month, _selectedDate.day)))) {
+      _showError('Revisa la fecha de fin.');
+      return;
+    }
     final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
     setState(() {
       _amountError = amount == null || !amount.isFinite || amount <= 0
@@ -270,9 +282,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     required String? note,
   }) async {
     if (widget.transaction == null && _showRecurring) {
-      // No se crea además una transacción suelta para hoy: generateForRule
-      // ya genera la primera ocurrencia (startDate siempre está vencida,
-      // porque el date picker no permite fechas futuras).
       final rule = RecurringTransactionModel(
         id: '',
         userId: userId,
@@ -294,10 +303,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         startDate: _selectedDate,
         endDate: _noEndDate ? null : _endDate,
       );
-      final savedRule = await _recurringService.addRule(rule);
-      // generateForRule ya dispara el aviso de presupuesto y la
-      // notificación de "movimiento recurrente registrado" internamente.
-      await _recurringService.generateForRule(savedRule);
+      await _recurringService.addRule(rule);
       if (!kIsWeb) {
         await ExpenseReminderService().onTransactionSaved(_selectedDate);
       }
