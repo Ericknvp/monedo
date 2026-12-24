@@ -43,6 +43,7 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
+
   /// Versión más compacta (menos padding vertical) para contextos con poco
   /// espacio vertical, como el diálogo de escritorio.
   final bool dense;
@@ -94,7 +95,8 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: Duration(
+              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: _focused
@@ -102,9 +104,8 @@ class _AppTextFieldState extends State<AppTextField> {
                 : AppTheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(
-              color: (_focused || _hasError)
-                  ? _accentColor
-                  : Colors.transparent,
+              color:
+                  (_focused || _hasError) ? _accentColor : Colors.transparent,
               width: 1.6,
             ),
             boxShadow: (_focused || _hasError)
@@ -127,7 +128,9 @@ class _AppTextFieldState extends State<AppTextField> {
                     left: 18, top: widget.maxLines > 1 ? 16 : 0),
                 child: TweenAnimationBuilder<Color?>(
                   tween: ColorTween(end: _accentColor),
-                  duration: const Duration(milliseconds: 180),
+                  duration: Duration(
+                      milliseconds:
+                          MediaQuery.disableAnimationsOf(context) ? 0 : 180),
                   curve: Curves.easeOutCubic,
                   builder: (context, color, _) =>
                       Icon(widget.icon, color: color, size: 20),
@@ -137,6 +140,9 @@ class _AppTextFieldState extends State<AppTextField> {
                 child: TextField(
                   controller: widget.controller,
                   focusNode: _focusNode,
+                  scrollPadding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
+                  enableSuggestions: !widget.obscureText,
+                  autocorrect: !widget.obscureText,
                   obscureText: _obscured,
                   maxLines: widget.obscureText ? 1 : widget.maxLines,
                   keyboardType: widget.keyboardType,
@@ -178,7 +184,10 @@ class _AppTextFieldState extends State<AppTextField> {
                   child: IconButton(
                     onPressed: () => setState(() => _obscured = !_obscured),
                     icon: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 150),
+                      duration: Duration(
+                          milliseconds: MediaQuery.disableAnimationsOf(context)
+                              ? 0
+                              : 150),
                       transitionBuilder: (child, animation) => FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
@@ -203,7 +212,8 @@ class _AppTextFieldState extends State<AppTextField> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 160),
+          duration: Duration(
+              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topLeft,
           child: _hasError
@@ -216,14 +226,16 @@ class _AppTextFieldState extends State<AppTextField> {
                           color: AppTheme.errorRed, size: 14),
                       const SizedBox(width: 6),
                       Flexible(
-                        child: Text(
-                          widget.errorText!,
-                          style: GoogleFonts.beVietnamPro(
-                            color: AppTheme.errorRed,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              widget.errorText!,
+                              style: GoogleFonts.beVietnamPro(
+                                color: AppTheme.errorRed,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            )),
                       ),
                     ],
                   ),
@@ -252,6 +264,7 @@ class AppFieldShell extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
   final VoidCallback? onTap;
+
   /// Versión más compacta (menos padding vertical), para el diálogo de
   /// escritorio donde hay que aprovechar mejor el alto disponible.
   final bool dense;
@@ -264,8 +277,7 @@ class AppFieldShell extends StatelessWidget {
         color: AppTheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(radius),
       ),
-      padding:
-          EdgeInsets.symmetric(horizontal: 14, vertical: dense ? 9.5 : 13),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: dense ? 9.5 : 13),
       child: Row(
         children: [
           Icon(icon, size: 19, color: AppTheme.onSurfaceVariant),
