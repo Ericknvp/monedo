@@ -919,95 +919,77 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// (9px) en vez de píldora completa — al lado del monto, no como una
   /// barra propia encima.
   Widget _buildTypeToggle({bool compact = false}) {
-    final segmentWidth = compact ? 70.0 : 98.0;
-    final segmentHeight = compact ? 26.0 : 30.0;
-    final outerRadius = compact ? 9.0 : 100.0;
-    final innerRadius = compact ? 7.0 : 100.0;
-    final fontSize = compact ? 11.0 : 12.5;
-    final iconSize = compact ? 13.0 : 15.0;
-    final color = _isIncome ? AppTheme.successFixed : AppTheme.dangerFixed;
-
-    Widget seg(String label, bool isIncome, IconData icon) {
-      final selected = _isIncome == isIncome;
-      return PressableScale(
-        onTap: () => setState(() => _isIncome = isIncome),
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: segmentWidth,
-          height: segmentHeight,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TweenAnimationBuilder<Color?>(
-                tween: ColorTween(
-                    end: selected ? Colors.white : AppTheme.onSurfaceVariant),
-                duration: const Duration(milliseconds: 180),
-                builder: (context, iconColor, _) =>
-                    Icon(icon, size: iconSize, color: iconColor),
-              ),
-              const SizedBox(width: 5),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 180),
-                style: GoogleFonts.beVietnamPro(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : AppTheme.onSurfaceVariant,
-                ),
-                child: Text(label),
-              ),
-            ],
-          ),
-        ),
-      );
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+    final selectedColor =
+        _isIncome ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
+    Widget option(bool income, String label, IconData icon) {
+      final active = income == _isIncome;
+      return Expanded(
+          child: Semantics(
+              selected: active,
+              child: TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() => _isIncome = income),
+                  style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      minimumSize: Size(0, compact ? 36 : 44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: active
+                          ? AppTheme.navyFixed
+                          : compact
+                              ? AppTheme.onSurfaceVariant
+                              : Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                      textStyle: GoogleFonts.beVietnamPro(
+                          fontSize: compact ? 12 : 14,
+                          fontWeight: FontWeight.w600)),
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (MediaQuery.textScalerOf(context).scale(14) <=
+                            16) ...[
+                          Icon(icon, size: 16),
+                          const SizedBox(width: 4)
+                        ],
+                        Flexible(
+                            child: Text(label, textAlign: TextAlign.center)),
+                      ]))));
     }
 
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(outerRadius),
-      ),
-      // Tamaño fijo explícito: sin esto, el Stack hereda el ancho suelto de
-      // todo el héroe (mucho más ancho que los dos segmentos) y el thumb,
-      // al centrarse dentro de ese espacio de sobra, se desborda del pill.
-      child: SizedBox(
-        width: segmentWidth * 2,
-        height: segmentHeight,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            AnimatedAlign(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              alignment:
-                  _isIncome ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: segmentWidth,
-                height: segmentHeight,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(innerRadius),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.35),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                seg('Gasto', false, Icons.trending_down_rounded),
-                seg('Ingreso', true, Icons.trending_up_rounded),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+    return ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: compact ? 184 : 320),
+        child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+                color: compact
+                    ? AppTheme.surfaceContainerLow
+                    : const Color(0x20ffffff),
+                borderRadius: BorderRadius.circular(14)),
+            child: Stack(children: [
+              Positioned.fill(
+                  child: AnimatedAlign(
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      alignment: _isIncome
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                          widthFactor: .5,
+                          heightFactor: 1,
+                          child: AnimatedContainer(
+                              duration: duration,
+                              decoration: BoxDecoration(
+                                  color: selectedColor,
+                                  borderRadius: BorderRadius.circular(10)))))),
+              Row(children: [
+                option(false, 'Gasto', Icons.north_east_rounded),
+                option(true, 'Ingreso', Icons.south_west_rounded)
+              ])
+            ])));
   }
 
   static const _weekdayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
