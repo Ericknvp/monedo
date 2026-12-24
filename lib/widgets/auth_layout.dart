@@ -33,6 +33,12 @@ class AuthLayout extends StatelessWidget {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
     final label =
         GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 15);
+    Widget feedback(Widget child) => AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        switchInCurve: Curves.easeOutCubic,
+        child: child);
     final progress = SizedBox.square(
         dimension: 20,
         child: CircularProgressIndicator(
@@ -66,7 +72,8 @@ class AuthLayout extends StatelessWidget {
               foregroundColor: AppTheme.primary,
               side: BorderSide(color: AppTheme.outlineVariant),
               textStyle: label),
-          icon: loading && usingGoogle ? progress : const GoogleLogo(size: 20),
+          icon: feedback(
+              loading && usingGoogle ? progress : const GoogleLogo(size: 20)),
           label:
               const Text('Continuar con Google', textAlign: TextAlign.center)),
       Padding(
@@ -96,9 +103,9 @@ class AuthLayout extends StatelessWidget {
               foregroundColor: Colors.white,
               minimumSize: const Size(0, 54),
               textStyle: label),
-          child: loading && !usingGoogle
+          child: feedback(loading && !usingGoogle
               ? progress
-              : Text(register ? 'Crear cuenta' : 'Iniciar sesión')),
+              : Text(register ? 'Crear cuenta' : 'Iniciar sesión'))),
       const SizedBox(height: 12),
       Wrap(
           alignment: WrapAlignment.center,
