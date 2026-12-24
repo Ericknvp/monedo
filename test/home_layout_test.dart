@@ -46,7 +46,10 @@ void main() {
                   padding: const EdgeInsets.all(16),
                   child: Column(children: [
                     const BalanceCard(
-                        balance: 1234567890, income: 150000, expenses: 180000),
+                        breakdown: MaskedAmount(245),
+                        balance: 1234567890,
+                        income: 150000,
+                        expenses: 180000),
                     AccountsSummaryCard(onAdd: () {}, accounts: [
                       AccountModel(
                           id: '1',
@@ -63,9 +66,11 @@ void main() {
               .widgetList<MaskedAmount>(find.byType(MaskedAmount))
               .map((w) => w.amount),
           contains(-30000));
+      await tester.tap(find.text('Ver patrimonio y ahorro'));
+      await tester.pumpAndSettle();
       BalanceVisibility.hiddenNotifier.value = true;
       await tester.pumpAndSettle();
-      expect(find.text(BalanceVisibility.mask), findsNWidgets(5));
+      expect(find.text(BalanceVisibility.mask), findsNWidgets(6));
       expect(tester.takeException(), isNull);
     });
   }
