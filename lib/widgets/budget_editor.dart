@@ -24,7 +24,7 @@ Future<void> showBudgetEditor(
     return showDialog(
       context: context,
       animationStyle: modalMotion(context),
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (_) => _BudgetEditor(
         userId: userId,
         category: category,
@@ -80,13 +80,22 @@ class _BudgetEditorState extends State<_BudgetEditor> {
 
   @override
   void dispose() {
+    _amountFocus.dispose();
     _ctrl.dispose();
     super.dispose();
   }
 
+  String? _error;
+  final _amountFocus = FocusNode();
   Future<void> _save() async {
+    if (_isLoading) return;
     final amount = CurrencyFormatter.parse(_ctrl.text.trim());
-    if (amount == null || amount <= 0) return;
+    if (amount == null || amount <= 0) {
+      setState(() => _error = 'Escribe un límite mayor que cero.');
+      _amountFocus.requestFocus();
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     try {
       await _service.setBudget(
@@ -94,6 +103,11 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         category: widget.category,
         monthlyLimit: amount,
       );
+    } catch (_) {
+      if (mounted)
+        setState(() => _error =
+            'No se guardó el cambio. Revisa tu conexión e inténtalo de nuevo.');
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -114,6 +128,11 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     setState(() => _isLoading = true);
     try {
       await _service.deleteBudget(current.id);
+    } catch (_) {
+      if (mounted)
+        setState(() => _error =
+            'No se guardó el cambio. Revisa tu conexión e inténtalo de nuevo.');
+      return;
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -123,6 +142,13 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   Widget _amountField({bool dense = false}) {
     return AppTextField(
       controller: _ctrl,
+      focusNode: _amountFocus,
+      errorText: _error,
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _save(),
       label: 'Monto mensual',
       icon: Icons.payments_outlined,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -151,7 +177,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
             elevation: 24,
-            shadowColor: Colors.black.withOpacity(0.4),
+            shadowColor: Colors.black.withValues(alpha: 0.4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +194,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: AppTheme.secondary.withOpacity(0.12),
+                              color: AppTheme.secondary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(Icons.pie_chart_rounded,
