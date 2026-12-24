@@ -626,14 +626,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           textCapitalization: TextCapitalization.sentences,
         ),
         const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _buildDatePicker()),
-            const SizedBox(width: 16),
-            Expanded(child: _buildAccountDropdown()),
-          ],
-        ),
+        LayoutBuilder(builder: (context, constraints) {
+          final largeText = MediaQuery.textScalerOf(context).scale(14) > 16;
+          if (constraints.maxWidth < 420 || largeText) {
+            return Column(children: [
+              _buildDatePicker(),
+              const SizedBox(height: 16),
+              _buildAccountDropdown(),
+            ]);
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _buildDatePicker()),
+              const SizedBox(width: 16),
+              Expanded(child: _buildAccountDropdown()),
+            ],
+          );
+        }),
         const SizedBox(height: 16),
         _buildCategoryDropdown(),
         const SizedBox(height: 16),
