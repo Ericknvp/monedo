@@ -13,14 +13,16 @@ class TransferPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = amount;
-    if (from.id == to.id || value == null || !value.isFinite || value <= 0)
+    if (from.id == to.id || value == null || !value.isFinite || value <= 0) {
       return const SizedBox.shrink();
-    if (value > from.balance)
+    }
+    if (value > from.balance) {
       return Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text('Saldo insuficiente en ${from.name}',
               style: GoogleFonts.beVietnamPro(
                   color: AppTheme.errorRed, fontSize: 13)));
+    }
     Widget row(String name, double balance) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Row(children: [

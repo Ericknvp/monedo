@@ -209,12 +209,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       FocusScope.of(context).unfocus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = _accountKey.currentContext;
-        if (target != null)
+        if (target != null) {
           Scrollable.ensureVisible(target,
               alignment: .3,
               duration: MediaQuery.disableAnimationsOf(target)
                   ? Duration.zero
                   : const Duration(milliseconds: 200));
+        }
       });
       return;
     }
@@ -774,8 +775,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             textInputAction: TextInputAction.next,
                             onSubmitted: (_) => _titleFocus.requestFocus(),
                             onChanged: (_) {
-                              if (_amountError != null)
+                              if (_amountError != null) {
                                 setState(() => _amountError = null);
+                              }
                             },
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
@@ -829,7 +831,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FormFieldLabel('Monto', dense: true),
+        const FormFieldLabel('Monto', dense: true),
         AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
@@ -878,8 +880,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => _titleFocus.requestFocus(),
                   onChanged: (_) {
-                    if (_amountError != null)
+                    if (_amountError != null) {
                       setState(() => _amountError = null);
+                    }
                   },
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -912,12 +915,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  /// Píldora Gasto/Ingreso con un thumb que se desliza de un segmento al
-  /// otro (en vez de solo cambiar de color): los dos segmentos miden lo
-  /// mismo para que el thumb pueda animarse con un simple `AnimatedAlign`.
-  /// `compact` es la variante de escritorio: más chica y con radio cerrado
-  /// (9px) en vez de píldora completa — al lado del monto, no como una
-  /// barra propia encima.
+  /// Segmentos iguales para mantener alineado el indicador al cambiar de tipo.
   Widget _buildTypeToggle({bool compact = false}) {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -1131,7 +1129,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          FormFieldLabel('Frecuencia'),
+          const FormFieldLabel('Frecuencia'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1140,17 +1138,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 .toList(),
           ),
           const SizedBox(height: 14),
-          FormFieldLabel('Cada cuánto'),
+          const FormFieldLabel('Cada cuánto'),
           _intervalStepper(),
           if (_frequency == RecurrenceFrequency.weekly) ...[
             const SizedBox(height: 14),
-            FormFieldLabel('Día de la semana'),
+            const FormFieldLabel('Día de la semana'),
             _dayOfWeekPicker(),
           ],
           if (_frequency == RecurrenceFrequency.monthly ||
               _frequency == RecurrenceFrequency.yearly) ...[
             const SizedBox(height: 14),
-            FormFieldLabel('Día del mes'),
+            const FormFieldLabel('Día del mes'),
             _dayOfMonthField(),
           ],
           const SizedBox(height: 14),

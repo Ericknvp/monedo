@@ -167,6 +167,6 @@ class AccountService {
   }
 
   double totalBalance(List<AccountModel> accounts) {
-    return accounts.fold(0.0, (sum, a) => sum + a.balance);
+    return accounts.fold(0.0, (total, a) => total + a.balance);
   }
 }
