@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -423,6 +424,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
     showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppTheme.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
@@ -467,6 +470,8 @@ class _GoalCardState extends State<_GoalCard> {
     final uid = widget.userId;
     showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppTheme.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(

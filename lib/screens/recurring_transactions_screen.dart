@@ -87,6 +87,7 @@ void _history(BuildContext context, RecurringTransactionModel rule) {
   final stream = TransactionService().getTransactions(rule.userId);
   showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
       useSafeArea: true,
       showDragHandle: true,
       builder: (context) => SafeArea(

@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
@@ -6,6 +7,8 @@ import '../utils/category_icons.dart';
 Future<IconData?> showIconPicker(BuildContext context, {IconData? selected}) {
   return showModalBottomSheet<IconData>(
     context: context,
+    sheetAnimationStyle: modalMotion(context, sheet: true),
+    useSafeArea: true,
     backgroundColor: AppTheme.surfaceContainerLowest,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(

@@ -50,6 +50,8 @@ Future<String?> showAddCategorySheet(
 
   return showModalBottomSheet<String>(
     context: context,
+    sheetAnimationStyle: modalMotion(context, sheet: true),
+    useSafeArea: true,
     backgroundColor: AppTheme.surfaceContainerLowest,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(

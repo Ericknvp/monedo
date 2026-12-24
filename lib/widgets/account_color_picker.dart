@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/account.dart';
@@ -17,6 +18,8 @@ Future<void> showAccountColorPicker(
 
   return showModalBottomSheet(
     context: context,
+    sheetAnimationStyle: modalMotion(context, sheet: true),
+    useSafeArea: true,
     backgroundColor: AppTheme.surfaceContainerLowest,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

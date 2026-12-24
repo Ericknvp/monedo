@@ -53,6 +53,8 @@ Future<String?> showAddAccountSheet(
 
   return showModalBottomSheet<String>(
     context: context,
+    sheetAnimationStyle: modalMotion(context, sheet: true),
+    useSafeArea: true,
     backgroundColor: AppTheme.surfaceContainerLowest,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
@@ -246,6 +248,8 @@ Future<void> showTransferSheet(
 
   return showModalBottomSheet(
     context: context,
+    sheetAnimationStyle: modalMotion(context, sheet: true),
+    useSafeArea: true,
     backgroundColor: AppTheme.surfaceContainerLowest,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(

@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -53,6 +54,8 @@ Future<void> showTransactionDetail(
   }
   return showModalBottomSheet(
     context: context,
+    sheetAnimationStyle: modalMotion(context, sheet: true),
+    useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: AppTheme.surfaceContainerLowest,
     shape: const RoundedRectangleBorder(

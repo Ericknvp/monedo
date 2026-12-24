@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import '../widgets/masked_balance.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -232,6 +233,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     await showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
+      useSafeArea: true,
       backgroundColor: AppTheme.surfaceContainerLowest,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -396,6 +399,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     await showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
+      useSafeArea: true,
       backgroundColor: AppTheme.surfaceContainerLowest,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -503,6 +508,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     await showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
+      useSafeArea: true,
       backgroundColor: AppTheme.surfaceContainerLowest,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
