@@ -212,47 +212,47 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       return;
     }
 
-    if (!_isIncome) {
-      final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-      final accounts = await _accountService.getAccounts(userId).first;
-      AccountModel? account;
-      for (final a in accounts) {
-        if (a.id == _selectedAccountId) {
-          account = a;
-          break;
-        }
-      }
-      if (account != null) {
-        // Si se está editando el mismo movimiento sin cambiar de bolsillo,
-        // el monto anterior ya estaba descontado: se repone antes de comparar.
-        final alreadyDeducted = (widget.transaction != null &&
-                !widget.transaction!.isIncome &&
-                widget.transaction!.accountId == _selectedAccountId)
-            ? widget.transaction!.amount
-            : 0.0;
-        final availableBalance = account.balance + alreadyDeducted;
-        if (amount > availableBalance) {
-          final proceed =
-              await _confirmInsufficientFunds(account.name, availableBalance);
-          if (!proceed) return;
-        }
-      }
-    }
-
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
-
     try {
+      if (!_isIncome) {
+        final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+        final accounts = await _accountService.getAccounts(userId).first;
+        if (!mounted) return;
+        AccountModel? account;
+        for (final a in accounts) {
+          if (a.id == _selectedAccountId) {
+            account = a;
+            break;
+          }
+        }
+        if (account != null) {
+          // Si se está editando el mismo movimiento sin cambiar de bolsillo,
+          // el monto anterior ya estaba descontado: se repone antes de comparar.
+          final alreadyDeducted = (widget.transaction != null &&
+                  !widget.transaction!.isIncome &&
+                  widget.transaction!.accountId == _selectedAccountId)
+              ? widget.transaction!.amount
+              : 0.0;
+          final availableBalance = account.balance + alreadyDeducted;
+          if (amount > availableBalance) {
+            final proceed =
+                await _confirmInsufficientFunds(account.name, availableBalance);
+            if (!mounted || !proceed) return;
+          }
+        }
+      }
+      final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
       await _saveTransaction(userId: userId, amount: amount, note: note);
     } catch (_) {
       if (mounted) {
-        setState(() => _isLoading = false);
         _showError('No se pudo guardar el movimiento. Intenta de nuevo.');
       }
       return;
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-    setState(() => _isLoading = false);
     if (mounted) Navigator.pop(context);
   }
 
@@ -409,7 +409,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: _buildMobileFields(),
+              child: AbsorbPointer(absorbing: _isLoading, child: _buildMobileFields()),
             ),
           ),
           _buildMobileFooter(isEditing),
@@ -498,7 +498,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        _buildFormFields(isEditing),
+                        AbsorbPointer(absorbing: _isLoading, child: _buildFormFields(isEditing)),
                       ],
                     ),
                   ),
