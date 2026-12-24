@@ -661,11 +661,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── DESKTOP HOME ──────────────────────────────────────────────
   Widget _accountSection(
       AsyncSnapshot<List<AccountModel>> snapshot, String userId) {
-    if (snapshot.hasError)
+    if (snapshot.hasError) {
       return const Text('No se pudieron cargar los bolsillos.');
-    if (!snapshot.hasData)
+    }
+    if (!snapshot.hasData) {
       return const LinearProgressIndicator(
           minHeight: 2, semanticsLabel: 'Cargando bolsillos');
+    }
     return _homeEntry(
         70,
         AccountsSummaryCard(

@@ -470,14 +470,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: MaskedAmount(
-                            total,
-                            animate: !MediaQuery.disableAnimationsOf(context),
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w700,
+                              total,
+                              animate: !MediaQuery.disableAnimationsOf(context),
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          )),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             '${accounts.length} ${accounts.length == 1 ? 'bolsillo' : 'bolsillos'}',
