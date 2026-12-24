@@ -1,6 +1,5 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/money.dart';
 import '../models/goal.dart';
 import '../models/transaction.dart';
 import 'goal_milestone_service.dart';
@@ -15,7 +14,11 @@ class GoalService {
 
   // ---- Crea una nueva meta ----
   Future<void> addGoal(GoalModel goal) async {
-    await _goals.add(goal.toMap());
+    if (cents(goal.targetAmount) <= 0 ||
+        goal.savedAmount < 0 ||
+        cents(goal.savedAmount) > cents(goal.targetAmount))
+      throw const LedgerError('Revisa el ahorro inicial.');
+    await _goals.add({...goal.toMap(), 'initialSaved': goal.savedAmount});
   }
 
   // ---- Obtiene todas las metas del usuario en tiempo real ----
@@ -24,7 +27,9 @@ class GoalService {
         .where('userId', isEqualTo: userId)
         .snapshots()
         .map((snapshot) {
-      final list = snapshot.docs.map((doc) {
+      final list = snapshot.docs
+          .where((doc) => (doc.data() as Map)['archived'] != true)
+          .map((doc) {
         return GoalModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
       list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -32,49 +37,55 @@ class GoalService {
     });
   }
 
-  // ---- Agrega dinero a una meta y descuenta del balance (registra como gasto) ----
-  Future<void> addSavingsToGoal({
-    required GoalModel goal,
-    required double amount,
-    required String accountId,
-  }) async {
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-
-    // Actualiza el monto ahorrado en la meta
-    final newSaved = goal.savedAmount + amount;
-    await _goals.doc(goal.id).update({'savedAmount': newSaved});
-
-    final transaction = TransactionModel(
-      id: '',
-      userId: userId,
-      title: 'Ahorro: ${goal.title}',
-      amount: amount,
-      category: 'Ahorro',
-      isIncome: false,
-      date: DateTime.now(),
-      note: 'Aporte a meta de ahorro',
-      accountId: accountId,
-      goalId: goal.id,
-    );
-    await _transactionService.addTransaction(transaction);
-    await _milestoneService.checkMilestone(goal: goal, newSaved: newSaved);
+  Future<void> addSavingsToGoal(
+      {required GoalModel goal,
+      required double amount,
+      required String? accountId,
+      String operation = 'saving'}) async {
+    final purchase = operation == 'purchase';
+    final withdrawal = operation == 'withdrawal';
+    final label = purchase
+        ? 'Compra'
+        : withdrawal
+            ? 'Retiro'
+            : 'Aporte';
+    await _transactionService.addTransaction(TransactionModel(
+        id: '',
+        userId: goal.userId,
+        title: '${label} · ${goal.title}',
+        amount: amount,
+        category: purchase ? 'Compras' : 'Ahorro',
+        isIncome: withdrawal,
+        date: DateTime.now(),
+        goalId: goal.id,
+        operation: operation,
+        accountId: purchase ? null : accountId));
+    if (!withdrawal && !purchase)
+      await _milestoneService.checkMilestone(
+          goal: goal, newSaved: units(cents(goal.savedAmount) + cents(amount)));
   }
 
-  // ---- Ajusta el monto ahorrado de una meta de forma atómica ----
-  Future<void> adjustSavedAmount(String goalId, double delta) async {
-    if (delta == 0) return;
-    await _goals.doc(goalId).update({
-      'savedAmount': FieldValue.increment(delta),
-    });
-  }
-
-  // ---- Elimina una meta (no devuelve el dinero al balance) ----
-  Future<void> deleteGoal(String goalId) async {
-    await _goals.doc(goalId).delete();
-  }
-
-  // ---- Actualiza los datos de una meta ----
-  Future<void> updateGoal(GoalModel goal) async {
-    await _goals.doc(goal.id).update(goal.toMap());
-  }
+  Future<void> deleteGoal(String id) => _firestore.runTransaction((tr) async {
+        final ref = _goals.doc(id);
+        final data = (await tr.get(ref)).data() as Map?;
+        if (data == null) return;
+        if (cents(data['savedAmount'] as num) != 0)
+          throw const LedgerError(
+              'Retira o utiliza el ahorro antes de archivar la meta.');
+        tr.update(ref, {'archived': true});
+      });
+  Future<void> updateGoal(GoalModel goal) =>
+      _firestore.runTransaction((tr) async {
+        final ref = _goals.doc(goal.id);
+        final data = (await tr.get(ref)).data() as Map;
+        if (data['archived'] == true ||
+            cents(goal.targetAmount) < cents(data['savedAmount'] as num))
+          throw const LedgerError('El objetivo debe cubrir el ahorro actual.');
+        tr.update(ref, {
+          'title': goal.title,
+          'targetAmount': goal.targetAmount,
+          'imageUrl': goal.imageUrl,
+          'note': goal.note
+        });
+      });
 }

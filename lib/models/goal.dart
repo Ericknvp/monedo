@@ -1,11 +1,12 @@
+import '../utils/money.dart';
 
 class GoalModel {
   final String id;
   final String userId;
   final String title;
-  final double targetAmount;   // Precio total de la meta
-  final double savedAmount;    // Cuánto se ha ahorrado hasta ahora
-  final String? imageUrl;      // URL de imagen de la meta (opcional)
+  final double targetAmount; // Precio total de la meta
+  final double savedAmount; // Cuánto se ha ahorrado hasta ahora
+  final String? imageUrl; // URL de imagen de la meta (opcional)
   final String? note;
   final DateTime createdAt;
 
@@ -23,9 +24,11 @@ class GoalModel {
   double get progressPercent =>
       targetAmount > 0 ? (savedAmount / targetAmount).clamp(0.0, 1.0) : 0.0;
 
-  bool get isCompleted => savedAmount >= targetAmount;
+  bool get isCompleted =>
+      targetAmount > 0 && cents(savedAmount) >= cents(targetAmount);
 
-  double get remaining => (targetAmount - savedAmount).clamp(0.0, double.infinity);
+  double get remaining => units(cents(targetAmount) - cents(savedAmount))
+      .clamp(0.0, double.infinity);
 
   factory GoalModel.fromMap(Map<String, dynamic> map, String id) {
     return GoalModel(
@@ -61,6 +64,7 @@ class GoalModel {
     String? imageUrl,
     bool removeImage = false,
     String? note,
+    bool clearNote = false,
     DateTime? createdAt,
   }) {
     return GoalModel(
@@ -70,7 +74,7 @@ class GoalModel {
       targetAmount: targetAmount ?? this.targetAmount,
       savedAmount: savedAmount ?? this.savedAmount,
       imageUrl: removeImage ? null : (imageUrl ?? this.imageUrl),
-      note: note ?? this.note,
+      note: clearNote ? null : note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
     );
   }
