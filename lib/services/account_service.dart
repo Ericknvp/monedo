@@ -1,6 +1,6 @@
 import '../utils/money.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+
 import '../models/account.dart';
 
 class InsufficientBalance implements Exception {
@@ -160,13 +160,14 @@ class AccountService {
   // `transferAccountId`) para que quede visible en el historial, las
   // estadísticas y las exportaciones, en vez de desaparecer silenciosamente.
   Future<void> transferBetweenAccounts({
+    required String userId,
     required String fromAccountId,
     required String toAccountId,
     required double amount,
   }) async {
     if (fromAccountId == toAccountId || cents(amount) <= 0)
       throw const LedgerError('Transferencia inválida.');
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final normalized = units(cents(amount));
     final txRef = _transactions.doc();
 
     await _firestore.runTransaction((txn) async {
@@ -176,6 +177,11 @@ class AccountService {
       final toSnap = await txn.get(toRef);
       final fromData = fromSnap.data() as Map<String, dynamic>?;
       final toData = toSnap.data() as Map<String, dynamic>?;
+      if (userId.isEmpty ||
+          fromData?['userId'] != userId ||
+          toData?['userId'] != userId) {
+        throw const LedgerError('Selecciona dos bolsillos de tu cuenta.');
+      }
       final fromBalance = (fromData?['balance'] ?? 0).toDouble();
       final toBalance = (toData?['balance'] ?? 0).toDouble();
       if (fromData?['archived'] == true || toData?['archived'] == true)
@@ -191,7 +197,7 @@ class AccountService {
       txn.set(txRef, {
         'userId': userId,
         'title': 'Transferencia: $fromName → $toName',
-        'amount': amount,
+        'amount': normalized,
         'category': 'Transferencia',
         'isIncome': false,
         'date': DateTime.now().toIso8601String(),

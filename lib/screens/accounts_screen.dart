@@ -1110,6 +1110,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     });
     try {
       await _accountService.transferBetweenAccounts(
+        userId: FirebaseAuth.instance.currentUser?.uid ?? '',
         fromAccountId: from.id,
         toAccountId: to.id,
         amount: amount,
