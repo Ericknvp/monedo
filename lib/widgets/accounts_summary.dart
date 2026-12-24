@@ -17,52 +17,23 @@ class AccountsSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.surfaceVariant),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'Dónde está tu dinero',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppTheme.primary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Spacer(),
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => openAccountsScreen(context),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        accounts.isEmpty ? 'Agregar' : 'Ver todas',
-                        style: GoogleFonts.beVietnamPro(
-                          color: AppTheme.secondary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded,
-                          color: AppTheme.secondary, size: 16),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(
+                child: Text('Mis bolsillos',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary))),
+            TextButton(
+                onPressed: () => openAccountsScreen(context),
+                style:
+                    TextButton.styleFrom(foregroundColor: AppTheme.secondary),
+                child: Text(accounts.isEmpty ? 'Agregar' : 'Ver todos'))
+          ]),
+          const SizedBox(height: 6),
           if (accounts.isEmpty)
             InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -74,8 +45,7 @@ class AccountsSummaryCard extends StatelessWidget {
                   color: AppTheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                      color: AppTheme.outlineVariant,
-                      style: BorderStyle.solid),
+                      color: AppTheme.outlineVariant, style: BorderStyle.solid),
                 ),
                 child: Column(
                   children: [
@@ -95,7 +65,7 @@ class AccountsSummaryCard extends StatelessWidget {
             )
           else
             SizedBox(
-              height: 92,
+              height: 54 + MediaQuery.textScalerOf(context).scale(40),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: accounts.length + 1,
@@ -119,41 +89,45 @@ class AccountsSummaryCard extends StatelessWidget {
                   }
                   final a = accounts[i];
                   return Material(
-                    color: AppTheme.surfaceContainerLow,
+                    color: AppTheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(14),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => showEditAccountDialog(context, a),
                       child: Container(
-                        width: 138,
+                        width: 164,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.account_balance_wallet_rounded,
-                                color: AccountColors.forAccount(a), size: 18),
-                            const SizedBox(height: 8),
-                            Text(
-                              a.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.beVietnamPro(
-                                color: AppTheme.primary,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            MaskedAmount(
-                              a.balance,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.beVietnamPro(
-                                color: AppTheme.onSurfaceVariant,
-                                fontSize: 11.5,
-                              ),
-                            ),
+                            Row(children: [
+                              Icon(Icons.account_balance_wallet_outlined,
+                                  color: AccountColors.forAccount(a), size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: Text(a.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.beVietnamPro(
+                                          color: AppTheme.onSurfaceVariant,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500)))
+                            ]),
+                            const SizedBox(height: 10),
+                            FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: MaskedAmount(
+                                  a.balance,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.beVietnamPro(
+                                    color: AppTheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                  ),
+                                )),
                           ],
                         ),
                       ),
