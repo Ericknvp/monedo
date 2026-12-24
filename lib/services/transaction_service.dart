@@ -127,7 +127,7 @@ class TransactionService {
       for (final doc in snapshot.docs) {
         try {
           list.add(TransactionModel.fromMap(
-            doc.data() as Map<String, dynamic>,
+            doc.data(),
             doc.id,
           ));
         } catch (_) {

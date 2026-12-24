@@ -1,3 +1,5 @@
+import '../utils/money.dart';
+import 'app_toast.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -43,9 +45,19 @@ void showUndoToast(
         undone = true;
         onUndo?.call();
       },
-      onDismissed: () {
+      onDismissed: () async {
         entry.remove();
-        if (!undone) onConfirmed();
+        if (undone) return;
+        try {
+          await onConfirmed();
+        } catch (e) {
+          if (overlay.mounted)
+            showAppToast(overlay.context,
+                message: e is LedgerError
+                    ? e.message
+                    : 'No se pudo completar la operación. Actualiza el historial.',
+                icon: Icons.error_outline_rounded);
+        }
       },
     ),
   );
@@ -74,8 +86,7 @@ class _UndoToast extends StatefulWidget {
   State<_UndoToast> createState() => _UndoToastState();
 }
 
-class _UndoToastState extends State<_UndoToast>
-    with TickerProviderStateMixin {
+class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
   late final Animation<Offset> _slide;
