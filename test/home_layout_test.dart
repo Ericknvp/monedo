@@ -9,6 +9,30 @@ import 'package:monedo/widgets/masked_balance.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  testWidgets('Los atajos dependen del número de bolsillos', (tester) async {
+    int taps = 0;
+    for (final count in [0, 1, 2]) {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: AccountsSummaryCard(
+                  onAdd: () => taps++,
+                  accounts: List.generate(
+                      count,
+                      (i) => AccountModel(
+                          id: i.toString(),
+                          userId: 'demo',
+                          name: 'Cuenta',
+                          balance: 1,
+                          createdAt: DateTime(2026)))))));
+      await tester.pumpAndSettle();
+      expect(
+          find.text('Transferir'), count >= 2 ? findsOneWidget : findsNothing);
+      expect(find.byIcon(Icons.edit_outlined), findsNWidgets(count));
+      await tester.tap(find
+          .text(count == 0 ? 'Agrega tu primer bolsillo' : 'Nuevo bolsillo'));
+      expect(taps, count + 1);
+    }
+  });
   for (final width in [320, 375, 412, 1024]) {
     testWidgets('Resumen a $width px con importes y nombres largos',
         (tester) async {
