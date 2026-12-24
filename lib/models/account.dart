@@ -1,13 +1,16 @@
 class AccountModel {
+  final bool archived;
   final String id;
   final String userId;
   final String name;
   final double balance;
   final DateTime createdAt;
-  final int? color; // Valor ARGB elegido por el usuario; null = color por defecto
+  final int?
+      color; // Valor ARGB elegido por el usuario; null = color por defecto
 
   AccountModel({
     required this.id,
+    this.archived = false,
     required this.userId,
     required this.name,
     required this.balance,
@@ -18,6 +21,7 @@ class AccountModel {
   factory AccountModel.fromMap(Map<String, dynamic> map, String id) {
     return AccountModel(
       id: id,
+      archived: map['archived'] == true,
       userId: map['userId'] ?? '',
       name: map['name'] ?? '',
       balance: (map['balance'] ?? 0).toDouble(),

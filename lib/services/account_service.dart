@@ -1,3 +1,4 @@
+import '../utils/money.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/account.dart';
@@ -7,18 +8,24 @@ class InsufficientBalance implements Exception {
 }
 
 class AccountService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore;
+  AccountService({FirebaseFirestore? db})
+      : _firestore = db ?? FirebaseFirestore.instance;
 
   CollectionReference get _accounts => _firestore.collection('accounts');
-  CollectionReference get _transactions => _firestore.collection('transactions');
+  CollectionReference get _transactions =>
+      _firestore.collection('transactions');
 
   // ---- Obtiene los bolsillos del usuario en tiempo real ----
-  Stream<List<AccountModel>> getAccounts(String userId) {
+  Stream<List<AccountModel>> getAccounts(String userId,
+      {bool includeArchived = false}) {
     return _accounts
         .where('userId', isEqualTo: userId)
         .snapshots()
         .map((snapshot) {
       final list = snapshot.docs
+          .where(
+              (d) => includeArchived || (d.data() as Map)['archived'] != true)
           .map((doc) =>
               AccountModel.fromMap(doc.data() as Map<String, dynamic>, doc.id))
           .toList();
@@ -29,7 +36,8 @@ class AccountService {
 
   // ---- Indica si el usuario ya tiene un bolsillo con ese nombre (sin distinguir
   // mayúsculas/espacios); `excludeId` se usa al renombrar para no chocar consigo misma ----
-  Future<bool> nameExists(String userId, String name, {String? excludeId}) async {
+  Future<bool> nameExists(String userId, String name,
+      {String? excludeId}) async {
     final target = name.trim().toLowerCase();
     final snap = await _accounts.where('userId', isEqualTo: userId).get();
     return snap.docs.any((d) {
@@ -72,22 +80,24 @@ class AccountService {
       startingBalance += legacyBalance;
     }
 
-    final doc = await _accounts.add(AccountModel(
-      id: '',
-      userId: userId,
-      name: name,
-      balance: startingBalance,
-      createdAt: DateTime.now(),
-    ).toMap());
+    final doc = _accounts.doc();
+    final batch = _firestore.batch();
+    batch.set(
+        doc,
+        AccountModel(
+          id: '',
+          userId: userId,
+          name: name,
+          balance: units(cents(startingBalance)),
+          createdAt: DateTime.now(),
+        ).toMap());
 
     if (orphanedTx != null && orphanedTx.isNotEmpty) {
-      final batch = _firestore.batch();
       for (final d in orphanedTx) {
         batch.update(d.reference, {'accountId': doc.id});
       }
-      await batch.commit();
     }
-
+    await batch.commit();
     return doc.id;
   }
 
@@ -101,24 +111,46 @@ class AccountService {
     await _accounts.doc(id).update({'color': colorValue});
   }
 
-  // ---- Aplica un cambio de saldo (positivo o negativo) de forma atómica ----
-  Future<void> adjustBalance(String accountId, double delta) async {
-    if (delta == 0) return;
-    await _accounts.doc(accountId).update({
-      'balance': FieldValue.increment(delta),
+  Future<void> editAccount(
+      AccountModel before, String name, double balance) async {
+    final ref = _accounts.doc(before.id);
+    final event = _transactions.doc();
+    await _firestore.runTransaction((tr) async {
+      final data = (await tr.get(ref)).data() as Map;
+      if (data['archived'] == true ||
+          data['name'] != before.name ||
+          cents(data['balance'] as num) != cents(before.balance)) {
+        throw const LedgerError(
+            'El bolsillo cambió. Revisa el saldo antes de guardar.');
+      }
+      final delta = cents(balance) - cents(before.balance);
+      tr.update(ref,
+          {'name': name, if (delta != 0) 'balance': units(cents(balance))});
+      if (delta != 0)
+        tr.set(event, {
+          'userId': before.userId,
+          'title': 'Ajuste · $name',
+          'amount': units(delta.abs()),
+          'category': 'Ajuste',
+          'accountId': before.id,
+          'operation': 'adjustment',
+          'isIncome': delta > 0,
+          'date': DateTime.now().toIso8601String()
+        });
     });
   }
 
-  // ---- Fija el saldo del bolsillo a un valor absoluto ----
-  Future<void> setBalance(String accountId, double balance) async {
-    await _accounts.doc(accountId).update({'balance': balance});
-  }
-
-  // ---- Elimina un bolsillo ----
-  Future<void> deleteAccount(String id) async {
-    await _accounts.doc(id).delete();
-  }
-
+  Future<void> archiveAccount(String id) =>
+      _firestore.runTransaction((tr) async {
+        final ref = _accounts.doc(id);
+        final data = (await tr.get(ref)).data() as Map;
+        if (cents(data['balance'] as num) != 0)
+          throw const LedgerError(
+              'Transfiere o ajusta el saldo antes de archivar.');
+        tr.update(ref, {'archived': true});
+      });
+  Future<void> restoreAccount(String id) =>
+      _accounts.doc(id).update({'archived': false});
   // ---- Transfiere dinero entre dos bolsillos propios, de forma atómica ----
   //
   // Además de ajustar ambos saldos, deja registrado un único movimiento de
@@ -130,7 +162,8 @@ class AccountService {
     required String toAccountId,
     required double amount,
   }) async {
-    if (fromAccountId == toAccountId || amount <= 0) return;
+    if (fromAccountId == toAccountId || cents(amount) <= 0)
+      throw const LedgerError('Transferencia inválida.');
     final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     final txRef = _transactions.doc();
 
@@ -143,12 +176,15 @@ class AccountService {
       final toData = toSnap.data() as Map<String, dynamic>?;
       final fromBalance = (fromData?['balance'] ?? 0).toDouble();
       final toBalance = (toData?['balance'] ?? 0).toDouble();
-      if (amount > fromBalance) throw const InsufficientBalance();
+      if (fromData?['archived'] == true || toData?['archived'] == true)
+        throw const LedgerError('Bolsillo archivado.');
+      if (cents(amount) > cents(fromBalance)) throw const InsufficientBalance();
       final fromName = fromData?['name'] ?? '';
       final toName = toData?['name'] ?? '';
 
-      txn.update(fromRef, {'balance': fromBalance - amount});
-      txn.update(toRef, {'balance': toBalance + amount});
+      txn.update(
+          fromRef, {'balance': units(cents(fromBalance) - cents(amount))});
+      txn.update(toRef, {'balance': units(cents(toBalance) + cents(amount))});
 
       txn.set(txRef, {
         'userId': userId,
@@ -167,6 +203,6 @@ class AccountService {
   }
 
   double totalBalance(List<AccountModel> accounts) {
-    return accounts.fold(0.0, (total, a) => total + a.balance);
+    return moneyTotal(accounts.map((a) => a.balance));
   }
 }

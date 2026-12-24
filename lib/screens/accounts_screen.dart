@@ -1,3 +1,4 @@
+import '../utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -104,13 +105,14 @@ Future<void> showEditAccountDialog(
                 if (balanceError != null) setState(() => balanceError = null);
               },
               icon: Icons.payments_outlined,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [AmountInputFormatter()],
               errorText: balanceError,
             ),
             const SizedBox(height: 10),
             Text(
-              'Escribe el saldo final del bolsillo. Este ajuste no crea un movimiento.',
+              'Escribe el saldo final del bolsillo. El ajuste quedará en el historial sin contar como ingreso o gasto.',
               style: GoogleFonts.beVietnamPro(
                   color: AppTheme.onSurfaceVariant, fontSize: 13, height: 1.45),
             ),
@@ -157,8 +159,8 @@ Future<void> showEditAccountDialog(
                       'El saldo de "$name" cambiará de '
                       '${CurrencyFormatter.format(account.balance)} a '
                       '${CurrencyFormatter.format(parsed)}.',
-                      style:
-                          GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
+                      style: GoogleFonts.beVietnamPro(
+                          color: AppTheme.onSurfaceVariant),
                     ),
                     actions: [
                       TextButton(
@@ -193,11 +195,14 @@ Future<void> showEditAccountDialog(
   );
   if (result != null) {
     final (name, balance) = result;
-    if (name != account.name) {
-      await accountService.renameAccount(account.id, name);
-    }
-    if (balance != account.balance) {
-      await accountService.setBalance(account.id, balance);
+    try {
+      await accountService.editAccount(account, name, balance);
+    } catch (e) {
+      if (context.mounted)
+        showAppToast(context,
+            message: e is LedgerError
+                ? e.message
+                : 'No se pudo actualizar el bolsillo.');
     }
   }
 }
@@ -298,16 +303,21 @@ class _AccountsScreenState extends State<AccountsScreen> {
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   Future<void> _confirmDelete(AccountModel account) async {
+    if (cents(account.balance) != 0) {
+      showAppToast(context,
+          message: 'Transfiere o ajusta el saldo antes de archivar.');
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('¿Eliminar bolsillo?',
+        title: Text('¿Archivar bolsillo?',
             style: GoogleFonts.plusJakartaSans(
                 color: AppTheme.primary, fontWeight: FontWeight.w700)),
         content: Text(
-          'Se eliminará "${account.name}". Los movimientos que ya lo usan conservarán su historial, pero no se podrá volver a elegir este bolsillo.',
+          'Se archivará "${account.name}". Los movimientos que ya lo usan conservarán su historial, pero no se podrá volver a elegir este bolsillo.',
           style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
         ),
         actions: [
@@ -322,7 +332,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               backgroundColor: AppTheme.dangerFixed,
               shape: const StadiumBorder(),
             ),
-            child: const Text('Eliminar'),
+            child: const Text('Archivar'),
           ),
         ],
       ),
@@ -330,8 +340,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
     if (confirm == true && mounted) {
       showUndoToast(
         context,
-        message: 'Eliminando "${account.name}"',
-        onConfirmed: () => _accountService.deleteAccount(account.id),
+        message: 'Archivando "${account.name}"',
+        onConfirmed: () => _accountService.archiveAccount(account.id),
       );
     }
   }
@@ -428,248 +438,260 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
     return StreamBuilder<List<AccountModel>>(
-        stream: _accountService.getAccounts(_userId),
-        builder: (context, snap) {
-          final accounts = snap.data ?? [];
-          // null mientras no llega el primer snapshot: evita que
-          // MaskedAmount tome un 0 de relleno como saldo real (ver su doc).
-          final total = snap.hasData ? _accountService.totalBalance(accounts) : null;
+      stream: _accountService.getAccounts(_userId, includeArchived: true),
+      builder: (context, snap) {
+        final all = snap.data ?? [];
+        final accounts = all.where((a) => !a.archived).toList();
+        final archived = all.where((a) => a.archived).toList();
+        // null mientras no llega el primer snapshot: evita que
+        // MaskedAmount tome un 0 de relleno como saldo real (ver su doc).
+        final total =
+            snap.hasData ? _accountService.totalBalance(accounts) : null;
 
-          final content = SingleChildScrollView(
-                padding: EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
+        final content = SingleChildScrollView(
+          padding: EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.heroGradient,
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.heroGradient,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.account_balance_wallet_rounded,
-                                  color: AppTheme.secondaryFixed, size: 16),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Saldo total',
-                                style: GoogleFonts.beVietnamPro(
-                                  color: AppTheme.secondaryFixed,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const Spacer(),
-                              const BalanceVisibilityToggle(color: AppTheme.secondaryFixed),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: MaskedAmount(
-                              total,
-                              animate: !MediaQuery.disableAnimationsOf(context),
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${accounts.length} ${accounts.length == 1 ? 'bolsillo' : 'bolsillos'}',
-                            style: GoogleFonts.beVietnamPro(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
                     Row(
                       children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () => showAddAccountSheet(context,
-                                userId: _userId),
-                            icon: const Icon(Icons.add_rounded, size: 20),
-                            label: const Text('Nuevo bolsillo'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.successFixed,
-                              foregroundColor: Colors.white,
-                              shape: const StadiumBorder(),
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 16),
-                              elevation: 0,
-                            ),
+                        const Icon(Icons.account_balance_wallet_rounded,
+                            color: AppTheme.secondaryFixed, size: 16),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Saldo total',
+                          style: GoogleFonts.beVietnamPro(
+                            color: AppTheme.secondaryFixed,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (accounts.length >= 2) ...[
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => showTransferSheet(
-                                  context, accounts: accounts),
-                              icon: const Icon(
-                                  Icons.swap_horiz_rounded, size: 20),
-                              label: const Text('Transferir'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.primary,
-                                side: BorderSide(
-                                    color: AppTheme.outlineVariant),
-                                shape: const StadiumBorder(),
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 16),
-                              ),
-                            ),
-                          ),
-                        ],
+                        const Spacer(),
+                        const BalanceVisibilityToggle(
+                            color: AppTheme.secondaryFixed),
                       ],
                     ),
-                    const SizedBox(height: 28),
-                    if (accounts.isEmpty)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(28),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppTheme.surfaceVariant),
+                    const SizedBox(height: 10),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: MaskedAmount(
+                        total,
+                        animate: !MediaQuery.disableAnimationsOf(context),
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
                         ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.account_balance_wallet_outlined,
-                                size: 40, color: AppTheme.outlineVariant),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Todavía no tienes bolsillos registrados',
-                              style: GoogleFonts.beVietnamPro(
-                                  color: AppTheme.onSurfaceVariant,
-                                  fontSize: 13),
-                            ),
-                          ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${accounts.length} ${accounts.length == 1 ? 'bolsillo' : 'bolsillos'}',
+                      style: GoogleFonts.beVietnamPro(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () =>
+                          showAddAccountSheet(context, userId: _userId),
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Nuevo bolsillo'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.successFixed,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                  if (accounts.length >= 2) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            showTransferSheet(context, accounts: accounts),
+                        icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+                        label: const Text('Transferir'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primary,
+                          side: BorderSide(color: AppTheme.outlineVariant),
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
-                      )
-                    else
-                      ...accounts.asMap().entries.map((entry) {
-                        final a = entry.value;
-                        final color = AccountColors.forAccount(a);
-                        return FadeSlideIn(
-                          delay: Duration(milliseconds: entry.key * 35),
-                          child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: AppTheme.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(14),
-                            border:
-                                Border.all(color: AppTheme.surfaceVariant),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => _editAccount(a),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 14),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: color.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 28),
+              if (archived.isNotEmpty)
+                ExpansionTile(
+                    title: const Text('Bolsillos archivados'),
+                    children: [
+                      for (final item in archived)
+                        ListTile(
+                            title: Text(item.name),
+                            trailing: TextButton(
+                                onPressed: () async {
+                                  try {
+                                    await _accountService
+                                        .restoreAccount(item.id);
+                                  } catch (_) {
+                                    if (context.mounted)
+                                      showAppToast(context,
+                                          message: 'No se pudo restaurar.');
+                                  }
+                                },
+                                child: const Text('Restaurar')))
+                    ]),
+              if (accounts.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppTheme.surfaceVariant),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(Icons.account_balance_wallet_outlined,
+                          size: 40, color: AppTheme.outlineVariant),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Todavía no tienes bolsillos registrados',
+                        style: GoogleFonts.beVietnamPro(
+                            color: AppTheme.onSurfaceVariant, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...accounts.asMap().entries.map((entry) {
+                  final a = entry.value;
+                  final color = AccountColors.forAccount(a);
+                  return FadeSlideIn(
+                    delay: Duration(milliseconds: entry.key * 35),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppTheme.surfaceVariant),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _editAccount(a),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 18, vertical: 14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                    Icons.account_balance_wallet_rounded,
+                                    color: color,
+                                    size: 20),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      a.name,
+                                      style: GoogleFonts.beVietnamPro(
+                                        color: AppTheme.primary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                    child: Icon(
-                                        Icons.account_balance_wallet_rounded,
+                                    MaskedAmount(
+                                      a.balance,
+                                      style: GoogleFonts.beVietnamPro(
+                                        color: AppTheme.onSurfaceVariant,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Tooltip(
+                                message: 'Cambiar color',
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(100),
+                                  onTap: () => showAccountColorPicker(context,
+                                      account: a),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Container(
+                                      width: 16,
+                                      height: 16,
+                                      decoration: BoxDecoration(
                                         color: color,
-                                        size: 20),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          a.name,
-                                          style: GoogleFonts.beVietnamPro(
-                                            color: AppTheme.primary,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        MaskedAmount(
-                                          a.balance,
-                                          style: GoogleFonts.beVietnamPro(
-                                            color: AppTheme.onSurfaceVariant,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Tooltip(
-                                    message: 'Cambiar color',
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(100),
-                                      onTap: () => showAccountColorPicker(
-                                          context,
-                                          account: a),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(8),
-                                        child: Container(
-                                          width: 16,
-                                          height: 16,
-                                          decoration: BoxDecoration(
-                                            color: color,
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                                color:
-                                                    AppTheme.surfaceVariant),
-                                          ),
-                                        ),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: AppTheme.surfaceVariant),
                                       ),
                                     ),
                                   ),
-                                  IconButton(
-                                    icon: Icon(Icons.edit_outlined,
-                                        color: AppTheme.onSurfaceVariant,
-                                        size: 18),
-                                    onPressed: () => _editAccount(a),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(
-                                        Icons.delete_outline_rounded,
-                                        color: AppTheme.errorRed,
-                                        size: 18),
-                                    onPressed: () => _confirmDelete(a),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
+                              IconButton(
+                                icon: Icon(Icons.edit_outlined,
+                                    color: AppTheme.onSurfaceVariant, size: 18),
+                                onPressed: () => _editAccount(a),
+                              ),
+                              IconButton(
+                                icon: Icon(Icons.delete_outline_rounded,
+                                    color: AppTheme.errorRed, size: 18),
+                                onPressed: () => _confirmDelete(a),
+                              ),
+                            ],
                           ),
-                          ),
-                        );
-                      }),
-                  ],
-                ),
-              );
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        );
 
-          if (isDialog) return content;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: isDesktop ? 640 : 700),
-              child: content,
-            ),
-          );
-        },
-      );
+        if (isDialog) return content;
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isDesktop ? 640 : 700),
+            child: content,
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -741,7 +763,8 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
       _error = _kind == null ? 'Elige el tipo de bolsillo' : null;
       _nameError = name.isEmpty ? 'Escribe un nombre para el bolsillo' : null;
       _balanceError = balance == null || !balance.isFinite
-          ? 'Ingresa un saldo inicial válido' : null;
+          ? 'Ingresa un saldo inicial válido'
+          : null;
     });
     if (_kind == null) return;
     if (_nameError != null) {
@@ -867,14 +890,16 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
               right: 20,
               top: 28,
               bottom: MediaQuery.viewInsetsOf(context).bottom +
-                  MediaQuery.paddingOf(context).bottom + 24,
+                  MediaQuery.paddingOf(context).bottom +
+                  24,
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
-          IntrinsicHeight(child: Row(
+          IntrinsicHeight(
+              child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
@@ -916,9 +941,11 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
               },
               textCapitalization: TextCapitalization.sentences,
               label: _kind == _AccountKind.cash
-                  ? 'Nombre del bolsillo' : 'Nombre del banco o billetera',
+                  ? 'Nombre del bolsillo'
+                  : 'Nombre del banco o billetera',
               icon: _kind == _AccountKind.cash
-                  ? Icons.payments_outlined : Icons.account_balance_outlined,
+                  ? Icons.payments_outlined
+                  : Icons.account_balance_outlined,
             ),
           ],
           const SizedBox(height: 16),
@@ -962,7 +989,8 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero : const Duration(milliseconds: 160),
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
         decoration: BoxDecoration(
           color: selected
@@ -979,10 +1007,12 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
           children: [
             Row(children: [
               Icon(icon,
-                  color: selected ? AppTheme.secondary : AppTheme.onSurfaceVariant,
+                  color:
+                      selected ? AppTheme.secondary : AppTheme.onSurfaceVariant,
                   size: 24),
               const Spacer(),
-              Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+              Icon(
+                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                   color: selected ? AppTheme.secondary : AppTheme.outline,
                   size: 18),
             ]),
@@ -1174,7 +1204,8 @@ class _TransferSheetState extends State<_TransferSheet> {
               right: 20,
               top: 28,
               bottom: MediaQuery.viewInsetsOf(context).bottom +
-                  MediaQuery.paddingOf(context).bottom + 24,
+                  MediaQuery.paddingOf(context).bottom +
+                  24,
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1226,7 +1257,8 @@ class _TransferSheetState extends State<_TransferSheet> {
               if (from == null || to == null) return const SizedBox.shrink();
               return AnimatedSize(
                 duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero : const Duration(milliseconds: 190),
+                    ? Duration.zero
+                    : const Duration(milliseconds: 190),
                 curve: Curves.easeOutCubic,
                 alignment: Alignment.topCenter,
                 child: TransferPreview(
@@ -1254,4 +1286,3 @@ class _TransferSheetState extends State<_TransferSheet> {
     );
   }
 }
-
