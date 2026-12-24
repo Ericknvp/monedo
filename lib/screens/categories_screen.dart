@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -43,17 +44,7 @@ Future<String?> showAddCategorySheet(
         existing: existing,
         isDialog: true,
       ),
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curved =
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
-            child: child,
-          ),
-        );
-      },
+      transitionBuilder: revealDialog,
     );
   }
 
@@ -86,17 +77,7 @@ Future<void> openCategoriesScreen(BuildContext context) {
       barrierColor: Colors.black.withOpacity(0.55),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => const CategoriesScreen(isDialog: true),
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curved =
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
-            child: child,
-          ),
-        );
-      },
+      transitionBuilder: revealDialog,
     );
   }
 

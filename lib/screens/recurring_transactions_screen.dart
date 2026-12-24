@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import '../services/transaction_service.dart';
 import '../models/transaction.dart';
 import '../widgets/masked_balance.dart';
@@ -72,19 +73,7 @@ Future<void> openRecurringTransactionsScreen(BuildContext context) {
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) =>
           const RecurringTransactionsScreen(isDialog: true),
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
-            child: child,
-          ),
-        );
-      },
+      transitionBuilder: revealDialog,
     );
   }
 

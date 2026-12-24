@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import '../utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -267,17 +268,7 @@ Future<void> openAccountsScreen(BuildContext context) {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => const AccountsScreen(isDialog: true),
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curved =
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
-            child: child,
-          ),
-        );
-      },
+      transitionBuilder: revealDialog,
     );
   }
 
