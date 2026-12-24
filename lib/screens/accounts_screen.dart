@@ -14,6 +14,7 @@ import '../widgets/undo_toast.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/form_kit.dart';
 import '../widgets/masked_balance.dart';
+import '../widgets/transfer_preview.dart';
 
 /// Abre el formulario para crear un bolsillo nuevo (ej. Efectivo, Nu, Nequi):
 /// ventana modal centrada en escritorio (mismo patrón que
@@ -1016,6 +1017,19 @@ class _TransferSheetState extends State<_TransferSheet> {
   String? _toId;
   bool _saving = false;
   String? _error;
+  String? _amountError;
+  AccountModel? _account(String? id) =>
+      widget.accounts.where((account) => account.id == id).firstOrNull;
+
+  void _select(String? from, String? to) {
+    if (_saving) return;
+    setState(() {
+      _fromId = from;
+      _toId = to;
+      _error = null;
+      _amountError = null;
+    });
+  }
 
   @override
   void initState() {
@@ -1031,20 +1045,19 @@ class _TransferSheetState extends State<_TransferSheet> {
   }
 
   Future<void> _transfer() async {
-    final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
-    if (amount == null || amount <= 0) {
-      setState(() => _error = 'Ingresa un monto válido');
-      return;
-    }
-    if (_fromId == null || _toId == null || _fromId == _toId) {
+    if (_saving) return;
+    final from = _account(_fromId);
+    final to = _account(_toId);
+    if (from == null || to == null || from.id == to.id) {
       setState(() => _error = 'Elige dos bolsillos distintos');
       return;
     }
-    final from = widget.accounts.firstWhere((a) => a.id == _fromId);
-    if (amount > from.balance) {
-      setState(() => _error = 'Saldo insuficiente en ${from.name}');
+    final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      setState(() => _amountError = 'Ingresa un monto mayor que cero');
       return;
     }
+    if (amount > from.balance) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -1055,7 +1068,7 @@ class _TransferSheetState extends State<_TransferSheet> {
       amount: amount,
     );
     if (!mounted) return;
-    final to = widget.accounts.firstWhere((a) => a.id == _toId);
+
     showAppToast(
       context,
       message:
@@ -1149,25 +1162,57 @@ class _TransferSheetState extends State<_TransferSheet> {
             label: 'Desde',
             selectedAccountId: _fromId,
             showAddAccount: false,
-            onChanged: (v) => setState(() => _fromId = v),
+            onChanged: (v) => _select(v, v == _toId ? _fromId : _toId),
           ),
-          const SizedBox(height: 12),
-          Icon(Icons.arrow_downward_rounded,
-              color: AppTheme.onSurfaceVariant, size: 20),
-          const SizedBox(height: 12),
+          Center(
+            child: IconButton(
+              tooltip: 'Intercambiar origen y destino',
+              color: AppTheme.secondary,
+              onPressed: _saving ? null : () => _select(_toId, _fromId),
+              icon: const Icon(Icons.swap_vert_rounded),
+            ),
+          ),
           AccountPickerField(
             label: 'Hacia',
             selectedAccountId: _toId,
             showAddAccount: false,
-            onChanged: (v) => setState(() => _toId = v),
+            onChanged: (v) => _select(v == _fromId ? _toId : _fromId, v),
           ),
           const SizedBox(height: 16),
           AppTextField(
             controller: _amountCtrl,
+            errorText: _amountError,
+            onChanged: (_) {
+              if (_amountError != null || _error != null) {
+                setState(() {
+                  _amountError = null;
+                  _error = null;
+                });
+              }
+            },
             label: 'Monto a transferir',
             icon: Icons.payments_outlined,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [AmountInputFormatter()],
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _amountCtrl,
+            builder: (context, value, _) {
+              final from = _account(_fromId);
+              final to = _account(_toId);
+              if (from == null || to == null) return const SizedBox.shrink();
+              return AnimatedSize(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero : const Duration(milliseconds: 190),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: TransferPreview(
+                  from: from,
+                  to: to,
+                  amount: CurrencyFormatter.parse(value.text.trim()),
+                ),
+              );
+            },
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
