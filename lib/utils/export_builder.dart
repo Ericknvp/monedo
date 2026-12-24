@@ -12,8 +12,7 @@ const _incomeRowBg = PdfColor.fromInt(0xFFEAF6F0);
 const _expenseRowBg = PdfColor.fromInt(0xFFFCEEED);
 const _transferRowBg = PdfColor.fromInt(0xFFF2F2F2);
 
-String _typeLabel(TransactionModel t) =>
-    t.isTransfer ? 'Transferencia' : (t.isIncome ? 'Ingreso' : 'Gasto');
+String _typeLabel(TransactionModel t) => t.kindLabel;
 
 String _dateStr(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
@@ -38,7 +37,7 @@ Uint8List buildExcelBytes(List<TransactionModel> transactions) {
   double income = 0;
   double expenses = 0;
   for (final t in sorted) {
-    if (!t.isTransfer) {
+    if (t.countsAsExpense || t.countsAsIncome) {
       if (t.isIncome) {
         income += t.amount;
       } else {
@@ -79,12 +78,10 @@ Future<Uint8List> buildPdfBytes({
   required String periodLabel,
 }) async {
   final sorted = [...transactions]..sort((a, b) => b.date.compareTo(a.date));
-  final income = sorted
-      .where((t) => t.isIncome && !t.isTransfer)
-      .fold(0.0, (s, t) => s + t.amount);
-  final expenses = sorted
-      .where((t) => !t.isIncome && !t.isTransfer)
-      .fold(0.0, (s, t) => s + t.amount);
+  final income =
+      sorted.where((t) => t.countsAsIncome).fold(0.0, (s, t) => s + t.amount);
+  final expenses =
+      sorted.where((t) => t.countsAsExpense).fold(0.0, (s, t) => s + t.amount);
 
   final logoBytes = await rootBundle.load('assets/images/logomonedo_new.png');
   final logo = pw.MemoryImage(logoBytes.buffer.asUint8List());
@@ -111,7 +108,8 @@ Future<Uint8List> buildPdfBytes({
           ),
           pw.SizedBox(height: 6),
           pw.Text('Reporte de movimientos · $periodLabel',
-              style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
+              style:
+                  const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
           pw.SizedBox(height: 10),
           pw.Container(height: 2, color: _brandSecondary),
           pw.SizedBox(height: 14),
@@ -133,8 +131,7 @@ Future<Uint8List> buildPdfBytes({
                     color: _brandSecondary, fontWeight: pw.FontWeight.bold)),
             pw.Text('Gastos: ${CurrencyFormatter.format(expenses)}',
                 style: const pw.TextStyle(color: PdfColors.red800)),
-            pw.Text(
-                'Balance: ${CurrencyFormatter.format(income - expenses)}',
+            pw.Text('Balance: ${CurrencyFormatter.format(income - expenses)}',
                 style: pw.TextStyle(
                     fontWeight: pw.FontWeight.bold, color: _brandPrimary)),
           ],
@@ -151,7 +148,8 @@ Future<Uint8List> buildPdfBytes({
                     CurrencyFormatter.format(t.amount),
                   ])
               .toList(),
-          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+          headerStyle:
+              pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
           cellStyle: const pw.TextStyle(fontSize: 9),
           headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
           cellAlignment: pw.Alignment.centerLeft,
@@ -171,7 +169,8 @@ Future<Uint8List> buildPdfBytes({
             );
           },
           textStyleBuilder: (index, data, rowNum) {
-            if (index != 3 && index != 4) return const pw.TextStyle(fontSize: 9);
+            if (index != 3 && index != 4)
+              return const pw.TextStyle(fontSize: 9);
             final t = sorted[rowNum - 1];
             if (t.isTransfer) {
               return pw.TextStyle(

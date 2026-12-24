@@ -1169,7 +1169,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     InkWell(
                       key: OnboardingTargets.exportButton,
                       borderRadius: BorderRadius.circular(100),
-                      onTap: () => openExportScreen(context),
+                      onTap: () => openExportScreen(context,
+                          selection: _hasActiveFilters
+                              ? List.unmodifiable(all)
+                              : null),
                       child: Container(
                         height: 38,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1202,7 +1205,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       child: InkWell(
                         key: OnboardingTargets.exportButton,
                         borderRadius: BorderRadius.circular(100),
-                        onTap: () => openExportScreen(context),
+                        onTap: () => openExportScreen(context,
+                            selection: _hasActiveFilters
+                                ? List.unmodifiable(all)
+                                : null),
                         child: Container(
                           width: 38,
                           height: 38,
