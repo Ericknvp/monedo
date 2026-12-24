@@ -178,49 +178,67 @@ class _BrandPanel extends StatelessWidget {
       color: AppTheme.navyFixed,
       child: LayoutBuilder(builder: (context, box) {
         final inset = box.maxWidth * .11;
-        return Stack(fit: StackFit.expand, children: [
-          if (box.maxHeight > 560)
-            Align(
-                alignment: Alignment.bottomCenter,
-                child: FractionallySizedBox(
-                    heightFactor: .42,
-                    widthFactor: 1,
-                    child: CustomPaint(painter: _BalanceChart()))),
-          SingleChildScrollView(
-              padding: EdgeInsets.all(inset),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _Brand(inverse: true),
-                    SizedBox(height: box.maxHeight * .13),
-                    Text.rich(
-                        const TextSpan(text: 'Tu dinero,\n', children: [
-                          TextSpan(
-                              text: 'en perspectiva.',
-                              style: TextStyle(color: AppTheme.secondaryFixed)),
-                        ]),
-                        style: GoogleFonts.plusJakartaSans(
-                            fontSize:
-                                (box.maxWidth * .095).clamp(36, 68).toDouble(),
-                            fontWeight: FontWeight.w800,
-                            height: 1.14,
-                            letterSpacing: -1.6,
-                            color: Colors.white)),
-                    const SizedBox(height: 20),
-                    Text('Revisa tus saldos y gastos del mes.',
-                        style: GoogleFonts.beVietnamPro(
-                            fontSize: 17,
-                            height: 1.6,
-                            color: const Color(0xffc2d6dc))),
-                  ])),
+        return Column(children: [
+          Flexible(
+              flex: 7,
+              fit: FlexFit.tight,
+              child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                      inset, box.maxHeight * .08, inset, 12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _Brand(inverse: true),
+                        SizedBox(height: box.maxHeight * .105),
+                        Text.rich(
+                            const TextSpan(text: 'Tu dinero,\n', children: [
+                              TextSpan(
+                                  text: 'en perspectiva.',
+                                  style: TextStyle(
+                                      color: AppTheme.secondaryFixed)),
+                            ]),
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: (box.maxWidth * .095)
+                                    .clamp(36, 68)
+                                    .toDouble(),
+                                fontWeight: FontWeight.w800,
+                                height: 1.14,
+                                letterSpacing: -1.6,
+                                color: Colors.white)),
+                        const SizedBox(height: 20),
+                        Text('Revisa tus saldos y gastos del mes.',
+                            style: GoogleFonts.beVietnamPro(
+                                fontSize: 17,
+                                height: 1.6,
+                                color: const Color(0xffc2d6dc))),
+                      ]))),
+          if (box.maxHeight > 550)
+            const Expanded(
+                flex: 4, child: SizedBox.expand(child: _ChartReveal())),
         ]);
       }));
 }
 
+class _ChartReveal extends StatelessWidget {
+  const _ChartReveal();
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 720),
+      curve: Curves.easeOutCubic,
+      builder: (_, value, child) => CustomPaint(painter: _BalanceChart(value)));
+}
+
 class _BalanceChart extends CustomPainter {
+  const _BalanceChart(this.progress);
+  final double progress;
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, w * progress, h));
     final line = Path()
       ..moveTo(0, h * .8)
       ..cubicTo(w * .16, h * .78, w * .22, h * .36, w * .38, h * .52)
@@ -247,10 +265,12 @@ class _BalanceChart extends CustomPainter {
     canvas.drawCircle(point, 17, Paint()..color = const Color(0x3396f6c8));
     canvas.drawCircle(point, 7, Paint()..color = AppTheme.navyFixed);
     canvas.drawCircle(point, 7, paint);
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_BalanceChart oldDelegate) => false;
+  bool shouldRepaint(_BalanceChart oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 Route<void> authRoute(BuildContext context, Widget screen) {
