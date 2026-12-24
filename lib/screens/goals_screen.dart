@@ -1491,7 +1491,7 @@ class _GoalSheetState extends State<_GoalSheet> {
       if (!_isEditing) ...[
         const SizedBox(height: 20),
         Text(
-          '¿Ya tienes algo ahorrado para esto, o es una meta nueva?',
+          '¿Ya tienes ahorros fuera de tus bolsillos? Si están en un bolsillo, aporta desde él después de crear la meta.',
           style: GoogleFonts.beVietnamPro(
             color: AppTheme.onSurfaceVariant,
             fontSize: 13,
