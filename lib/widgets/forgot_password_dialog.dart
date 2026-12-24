@@ -27,11 +27,13 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       setState(() => _errorText = 'Ingresa tu correo electrónico');
       return;
     }
+    FocusScope.of(context).unfocus();
     setState(() {
       _isLoading = true;
       _errorText = null;
@@ -56,7 +58,8 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
@@ -111,7 +114,8 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
           autofocus: true,
           keyboardType: TextInputType.emailAddress,
           onSubmitted: (_) => _submit(),
-          style: GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: 15),
+          style:
+              GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: 15),
           decoration: InputDecoration(
             labelText: 'Correo electrónico',
             errorText: _errorText,

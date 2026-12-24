@@ -34,6 +34,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
     final current = _currentController.text;
     final newPassword = _newController.text;
     final confirm = _confirmController.text;
@@ -43,7 +44,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       return;
     }
     if (newPassword.length < 6) {
-      setState(() => _errorText = 'La nueva contraseña debe tener al menos 6 caracteres');
+      setState(() =>
+          _errorText = 'La nueva contraseña debe tener al menos 6 caracteres');
       return;
     }
     if (newPassword != confirm) {
@@ -51,6 +53,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _isLoading = true;
       _errorText = null;
@@ -77,7 +80,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
@@ -109,8 +113,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       style: GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: 15),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle:
-            GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant, fontSize: 14),
+        labelStyle: GoogleFonts.beVietnamPro(
+            color: AppTheme.onSurfaceVariant, fontSize: 14),
         prefixIcon: Icon(Icons.lock_outlined,
             color: AppTheme.onSurfaceVariant, size: 20),
         suffixIcon: IconButton(
@@ -123,7 +127,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         ),
         filled: true,
         fillColor: AppTheme.surfaceContainerLow,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
@@ -152,7 +157,9 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         Text(
           'Cambiar contraseña',
           style: GoogleFonts.plusJakartaSans(
-              fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.primary),
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.primary),
         ),
         const SizedBox(height: 8),
         Text(
@@ -184,7 +191,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         if (_errorText != null) ...[
           const SizedBox(height: 12),
           Text(_errorText!,
-              style: GoogleFonts.beVietnamPro(color: AppTheme.errorRed, fontSize: 13)),
+              style: GoogleFonts.beVietnamPro(
+                  color: AppTheme.errorRed, fontSize: 13)),
         ],
         const SizedBox(height: 26),
         Row(
@@ -199,7 +207,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 child: Text(
                   'Cancelar',
                   style: GoogleFonts.beVietnamPro(
-                      fontWeight: FontWeight.w600, color: AppTheme.onSurfaceVariant),
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.onSurfaceVariant),
                 ),
               ),
             ),
@@ -246,7 +255,9 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         Text(
           '¡Contraseña actualizada!',
           style: GoogleFonts.plusJakartaSans(
-              fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.primary),
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.primary),
         ),
         const SizedBox(height: 8),
         Text(
@@ -268,7 +279,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
             ),
             child: Text(
               'Entendido',
-              style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
+              style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
         ),
