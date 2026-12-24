@@ -184,4 +184,26 @@ void main() {
     expect(await saved(), 0);
     expect(await items(), hasLength(2));
   });
+
+  test('Deshacer una transferencia exige fondos y no deja cambios parciales',
+      () async {
+    final service = AccountService(db: db);
+    Future<void> move(String uid) => service.transferBetweenAccounts(
+        userId: uid, fromAccountId: 'a', toAccountId: 'b', amount: 80);
+    await expectLater(move('otro'), throwsA(isA<LedgerError>()));
+    await move('u');
+    final transfer = (await items()).single;
+    expect(await balance(), 920);
+    expect(await balance('b'), 1080);
+    await ledger.addTransaction(item(1050, account: 'b'));
+    await expectLater(
+        ledger.deleteTransaction(transfer), throwsA(isA<LedgerError>()));
+    expect(await balance(), 920);
+    expect(await balance('b'), 30);
+    await ledger
+        .deleteTransaction((await items()).firstWhere((t) => !t.isTransfer));
+    await ledger.deleteTransaction(transfer);
+    expect(await balance(), 1000);
+    expect(await balance('b'), 1000);
+  });
 }
