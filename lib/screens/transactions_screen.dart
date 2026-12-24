@@ -1,3 +1,4 @@
+import '../widgets/masked_balance.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -39,7 +40,28 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   int _currentPage = 0;
   static const _pageSize = 10;
 
-  static const _filters = ['Todos', 'Ingresos', 'Gastos'];
+  bool _expanded = false;
+  bool _oldest = false;
+  static const _filters = [
+    'Todos',
+    'Ingresos',
+    'Gastos',
+    'Transferencias',
+    'Metas',
+    'Recurrentes',
+    'Ajustes'
+  ];
+  void _reset() {
+    setState(() {
+      _filter = 'Todos';
+      _searchCtrl.clear();
+      _searchQuery = '';
+      _dateMode = _DateFilterMode.all;
+      _selectedCategories = {};
+      _selectedAccountIds = {};
+      _currentPage = 0;
+    });
+  }
 
   _DateFilterMode _dateMode = _DateFilterMode.all;
   int _filterMonth = DateTime.now().month;
@@ -130,7 +152,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   bool _matchesSearch(TransactionModel t) {
     if (_searchQuery.isEmpty) return true;
     final q = _searchQuery.toLowerCase();
-    return t.title.toLowerCase().contains(q) ||
+    return t.category.toLowerCase().contains(q) ||
+        t.kindLabel.toLowerCase().contains(q) ||
+        t.title.toLowerCase().contains(q) ||
         (t.note?.toLowerCase().contains(q) ?? false);
   }
 
@@ -601,8 +625,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 height: 20,
                 decoration: BoxDecoration(
                   color: selected
-                      ? Colors.white.withOpacity(0.25)
-                      : (leadingColor ?? AppTheme.outline).withOpacity(0.14),
+                      ? Colors.white.withValues(alpha: 0.25)
+                      : (leadingColor ?? AppTheme.outline)
+                          .withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(leadingIcon,
@@ -765,7 +790,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -774,7 +799,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.16),
+              color: color.withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 13, color: color),
@@ -796,8 +821,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    CurrencyFormatter.format(amount),
+                  child: MaskedAmount(
+                    amount,
                     style: GoogleFonts.plusJakartaSans(
                       color: color,
                       fontSize: 14.5,
@@ -887,7 +912,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 isDense: true,
                 isCollapsed: true,
                 border: InputBorder.none,
-                hintText: 'Buscar por descripción o nota…',
+                hintText: 'Buscar concepto, categoría o nota',
                 hintStyle: GoogleFonts.beVietnamPro(
                     color: AppTheme.outline, fontSize: 14),
               ),
@@ -939,6 +964,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ...visibleDefaults,
           ...customNames,
           'Transferencia',
+          ...rawAll.map((t) => t.category),
         }.toList()
           ..sort();
 
@@ -948,6 +974,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         } else if (_filter == 'Gastos') {
           all = all.where((t) => t.countsAsExpense).toList();
         }
+        if (_filter == 'Transferencias')
+          all = all.where((t) => t.isTransfer).toList();
+        if (_filter == 'Metas')
+          all = all.where((t) => t.goalId != null).toList();
+        if (_filter == 'Recurrentes')
+          all = all.where((t) => t.recurringId != null).toList();
+        if (_filter == 'Ajustes')
+          all = all.where((t) => t.kind == MovementKind.adjustment).toList();
+        if (_oldest) all = all.reversed.toList();
         if (_dateFilterActive) {
           all = all.where(_matchesDateFilter).toList();
         }
