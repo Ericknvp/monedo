@@ -1064,11 +1064,22 @@ class _TransferSheetState extends State<_TransferSheet> {
       _saving = true;
       _error = null;
     });
-    await _accountService.transferBetweenAccounts(
-      fromAccountId: _fromId!,
-      toAccountId: _toId!,
-      amount: amount,
-    );
+    try {
+      await _accountService.transferBetweenAccounts(
+        fromAccountId: from.id,
+        toAccountId: to.id,
+        amount: amount,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = error is InsufficientBalance
+            ? 'El saldo cambió. Revisa el monto antes de transferir.'
+            : 'No se pudo transferir. Revisa los bolsillos e inténtalo de nuevo.';
+      });
+      return;
+    }
     if (!mounted) return;
 
     showAppToast(

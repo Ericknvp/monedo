@@ -2,6 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/account.dart';
 
+class InsufficientBalance implements Exception {
+  const InsufficientBalance();
+}
+
 class AccountService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -139,6 +143,7 @@ class AccountService {
       final toData = toSnap.data() as Map<String, dynamic>?;
       final fromBalance = (fromData?['balance'] ?? 0).toDouble();
       final toBalance = (toData?['balance'] ?? 0).toDouble();
+      if (amount > fromBalance) throw const InsufficientBalance();
       final fromName = fromData?['name'] ?? '';
       final toName = toData?['name'] ?? '';
 
