@@ -11,11 +11,22 @@ import '../utils/category_colors.dart';
 import '../utils/account_colors.dart';
 
 const _monthNames = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
-String _longDate(DateTime d) => '${d.day} de ${_monthNames[d.month - 1]} de ${d.year}';
+String _longDate(DateTime d) =>
+    '${d.day} de ${_monthNames[d.month - 1]} de ${d.year}';
 
 /// Ver el movimiento primero, editar aparte: tocar una fila en la lista abre
 /// esto (solo lectura, con el ícono de la categoría y todos los datos);
@@ -73,11 +84,15 @@ class _TypePill extends StatelessWidget {
             : AppTheme.onExpenseContainer);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(100)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(100)),
       child: Text(
-        t.isTransfer ? 'TRANSFERENCIA' : (t.isIncome ? 'INGRESO' : 'GASTO'),
+        t.kindLabel.toUpperCase(),
         style: GoogleFonts.beVietnamPro(
-          color: fg, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.6,
+          color: fg,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
         ),
       ),
     );
@@ -95,11 +110,14 @@ class _AccountValue extends StatelessWidget {
   Widget build(BuildContext context) {
     if (accountId == null) {
       return Text('—',
-          style: GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: dense ? 13 : 14, fontWeight: FontWeight.w600));
+          style: GoogleFonts.beVietnamPro(
+              color: AppTheme.primary,
+              fontSize: dense ? 13 : 14,
+              fontWeight: FontWeight.w600));
     }
     final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     return StreamBuilder<List<AccountModel>>(
-      stream: AccountService().getAccounts(userId),
+      stream: AccountService().getAccounts(userId, includeArchived: true),
       builder: (context, snap) {
         final accounts = snap.data ?? [];
         AccountModel? account;
@@ -111,7 +129,10 @@ class _AccountValue extends StatelessWidget {
         }
         if (account == null) {
           return Text('—',
-              style: GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: dense ? 13 : 14, fontWeight: FontWeight.w600));
+              style: GoogleFonts.beVietnamPro(
+                  color: AppTheme.primary,
+                  fontSize: dense ? 13 : 14,
+                  fontWeight: FontWeight.w600));
         }
         final color = AccountColors.forAccount(account);
         return Row(
@@ -120,12 +141,15 @@ class _AccountValue extends StatelessWidget {
             Container(
               width: dense ? 16 : 18,
               height: dense ? 16 : 18,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
+              decoration: BoxDecoration(
+                  color: color, borderRadius: BorderRadius.circular(5)),
             ),
             const SizedBox(width: 8),
             Text(account.name,
                 style: GoogleFonts.beVietnamPro(
-                    color: AppTheme.primary, fontSize: dense ? 13 : 14, fontWeight: FontWeight.w600)),
+                    color: AppTheme.primary,
+                    fontSize: dense ? 13 : 14,
+                    fontWeight: FontWeight.w600)),
           ],
         );
       },
@@ -149,8 +173,9 @@ class _MobileDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = transaction;
     final categoryColor = CategoryColors.forCategory(t.category);
-    final amountColor =
-        t.isTransfer ? AppTheme.onSurfaceVariant : (t.isIncome ? AppTheme.onSecondaryContainer : AppTheme.primary);
+    final amountColor = t.isTransfer
+        ? AppTheme.onSurfaceVariant
+        : (t.isIncome ? AppTheme.onSecondaryContainer : AppTheme.primary);
 
     return SafeArea(
       child: Padding(
@@ -162,7 +187,8 @@ class _MobileDetailSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: AppTheme.outlineVariant, borderRadius: BorderRadius.circular(2)),
+                  color: AppTheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2)),
             ),
             const SizedBox(height: 24),
             Container(
@@ -188,7 +214,9 @@ class _MobileDetailSheet extends StatelessWidget {
               t.title,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                  color: AppTheme.primary, fontSize: 19, fontWeight: FontWeight.w700),
+                  color: AppTheme.primary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
@@ -196,7 +224,10 @@ class _MobileDetailSheet extends StatelessWidget {
                   ? CurrencyFormatter.format(t.amount)
                   : CurrencyFormatter.formatWithSign(t.amount, t.isIncome),
               style: GoogleFonts.plusJakartaSans(
-                  color: amountColor, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+                  color: amountColor,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5),
             ),
             const SizedBox(height: 24),
             Divider(color: AppTheme.surfaceVariant, height: 1),
@@ -204,19 +235,25 @@ class _MobileDetailSheet extends StatelessWidget {
             _row('Categoría',
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(
-                    width: 10, height: 10,
-                    decoration: BoxDecoration(color: categoryColor, shape: BoxShape.circle),
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                        color: categoryColor, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 8),
                   Text(t.category,
                       style: GoogleFonts.beVietnamPro(
-                          color: AppTheme.primary, fontSize: 14, fontWeight: FontWeight.w600)),
+                          color: AppTheme.primary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600)),
                 ])),
             const SizedBox(height: 14),
             _row('Fecha',
                 child: Text(_longDate(t.date),
                     style: GoogleFonts.beVietnamPro(
-                        color: AppTheme.primary, fontSize: 14, fontWeight: FontWeight.w600))),
+                        color: AppTheme.primary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600))),
             const SizedBox(height: 14),
             _row('Bolsillo', child: _AccountValue(accountId: t.accountId)),
             if (t.note != null && t.note!.isNotEmpty) ...[
@@ -225,12 +262,14 @@ class _MobileDetailSheet extends StatelessWidget {
                   child: Text(t.note!,
                       textAlign: TextAlign.right,
                       style: GoogleFonts.beVietnamPro(
-                          color: AppTheme.onSurfaceVariant, fontSize: 13, fontStyle: FontStyle.italic))),
+                          color: AppTheme.onSurfaceVariant,
+                          fontSize: 13,
+                          fontStyle: FontStyle.italic))),
             ],
             const SizedBox(height: 28),
             Row(
               children: [
-                if (!t.isTransfer) ...[
+                if (t.editable) ...[
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
@@ -258,11 +297,14 @@ class _MobileDetailSheet extends StatelessWidget {
                       final deleted = await onDelete();
                       if (deleted && context.mounted) Navigator.pop(context);
                     },
-                    icon: Icon(Icons.delete_outline_rounded, color: AppTheme.errorRed, size: 17),
-                    label: Text(t.isTransfer ? 'Deshacer transferencia' : 'Eliminar',
+                    icon: Icon(Icons.delete_outline_rounded,
+                        color: AppTheme.errorRed, size: 17),
+                    label: Text(
+                        t.isTransfer ? 'Deshacer transferencia' : 'Eliminar',
                         style: TextStyle(color: AppTheme.errorRed)),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppTheme.errorRed.withOpacity(0.4)),
+                      side:
+                          BorderSide(color: AppTheme.errorRed.withOpacity(0.4)),
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -282,7 +324,8 @@ class _MobileDetailSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant, fontSize: 13)),
+            style: GoogleFonts.beVietnamPro(
+                color: AppTheme.onSurfaceVariant, fontSize: 13)),
         Flexible(child: Align(alignment: Alignment.centerRight, child: child)),
       ],
     );
@@ -305,8 +348,9 @@ class _DesktopDetailDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = transaction;
     final categoryColor = CategoryColors.forCategory(t.category);
-    final amountColor =
-        t.isTransfer ? AppTheme.onSurfaceVariant : (t.isIncome ? AppTheme.onSecondaryContainer : AppTheme.primary);
+    final amountColor = t.isTransfer
+        ? AppTheme.onSurfaceVariant
+        : (t.isIncome ? AppTheme.onSecondaryContainer : AppTheme.primary);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -351,7 +395,9 @@ class _DesktopDetailDialog extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.plusJakartaSans(
-                                    color: AppTheme.primary, fontSize: 16, fontWeight: FontWeight.w700)),
+                                    color: AppTheme.primary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700)),
                             const SizedBox(height: 5),
                             _TypePill(t: t),
                           ],
@@ -363,7 +409,8 @@ class _DesktopDetailDialog extends StatelessWidget {
                         hoverColor: AppTheme.surfaceContainerHigh,
                         child: Padding(
                           padding: const EdgeInsets.all(4),
-                          child: Icon(Icons.close_rounded, color: AppTheme.onSurfaceVariant, size: 20),
+                          child: Icon(Icons.close_rounded,
+                              color: AppTheme.onSurfaceVariant, size: 20),
                         ),
                       ),
                     ],
@@ -372,9 +419,13 @@ class _DesktopDetailDialog extends StatelessWidget {
                   Text(
                     t.isTransfer
                         ? CurrencyFormatter.format(t.amount)
-                        : CurrencyFormatter.formatWithSign(t.amount, t.isIncome),
+                        : CurrencyFormatter.formatWithSign(
+                            t.amount, t.isIncome),
                     style: GoogleFonts.plusJakartaSans(
-                        color: amountColor, fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -0.4),
+                        color: amountColor,
+                        fontSize: 27,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4),
                   ),
                   const SizedBox(height: 16),
                   Divider(color: AppTheme.surfaceContainerHigh, height: 1),
@@ -382,28 +433,38 @@ class _DesktopDetailDialog extends StatelessWidget {
                   _row('Categoría',
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Container(
-                          width: 9, height: 9,
-                          decoration: BoxDecoration(color: categoryColor, shape: BoxShape.circle),
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                              color: categoryColor, shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 7),
                         Text(t.category,
                             style: GoogleFonts.beVietnamPro(
-                                color: AppTheme.primary, fontSize: 13, fontWeight: FontWeight.w600)),
+                                color: AppTheme.primary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600)),
                       ])),
                   const SizedBox(height: 10),
                   _row('Fecha',
                       child: Text(_longDate(t.date),
                           style: GoogleFonts.beVietnamPro(
-                              color: AppTheme.primary, fontSize: 13, fontWeight: FontWeight.w600))),
+                              color: AppTheme.primary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600))),
                   const SizedBox(height: 10),
-                  _row('Bolsillo', child: _AccountValue(accountId: t.accountId, dense: true)),
+                  _row('Bolsillo',
+                      child:
+                          _AccountValue(accountId: t.accountId, dense: true)),
                   if (t.note != null && t.note!.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     _row('Nota',
                         child: Text(t.note!,
                             textAlign: TextAlign.right,
                             style: GoogleFonts.beVietnamPro(
-                                color: AppTheme.onSurfaceVariant, fontSize: 12.5, fontStyle: FontStyle.italic))),
+                                color: AppTheme.onSurfaceVariant,
+                                fontSize: 12.5,
+                                fontStyle: FontStyle.italic))),
                   ],
                   const SizedBox(height: 20),
                   Row(
@@ -415,14 +476,21 @@ class _DesktopDetailDialog extends StatelessWidget {
                         // de verdad se elimina, no si se cancela.
                         onPressed: () async {
                           final deleted = await onDelete();
-                          if (deleted && context.mounted) Navigator.pop(context);
+                          if (deleted && context.mounted)
+                            Navigator.pop(context);
                         },
-                        icon: Icon(Icons.delete_outline_rounded, color: AppTheme.errorRed, size: 16),
-                        label: Text(t.isTransfer ? 'Deshacer transferencia' : 'Eliminar',
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: AppTheme.errorRed, size: 16),
+                        label: Text(
+                            t.isTransfer
+                                ? 'Deshacer transferencia'
+                                : 'Eliminar',
                             style: GoogleFonts.beVietnamPro(
-                                color: AppTheme.errorRed, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                color: AppTheme.errorRed,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5)),
                       ),
-                      if (!t.isTransfer) ...[
+                      if (t.editable) ...[
                         const SizedBox(width: 4),
                         FilledButton.icon(
                           onPressed: () {
@@ -434,9 +502,12 @@ class _DesktopDetailDialog extends StatelessWidget {
                           style: FilledButton.styleFrom(
                             backgroundColor: AppTheme.successFixed,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                            textStyle: GoogleFonts.beVietnamPro(fontSize: 12.5, fontWeight: FontWeight.w700),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 11),
+                            textStyle: GoogleFonts.beVietnamPro(
+                                fontSize: 12.5, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -457,7 +528,8 @@ class _DesktopDetailDialog extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant, fontSize: 12.5)),
+            style: GoogleFonts.beVietnamPro(
+                color: AppTheme.onSurfaceVariant, fontSize: 12.5)),
         const SizedBox(width: 12),
         Flexible(child: Align(alignment: Alignment.centerRight, child: child)),
       ],

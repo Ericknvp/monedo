@@ -48,7 +48,9 @@ class _TransactionTileState extends State<TransactionTile> {
         duration: const Duration(milliseconds: 200),
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: _hovered ? AppTheme.surfaceContainerLowest : AppTheme.surfaceContainerLow,
+          color: _hovered
+              ? AppTheme.surfaceContainerLowest
+              : AppTheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: _hovered ? AppTheme.outlineVariant : Colors.transparent,
@@ -78,125 +80,127 @@ class _TransactionTileState extends State<TransactionTile> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
-          children: [
-            // Icon
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: ValueListenableBuilder<Map<String, IconData>>(
-                valueListenable: CategoryIconRegistry.customIcons,
-                builder: (context, _, __) => Icon(
-                  CategoryIconRegistry.iconFor(t.category),
-                  color: iconColor,
-                  size: 20,
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-
-            // Title + note
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (t.recurringId != null) ...[
-                        Icon(Icons.repeat_rounded,
-                            size: 12, color: AppTheme.onSurfaceVariant),
-                        const SizedBox(width: 4),
+                  // Icon
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: ValueListenableBuilder<Map<String, IconData>>(
+                      valueListenable: CategoryIconRegistry.customIcons,
+                      builder: (context, _, __) => Icon(
+                        CategoryIconRegistry.iconFor(t.category),
+                        color: iconColor,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+
+                  // Title + note
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (t.recurringId != null) ...[
+                              Icon(Icons.repeat_rounded,
+                                  size: 12, color: AppTheme.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                            ],
+                            Flexible(
+                              child: Text(
+                                t.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: AppTheme.primary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (t.note != null && t.note!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            t.note!,
+                            style: GoogleFonts.beVietnamPro(
+                              color: AppTheme.onSurfaceVariant,
+                              fontSize: 12,
+                              fontStyle: FontStyle.italic,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ],
-                      Flexible(
-                        child: Text(
-                          t.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: AppTheme.primary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  // Category pill + date
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: t.isTransfer
+                                ? AppTheme.surfaceContainerHighest
+                                : (isIncome
+                                    ? AppTheme.secondaryContainer
+                                        .withOpacity(0.5)
+                                    : AppTheme.expenseContainer),
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                          child: Text(
+                            t.kindLabel,
+                            style: GoogleFonts.beVietnamPro(
+                              color: t.isTransfer
+                                  ? AppTheme.onSurfaceVariant
+                                  : (isIncome
+                                      ? AppTheme.onSecondaryContainer
+                                      : AppTheme.onExpenseContainer),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (t.note != null && t.note!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      t.note!,
-                      style: GoogleFonts.beVietnamPro(
-                        color: AppTheme.onSurfaceVariant,
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 4),
+                        Text(
+                          '${t.date.day}/${t.date.month}/${t.date.year}',
+                          style: GoogleFonts.beVietnamPro(
+                            color: AppTheme.onSurfaceVariant,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ],
-              ),
-            ),
+                  ),
 
-            // Category pill + date
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: t.isTransfer
-                          ? AppTheme.surfaceContainerHighest
-                          : (isIncome
-                              ? AppTheme.secondaryContainer.withOpacity(0.5)
-                              : AppTheme.expenseContainer),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Text(
-                      t.isTransfer ? 'Transferencia' : (isIncome ? 'Ingreso' : 'Gasto'),
-                      style: GoogleFonts.beVietnamPro(
-                        color: t.isTransfer
-                            ? AppTheme.onSurfaceVariant
-                            : (isIncome
-                                ? AppTheme.onSecondaryContainer
-                                : AppTheme.onExpenseContainer),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  // Amount
                   Text(
-                    '${t.date.day}/${t.date.month}/${t.date.year}',
-                    style: GoogleFonts.beVietnamPro(
-                      color: AppTheme.onSurfaceVariant,
-                      fontSize: 11,
+                    t.isTransfer
+                        ? CurrencyFormatter.format(t.amount)
+                        : CurrencyFormatter.formatWithSign(
+                            t.amount, t.isIncome),
+                    style: GoogleFonts.plusJakartaSans(
+                      color: amountColor,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
-              ),
-            ),
-
-            // Amount
-            Text(
-              t.isTransfer
-                  ? CurrencyFormatter.format(t.amount)
-                  : CurrencyFormatter.formatWithSign(t.amount, t.isIncome),
-              style: GoogleFonts.plusJakartaSans(
-                color: amountColor,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
               ),
             ),
           ),

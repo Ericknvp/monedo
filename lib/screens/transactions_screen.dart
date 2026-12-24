@@ -63,7 +63,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     super.initState();
     final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     _txStream = _txService.getTransactions(userId);
-    _accountsStream = AccountService().getAccounts(userId);
+    _accountsStream =
+        AccountService().getAccounts(userId, includeArchived: true);
   }
 
   @override
@@ -80,8 +81,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       _selectedAccountIds.isNotEmpty;
 
   static const _months = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
   ];
 
   bool get _dateFilterActive => _dateMode != _DateFilterMode.all;
@@ -110,9 +121,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         if (_rangeStart == null || _rangeEnd == null) return true;
         final start =
             DateTime(_rangeStart!.year, _rangeStart!.month, _rangeStart!.day);
-        final end = DateTime(
-            _rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day, 23, 59, 59);
-        return !t.date.isBefore(start) && !t.date.isAfter(end);
+        final end =
+            DateTime(_rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day + 1);
+        return !t.date.isBefore(start) && t.date.isBefore(end);
     }
   }
 
@@ -130,7 +141,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   bool _matchesAccountFilter(TransactionModel t) {
     if (_selectedAccountIds.isEmpty) return true;
-    return _selectedAccountIds.contains(t.accountId);
+    return _selectedAccountIds.contains(t.accountId) ||
+        (t.isTransfer && _selectedAccountIds.contains(t.transferAccountId));
   }
 
   /// Devuelve si realmente se eliminó (no si solo se abrió y canceló la
@@ -236,7 +248,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  _sheetChoiceChip('Todo el tiempo', mode == _DateFilterMode.all,
+                  _sheetChoiceChip(
+                      'Todo el tiempo',
+                      mode == _DateFilterMode.all,
                       () => setSheetState(() => mode = _DateFilterMode.all)),
                   _sheetChoiceChip(
                       'Mes específico',
@@ -351,7 +365,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   /// Hoja de selección múltiple de categorías: solo ofrece las categorías
   /// que realmente tienen movimientos (no todo el catálogo de la app), para
   /// no mostrar opciones que de todos modos no filtrarían nada.
-  Future<void> _showCategoryFilterSheet(List<String> availableCategories) async {
+  Future<void> _showCategoryFilterSheet(
+      List<String> availableCategories) async {
     var selected = {..._selectedCategories};
 
     await showModalBottomSheet(
@@ -570,7 +585,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.successFixed : AppTheme.surfaceContainerLow,
+          color:
+              selected ? AppTheme.successFixed : AppTheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(100),
           border: Border.all(
             color: selected ? AppTheme.successFixed : AppTheme.outlineVariant,
@@ -590,8 +606,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(leadingIcon,
-                    size: 12,
-                    color: selected ? Colors.white : leadingColor),
+                    size: 12, color: selected ? Colors.white : leadingColor),
               ),
               const SizedBox(width: 7),
             ],
@@ -632,7 +647,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           isExpanded: true,
           dropdownColor: AppTheme.surfaceContainerLowest,
           style: GoogleFonts.beVietnamPro(
-              color: AppTheme.primary, fontSize: 14, fontWeight: FontWeight.w600),
+              color: AppTheme.primary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600),
           items: items
               .map((e) =>
                   DropdownMenuItem(value: e, child: Text(labelBuilder(e))))
@@ -858,7 +875,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 19, color: AppTheme.onSurfaceVariant),
+          Icon(Icons.search_rounded,
+              size: 19, color: AppTheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -926,9 +944,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
         var all = rawAll;
         if (_filter == 'Ingresos') {
-          all = all.where((t) => t.isIncome).toList();
+          all = all.where((t) => t.countsAsIncome).toList();
         } else if (_filter == 'Gastos') {
-          all = all.where((t) => !t.isIncome).toList();
+          all = all.where((t) => t.countsAsExpense).toList();
         }
         if (_dateFilterActive) {
           all = all.where(_matchesDateFilter).toList();
@@ -945,7 +963,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
         final totalPages = (all.length / _pageSize).ceil().clamp(1, 9999);
         final safePage = _currentPage.clamp(0, totalPages - 1);
-        final pageItems = all.skip(safePage * _pageSize).take(_pageSize).toList();
+        final pageItems =
+            all.skip(safePage * _pageSize).take(_pageSize).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -965,7 +984,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: _filterChipsContainer(isDesktop, [
+                    child: _filterChipsContainer(
+                      isDesktop,
+                      [
                         ..._filters.map((f) {
                           final isSelected = _filter == f;
                           return PressableScale(
@@ -1070,12 +1091,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                             if (_selectedAccountIds.isEmpty) {
                               accountLabel = 'Bolsillo';
                             } else if (_selectedAccountIds.length == 1) {
-                              final match = accounts
-                                  .where((a) => a.id == _selectedAccountIds.first);
+                              final match = accounts.where(
+                                  (a) => a.id == _selectedAccountIds.first);
                               accountLabel =
                                   match.isEmpty ? 'Bolsillo' : match.first.name;
                             } else {
-                              accountLabel = 'Bolsillo (${_selectedAccountIds.length})';
+                              accountLabel =
+                                  'Bolsillo (${_selectedAccountIds.length})';
                             }
                             return _filterPill(
                               icon: Icons.account_balance_wallet_outlined,
@@ -1298,10 +1320,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             // Pagination bar
             if (all.isNotEmpty)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppTheme.background,
-                  border: Border(top: BorderSide(color: AppTheme.surfaceVariant)),
+                  border:
+                      Border(top: BorderSide(color: AppTheme.surfaceVariant)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1331,7 +1355,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           if (i == 1 && safePage > 3) {
                             return _ellipsis();
                           }
-                          if (i == totalPages - 2 && safePage < totalPages - 4) {
+                          if (i == totalPages - 2 &&
+                              safePage < totalPages - 4) {
                             return _ellipsis();
                           }
                           return const SizedBox.shrink();
