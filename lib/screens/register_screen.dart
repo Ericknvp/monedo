@@ -172,20 +172,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
         autofillHints: const [AutofillHints.newPassword],
         errorText: _passwordError,
         onChanged: (_) {
-          if (_passwordError != null || _confirmError != null)
+          if (_passwordError != null || _confirmError != null) {
             setState(() {
               _passwordError = null;
               _confirmError = null;
             });
+          }
         },
         onSubmitted: (_) => _confirmFocus.requestFocus(),
       ),
       if (_passwordError == null)
         Padding(
             padding: const EdgeInsets.only(left: 4, top: 6),
-            child: Text('Usa al menos 6 caracteres.',
-                style:
-                    TextStyle(fontSize: 13, color: AppTheme.onSurfaceVariant))),
+            child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _passwordController,
+                builder: (context, value, _) {
+                  final ready = value.text.trim().length >= 6;
+                  return AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      layoutBuilder: (child, old) => Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [...old, if (child != null) child]),
+                      child: Row(key: ValueKey(ready), children: [
+                        Icon(
+                            ready
+                                ? Icons.check_circle_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            size: 15,
+                            color: ready
+                                ? AppTheme.secondary
+                                : AppTheme.onSurfaceVariant),
+                        const SizedBox(width: 6),
+                        Flexible(
+                            child: Text(
+                                ready
+                                    ? 'Longitud mínima cumplida'
+                                    : 'Usa al menos 6 caracteres.',
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    color: ready
+                                        ? AppTheme.secondary
+                                        : AppTheme.onSurfaceVariant)))
+                      ]));
+                })),
       const SizedBox(height: 14),
       AppTextField(
         controller: _confirmPasswordController,
