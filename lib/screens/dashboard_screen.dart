@@ -498,7 +498,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: Colors.white.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -732,12 +732,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     final recent = KeyedSubtree(
                         key: _tourRecentActivityKey,
                         child: _buildRecentPanel(monthTx, monthSnap));
-                    if (box.maxWidth < 860)
+                    if (box.maxWidth < 860) {
                       return Column(children: [
                         chart,
                         const SizedBox(height: 20),
                         recent
                       ]);
+                    }
                     return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1027,7 +1028,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           BarChartRodData(
                             toY: e.value.expenses,
-                            color: AppTheme.navyFixed.withOpacity(0.15),
+                            color: AppTheme.navyFixed.withValues(alpha: 0.15),
                             width: 12,
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -1076,7 +1077,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               _chartLegend(AppTheme.secondaryFixed, 'Ingresos'),
               const SizedBox(width: 20),
-              _chartLegend(AppTheme.navyFixed.withOpacity(0.2), 'Gastos'),
+              _chartLegend(AppTheme.navyFixed.withValues(alpha: 0.2), 'Gastos'),
             ],
           ),
         ],
