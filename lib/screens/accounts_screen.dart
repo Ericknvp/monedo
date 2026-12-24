@@ -691,6 +691,10 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
   final _nameFocus = FocusNode();
   bool _saving = false;
   String? _error;
+  String? _nameError;
+  String? _balanceError;
+  String _cashName = 'Efectivo';
+  String _bankName = '';
   _AccountKind? _kind;
 
   @override
@@ -702,17 +706,23 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
   }
 
   void _pickCash() {
+    if (_saving || _kind == _AccountKind.cash) return;
+    if (_kind == _AccountKind.bank) _bankName = _nameCtrl.text;
     setState(() {
       _kind = _AccountKind.cash;
-      _nameCtrl.text = 'Efectivo';
+      _nameCtrl.text = _cashName;
+      _nameError = null;
       _error = null;
     });
   }
 
   void _pickBank() {
+    if (_saving || _kind == _AccountKind.bank) return;
+    if (_kind == _AccountKind.cash) _cashName = _nameCtrl.text;
     setState(() {
       _kind = _AccountKind.bank;
-      _nameCtrl.clear();
+      _nameCtrl.text = _bankName;
+      _nameError = null;
       _error = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -721,41 +731,48 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
   }
 
   Future<void> _save() async {
-    if (_kind == null) {
-      setState(() => _error = 'Elige una opción para continuar');
-      return;
-    }
+    if (_saving) return;
     final name = _nameCtrl.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = _kind == _AccountKind.cash
-          ? 'Ponle un nombre al bolsillo'
-          : 'Escribe el nombre de tu banco o billetera');
-      return;
-    }
     final balance = _balanceCtrl.text.trim().isEmpty
         ? 0.0
         : CurrencyFormatter.parse(_balanceCtrl.text.trim());
-    if (balance == null) {
-      setState(() => _error = 'El saldo inicial no es válido');
+    setState(() {
+      _error = _kind == null ? 'Elige el tipo de bolsillo' : null;
+      _nameError = name.isEmpty ? 'Escribe un nombre para el bolsillo' : null;
+      _balanceError = balance == null || !balance.isFinite
+          ? 'Ingresa un saldo inicial válido' : null;
+    });
+    if (_kind == null) return;
+    if (_nameError != null) {
+      _nameFocus.requestFocus();
       return;
     }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    if (await _accountService.nameExists(widget.userId, name)) {
+    if (balance == null || _balanceError != null) return;
+    setState(() => _saving = true);
+    try {
+      final duplicate = await _accountService.nameExists(widget.userId, name);
+      if (!mounted) return;
+      if (duplicate) {
+        setState(() {
+          _saving = false;
+          _nameError = 'Ya existe un bolsillo con ese nombre';
+        });
+        _nameFocus.requestFocus();
+        return;
+      }
+      final id = await _accountService.addAccount(
+        userId: widget.userId,
+        name: name,
+        initialBalance: balance,
+      );
+      if (mounted) Navigator.pop(context, id);
+    } catch (_) {
+      if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Ya existe un bolsillo "$name"';
+        _error = 'No se pudo crear el bolsillo. Inténtalo de nuevo.';
       });
-      return;
     }
-    final id = await _accountService.addAccount(
-      userId: widget.userId,
-      name: name,
-      initialBalance: balance,
-    );
-    if (mounted) Navigator.pop(context, id);
   }
 
   Widget _header() {
@@ -877,26 +894,42 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
               ),
             ],
           ),
-          if (_kind == _AccountKind.bank) ...[
+          if (_kind == null && _error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error!, style: TextStyle(color: AppTheme.errorRed)),
+            ),
+          if (_kind != null) ...[
             const SizedBox(height: 16),
             AppTextField(
               controller: _nameCtrl,
               focusNode: _nameFocus,
-              autofocus: true,
+              autofocus: _kind == _AccountKind.bank,
+              textInputAction: TextInputAction.next,
+              errorText: _nameError,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               textCapitalization: TextCapitalization.sentences,
-              label: 'Nombre del banco o billetera',
-              icon: Icons.account_balance_outlined,
+              label: _kind == _AccountKind.cash
+                  ? 'Nombre del bolsillo' : 'Nombre del banco o billetera',
+              icon: _kind == _AccountKind.cash
+                  ? Icons.payments_outlined : Icons.account_balance_outlined,
             ),
           ],
           const SizedBox(height: 16),
           AppTextField(
             controller: _balanceCtrl,
+            errorText: _balanceError,
+            onChanged: (_) {
+              if (_balanceError != null) setState(() => _balanceError = null);
+            },
             label: 'Saldo inicial (opcional)',
             icon: Icons.payments_outlined,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [AmountInputFormatter()],
           ),
-          if (_error != null) ...[
+          if (_kind != null && _error != null) ...[
             const SizedBox(height: 12),
             Text(_error!,
                 style: GoogleFonts.beVietnamPro(
