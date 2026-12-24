@@ -1,0 +1,84 @@
+import 'dart:async';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:monedo/screens/transactions_screen.dart';
+import 'package:monedo/services/transaction_service.dart';
+import 'package:monedo/widgets/section_navigation.dart';
+import 'package:monedo/widgets/session_transition.dart';
+import 'package:monedo/theme/app_theme.dart';
+
+void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  for (final width in [320, 390, 1024]) {
+    testWidgets('Movimientos, búsqueda, filtros y navegación a $width',
+        (tester) async {
+      await tester.binding.setSurfaceSize(Size(width.toDouble(), 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final db = FakeFirebaseFirestore();
+      for (var i = 0; i < 14; i++) {
+        await db.collection('transactions').doc('id$i').set({
+          'userId': 'u',
+          'title': 'Movimiento largo para probar el ancho $i',
+          'date': DateTime(2026, 1, i + 1).toIso8601String(),
+          'amount': 123456789012.25,
+          'category': 'Comida',
+          'isIncome': false,
+          'accountId': 'a'
+        });
+      }
+      var index = 1;
+      await tester.pumpWidget(MaterialApp(
+          theme: width == 390 ? AppTheme.darkTheme : AppTheme.lightTheme,
+          home: Scaffold(
+              body: TransactionsScreen(
+                  service: TransactionService(db: db),
+                  userId: 'u',
+                  accounts: Stream.value([])),
+              bottomNavigationBar:
+                  SectionBar(index: index, select: (i) => index = i))));
+      await tester.pumpAndSettle();
+      expect(find.text('14 movimientos'), findsOneWidget);
+      await tester.tap(find.byTooltip('Filtros'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transferencias'));
+      await tester.pumpAndSettle();
+      expect(find.text('No hay coincidencias'), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Limpiar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'comida');
+      await tester.pumpAndSettle();
+      expect(find.text('14 movimientos'), findsOneWidget);
+      await tester.tap(find.text('Metas'));
+      expect(index, 3);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('Sesión inicial, acceso y salida sin repetir eventos',
+      (tester) async {
+    final sessions = StreamController<String?>();
+    addTearDown(sessions.close);
+    await tester.pumpWidget(MaterialApp(
+        home: SessionTransition(
+            sessions: sessions.stream, child: const Scaffold())));
+    sessions.add(null);
+    await tester.pump();
+    expect(find.text('Hasta pronto'), findsNothing);
+    sessions.add('id');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
+    expect(find.text('Monedo'), findsOneWidget);
+    await tester.pumpAndSettle();
+    sessions.add('id');
+    await tester.pump();
+    expect(find.text('Monedo'), findsNothing);
+    sessions.add(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(find.text('Hasta pronto'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Hasta pronto'), findsNothing);
+  });
+}
