@@ -6,20 +6,59 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+enum MovementKind {
+  income,
+  expense,
+  transfer,
+  saving,
+  withdrawal,
+  purchase,
+  adjustment
+}
+
 class TransactionModel {
-  final String id;           // ID único del movimiento
-  final String userId;       // ID del usuario dueño del movimiento
-  final String title;        // Título o descripción del movimiento
-  final double amount;       // Monto del movimiento
-  final String category;     // Categoría (comida, transporte, etc.)
-  final bool isIncome;       // true = ingreso, false = gasto
-  final DateTime date;       // Fecha del movimiento
-  final String? note;        // Nota opcional
-  final String? accountId;   // Bolsillo del que sale/entra el dinero
-  final String? goalId;      // Meta de ahorro a la que pertenece (si aplica)
-  final bool isTransfer;         // true si es una transferencia entre bolsillos propios
-  final String? transferAccountId; // Bolsillo destino de la transferencia (accountId es el de origen)
-  final String? recurringId; // ID de la regla recurrente que generó este movimiento (si aplica)
+  final String? operation;
+  MovementKind get kind {
+    if (isTransfer) return MovementKind.transfer;
+    if (operation == 'adjustment') return MovementKind.adjustment;
+    if (goalId != null) {
+      if (operation == 'purchase') return MovementKind.purchase;
+      if (operation == 'withdrawal') return MovementKind.withdrawal;
+      return MovementKind.saving;
+    }
+    return isIncome ? MovementKind.income : MovementKind.expense;
+  }
+
+  bool get countsAsExpense =>
+      kind == MovementKind.expense || kind == MovementKind.purchase;
+  bool get countsAsIncome => kind == MovementKind.income;
+  bool get editable =>
+      kind == MovementKind.income || kind == MovementKind.expense;
+  String get kindLabel => switch (kind) {
+        MovementKind.income => 'Ingreso',
+        MovementKind.expense => 'Gasto',
+        MovementKind.transfer => 'Transferencia',
+        MovementKind.saving => 'Aporte',
+        MovementKind.withdrawal => 'Retiro',
+        MovementKind.purchase => 'Compra con ahorros',
+        MovementKind.adjustment => 'Ajuste'
+      };
+
+  final String id; // ID único del movimiento
+  final String userId; // ID del usuario dueño del movimiento
+  final String title; // Título o descripción del movimiento
+  final double amount; // Monto del movimiento
+  final String category; // Categoría (comida, transporte, etc.)
+  final bool isIncome; // true = ingreso, false = gasto
+  final DateTime date; // Fecha del movimiento
+  final String? note; // Nota opcional
+  final String? accountId; // Bolsillo del que sale/entra el dinero
+  final String? goalId; // Meta de ahorro a la que pertenece (si aplica)
+  final bool isTransfer; // true si es una transferencia entre bolsillos propios
+  final String?
+      transferAccountId; // Bolsillo destino de la transferencia (accountId es el de origen)
+  final String?
+      recurringId; // ID de la regla recurrente que generó este movimiento (si aplica)
 
   TransactionModel({
     required this.id,
@@ -32,6 +71,7 @@ class TransactionModel {
     this.note,
     this.accountId,
     this.goalId,
+    this.operation,
     this.isTransfer = false,
     this.transferAccountId,
     this.recurringId,
@@ -52,9 +92,9 @@ class TransactionModel {
     if (value is Timestamp) return value.toDate().toLocal();
     if (value is DateTime) return value.toLocal();
     if (value is String) {
-      return DateTime.tryParse(value)?.toLocal() ?? DateTime.now();
+      return DateTime.parse(value).toLocal();
     }
-    return DateTime.now();
+    throw const FormatException('Fecha de movimiento inválida');
   }
 
   // ---- Convierte un documento de Firestore a TransactionModel ----
@@ -70,6 +110,7 @@ class TransactionModel {
       note: map['note'],
       accountId: map['accountId'],
       goalId: map['goalId'],
+      operation: map['operation'],
       isTransfer: map['isTransfer'] ?? false,
       transferAccountId: map['transferAccountId'],
       recurringId: map['recurringId'],
@@ -88,6 +129,7 @@ class TransactionModel {
       'note': note,
       'accountId': accountId,
       'goalId': goalId,
+      if (operation != null) 'operation': operation,
       'isTransfer': isTransfer,
       'transferAccountId': transferAccountId,
       'recurringId': recurringId,
