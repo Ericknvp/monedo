@@ -714,24 +714,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   _buildStatsStrip(monthTx.length, maxExpTx, maxIncTx, userId),
                   const SizedBox(height: 24),
 
-                  // Chart + Recent transactions
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 7,
-                        child: _buildBarChartCard(userId),
-                      ),
-                      const SizedBox(width: 24),
-                      SizedBox(
-                        width: 360,
-                        child: KeyedSubtree(
-                          key: _tourRecentActivityKey,
-                          child: _buildRecentPanel(monthTx, monthSnap),
-                        ),
-                      ),
-                    ],
-                  ),
+                  LayoutBuilder(builder: (context, box) {
+                    final chart = _buildBarChartCard(userId);
+                    final recent = KeyedSubtree(
+                        key: _tourRecentActivityKey,
+                        child: _buildRecentPanel(monthTx, monthSnap));
+                    if (box.maxWidth < 860)
+                      return Column(children: [
+                        chart,
+                        const SizedBox(height: 20),
+                        recent
+                      ]);
+                    return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 3, child: chart),
+                          const SizedBox(width: 20),
+                          Expanded(flex: 2, child: recent)
+                        ]);
+                  }),
                 ],
               ),
             );
