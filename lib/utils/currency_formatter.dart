@@ -19,15 +19,69 @@ class Currency {
 }
 
 const List<Currency> kCurrencies = [
-  Currency(code: 'USD', name: 'Dólar estadounidense', symbol: '\$', thousandsSeparator: ',', decimalSeparator: '.', decimalDigits: 2),
-  Currency(code: 'COP', name: 'Peso colombiano', symbol: '\$', thousandsSeparator: '.', decimalSeparator: ',', decimalDigits: 0),
-  Currency(code: 'EUR', name: 'Euro', symbol: '€', thousandsSeparator: '.', decimalSeparator: ',', decimalDigits: 2),
-  Currency(code: 'MXN', name: 'Peso mexicano', symbol: '\$', thousandsSeparator: ',', decimalSeparator: '.', decimalDigits: 2),
-  Currency(code: 'ARS', name: 'Peso argentino', symbol: '\$', thousandsSeparator: '.', decimalSeparator: ',', decimalDigits: 2),
-  Currency(code: 'CLP', name: 'Peso chileno', symbol: '\$', thousandsSeparator: '.', decimalSeparator: ',', decimalDigits: 0),
-  Currency(code: 'PEN', name: 'Sol peruano', symbol: 'S/', thousandsSeparator: ',', decimalSeparator: '.', decimalDigits: 2),
-  Currency(code: 'BRL', name: 'Real brasileño', symbol: 'R\$', thousandsSeparator: '.', decimalSeparator: ',', decimalDigits: 2),
-  Currency(code: 'GBP', name: 'Libra esterlina', symbol: '£', thousandsSeparator: ',', decimalSeparator: '.', decimalDigits: 2),
+  Currency(
+      code: 'USD',
+      name: 'Dólar estadounidense',
+      symbol: '\$',
+      thousandsSeparator: ',',
+      decimalSeparator: '.',
+      decimalDigits: 2),
+  Currency(
+      code: 'COP',
+      name: 'Peso colombiano',
+      symbol: '\$',
+      thousandsSeparator: '.',
+      decimalSeparator: ',',
+      decimalDigits: 0),
+  Currency(
+      code: 'EUR',
+      name: 'Euro',
+      symbol: '€',
+      thousandsSeparator: '.',
+      decimalSeparator: ',',
+      decimalDigits: 2),
+  Currency(
+      code: 'MXN',
+      name: 'Peso mexicano',
+      symbol: '\$',
+      thousandsSeparator: ',',
+      decimalSeparator: '.',
+      decimalDigits: 2),
+  Currency(
+      code: 'ARS',
+      name: 'Peso argentino',
+      symbol: '\$',
+      thousandsSeparator: '.',
+      decimalSeparator: ',',
+      decimalDigits: 2),
+  Currency(
+      code: 'CLP',
+      name: 'Peso chileno',
+      symbol: '\$',
+      thousandsSeparator: '.',
+      decimalSeparator: ',',
+      decimalDigits: 0),
+  Currency(
+      code: 'PEN',
+      name: 'Sol peruano',
+      symbol: 'S/',
+      thousandsSeparator: ',',
+      decimalSeparator: '.',
+      decimalDigits: 2),
+  Currency(
+      code: 'BRL',
+      name: 'Real brasileño',
+      symbol: 'R\$',
+      thousandsSeparator: '.',
+      decimalSeparator: ',',
+      decimalDigits: 2),
+  Currency(
+      code: 'GBP',
+      name: 'Libra esterlina',
+      symbol: '£',
+      thousandsSeparator: ',',
+      decimalSeparator: '.',
+      decimalDigits: 2),
 ];
 
 Currency currencyByCode(String? code) {
@@ -55,7 +109,12 @@ class CurrencyFormatter {
   /// activa, sin símbolo (ej. "1.234,56" para COP, "1,234.56" para USD).
   static String formatNumber(double amount) {
     final c = current;
-    final fixed = amount.toStringAsFixed(c.decimalDigits);
+    if (!amount.isFinite) return '—';
+    if (amount < 0) return '-${formatNumber(-amount)}';
+    final digits = c.decimalDigits == 0 && amount != amount.roundToDouble()
+        ? 2
+        : c.decimalDigits;
+    final fixed = amount.toStringAsFixed(digits);
     final parts = fixed.split('.');
     final intPart = parts[0];
     final decPart = parts.length > 1 ? parts[1] : '';
@@ -90,8 +149,23 @@ class CurrencyFormatter {
   /// el número real, o null si no es válido.
   static double? parse(String text) {
     final c = current;
-    var raw = text.trim().replaceAll(c.thousandsSeparator, '');
-    raw = raw.replaceAll(c.decimalSeparator, '.');
-    return double.tryParse(raw);
+    final input = text.trim();
+    if (input.isEmpty) return null;
+    final negative = input.startsWith('-');
+    final parts =
+        (negative ? input.substring(1) : input).split(c.decimalSeparator);
+    if (parts.length > 2) return null;
+    final groups = parts.first.split(c.thousandsSeparator);
+    final digits = RegExp(r'^[0-9]+$');
+    if (groups.length > 1 &&
+        (groups.first.length > 3 || groups.skip(1).any((g) => g.length != 3)))
+      return null;
+    if (groups.any((g) => !digits.hasMatch(g))) return null;
+    if (parts.length == 2 &&
+        (!digits.hasMatch(parts.last) || parts.last.length > 2)) return null;
+    final value = double.tryParse(
+        groups.join() + (parts.length == 2 ? '.${parts.last}' : ''));
+    if (value == null || !value.isFinite || value > 45035996273704) return null;
+    return negative ? -value : value;
   }
 }

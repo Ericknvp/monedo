@@ -12,30 +12,32 @@ class AmountInputFormatter extends TextInputFormatter {
     if (newValue.text.isEmpty) return newValue;
 
     final c = CurrencyFormatter.current;
-    var raw = newValue.text.replaceAll(c.thousandsSeparator, '');
-
-    var hasDecimal = c.decimalDigits > 0 && raw.contains(c.decimalSeparator);
-    var integerPart = raw;
-    var decimalPart = '';
-
-    if (hasDecimal) {
-      final decIndex = raw.indexOf(c.decimalSeparator);
-      integerPart = raw.substring(0, decIndex);
-      decimalPart = raw
-          .substring(decIndex + c.decimalSeparator.length)
-          .replaceAll(c.decimalSeparator, '');
+    final input = newValue.text.trim();
+    final pasted = (input.length - oldValue.text.length).abs() > 1 &&
+        input.length > oldValue.text.length;
+    if (pasted) {
+      final parsed = CurrencyFormatter.parse(input);
+      if (parsed == null || parsed < 0) return oldValue;
+      if (c.decimalDigits == 0 && input.contains(c.decimalSeparator))
+        return oldValue;
     }
-
-    integerPart = integerPart.replaceAll(RegExp(r'[^0-9]'), '');
-    decimalPart = decimalPart.replaceAll(RegExp(r'[^0-9]'), '');
-    if (decimalPart.length > c.decimalDigits) {
-      decimalPart = decimalPart.substring(0, c.decimalDigits);
-    }
-
-    if (integerPart.isEmpty && !hasDecimal) {
-      return const TextEditingValue(text: '');
-    }
-
+    if (input.contains(RegExp(r'[^0-9.,]'))) return oldValue;
+    final parts = input.split(c.decimalSeparator);
+    if (parts.length > 2) return oldValue;
+    final hasDecimal = parts.length == 2;
+    final legacyFraction = oldValue.text.contains(c.decimalSeparator);
+    if (hasDecimal && c.decimalDigits == 0 && !legacyFraction) return oldValue;
+    if (!pasted &&
+        input.split(c.thousandsSeparator).length >
+            oldValue.text.split(c.thousandsSeparator).length) return oldValue;
+    var integerPart = parts.first.replaceAll(c.thousandsSeparator, '');
+    if (integerPart.isEmpty && hasDecimal) integerPart = '0';
+    final decimalPart = hasDecimal ? parts.last : '';
+    if (decimalPart.contains(c.thousandsSeparator) || decimalPart.length > 2)
+      return oldValue;
+    if (integerPart.isEmpty) return const TextEditingValue();
+    if ((double.tryParse(integerPart) ?? double.infinity) > 45035996273704)
+      return oldValue;
     final buffer = StringBuffer();
     for (int i = 0; i < integerPart.length; i++) {
       if (i > 0 && (integerPart.length - i) % 3 == 0) {
