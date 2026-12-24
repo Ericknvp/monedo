@@ -76,54 +76,61 @@ class RecurringTransactionService {
     final today = calendarDate(now);
     var initial = create;
     do {
-      final result = await db
-          .runTransaction<(RecurringTransactionModel, List<DateTime>)>(
-              (tr) async {
-        final rule = initial
-            ? seed
-            : RecurringTransactionModel.fromMap(
-                (await tr.get(ref)).data()!, ref.id);
-        _validate(rule);
-        final dates = dueDates(rule, today);
-        if (dates.isEmpty && !initial) return (rule, dates);
-        final account = db.collection('accounts').doc(rule.accountId!);
-        final data = (await tr.get(account)).data();
-        if (data == null ||
-            data['archived'] == true ||
-            data['userId'] != rule.userId) {
-          if (initial)
-            throw const LedgerError('Selecciona un bolsillo activo.');
-          tr.update(ref, {'paused': true});
-          return (rule, <DateTime>[]);
-        }
-        for (final day in dates) {
-          final item = TransactionModel(
-              id: '',
-              userId: rule.userId,
-              title: rule.title,
-              amount: rule.amount,
-              category: rule.category,
-              isIncome: rule.isIncome,
-              date: day,
-              note: rule.note,
-              accountId: rule.accountId,
-              recurringId: rule.id);
-          tr.set(db.collection('transactions').doc(), item.toMap());
-        }
-        if (dates.isNotEmpty) {
-          final delta =
-              cents(rule.amount) * dates.length * (rule.isIncome ? 1 : -1);
-          tr.update(account,
-              {'balance': units(cents(data['balance'] as num) + delta)});
-        }
-        final cursor = dates.isEmpty ? rule.lastGeneratedDate : dates.last;
-        if (initial) {
-          tr.set(ref, rule.copyWith(lastGeneratedDate: cursor).toMap());
-        } else {
-          tr.update(ref, {'lastGeneratedDate': cursor!.toIso8601String()});
-        }
-        return (rule, dates);
-      });
+      late final (RecurringTransactionModel, List<DateTime>) result;
+      try {
+        result = await db
+            .runTransaction<(RecurringTransactionModel, List<DateTime>)>(
+                (tr) async {
+          final rule = initial
+              ? seed
+              : RecurringTransactionModel.fromMap(
+                  (await tr.get(ref)).data()!, ref.id);
+          _validate(rule);
+          final dates = dueDates(rule, today);
+          if (dates.isEmpty && !initial) return (rule, dates);
+          final account = db.collection('accounts').doc(rule.accountId!);
+          final data = (await tr.get(account)).data();
+          if (data == null ||
+              data['archived'] == true ||
+              data['userId'] != rule.userId) {
+            if (initial)
+              throw const LedgerError('Selecciona un bolsillo activo.');
+            tr.update(ref, {'paused': true});
+            return (rule, <DateTime>[]);
+          }
+          for (final day in dates) {
+            final item = TransactionModel(
+                id: '',
+                userId: rule.userId,
+                title: rule.title,
+                amount: rule.amount,
+                category: rule.category,
+                isIncome: rule.isIncome,
+                date: day,
+                note: rule.note,
+                accountId: rule.accountId,
+                recurringId: rule.id);
+            tr.set(db.collection('transactions').doc(), item.toMap());
+          }
+          if (dates.isNotEmpty) {
+            final delta =
+                cents(rule.amount) * dates.length * (rule.isIncome ? 1 : -1);
+            tr.update(account,
+                {'balance': units(cents(data['balance'] as num) + delta)});
+          }
+          final cursor = dates.isEmpty ? rule.lastGeneratedDate : dates.last;
+          if (initial) {
+            tr.set(ref, rule.copyWith(lastGeneratedDate: cursor).toMap());
+          } else {
+            tr.update(ref, {'lastGeneratedDate': cursor!.toIso8601String()});
+          }
+          return (rule, dates);
+        });
+      } on FirebaseException {
+        // Una regla ya creada continuará desde el último lote confirmado.
+        if (initial || !create) rethrow;
+        return;
+      }
       initial = false;
       final (rule, dates) = result;
       if (dates.contains(today) && notify && !kIsWeb) {
