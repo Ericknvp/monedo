@@ -1,3 +1,4 @@
+import '../services/recurring_transaction_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
@@ -77,7 +78,32 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
+  Timer? _dayTimer;
+  DateTime _day = DateTime.now();
+  bool _syncing = false;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _syncDay(force: true);
+  }
+
+  Future<void> _syncDay({bool force = false}) async {
+    final now = DateTime.now();
+    final changed = !DateUtils.isSameDay(_day, now);
+    if (changed && mounted) setState(() => _day = now);
+    if (_syncing || (!changed && !force)) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    _syncing = true;
+    try {
+      await RecurringTransactionService().generateDueTransactions(uid);
+      if (!kIsWeb) await ExpenseReminderService().evaluate(uid);
+    } catch (_) {/* El inicio sigue disponible sin red. */} finally {
+      _syncing = false;
+    }
+  }
+
   final _authService = AuthService();
   final _txService = TransactionService();
   final _categoryService = CategoryService();
@@ -90,7 +116,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   StreamSubscription<Set<String>>? _categoryVisibilitySub;
   int _selectedIndex = 0;
   UserModel? _currentUser;
-  late final Future<List<_MonthData>> _chartFuture;
 
   // Llaves de los widgets que señala el recorrido guiado de bienvenida
   // (ver [OnboardingTour]) en la pestaña de inicio. Se comparten entre las
@@ -137,7 +162,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _loadUser();
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    _chartFuture = _loadChartData(uid);
+    WidgetsBinding.instance.addObserver(this);
+    _dayTimer = Timer.periodic(const Duration(minutes: 1), (_) => _syncDay());
     if (!kIsWeb) ExpenseReminderService().evaluate(uid);
     _categorySub = _categoryService.getCategories(uid).listen((categories) {
       CategoryIconRegistry.customIcons.value = {
@@ -162,6 +188,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _dayTimer?.cancel();
     _categorySub?.cancel();
     _categoryColorSub?.cancel();
     _categoryVisibilitySub?.cancel();
@@ -339,22 +367,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  Future<List<_MonthData>> _loadChartData(String userId) async {
-    final now = DateTime.now();
-    final result = <_MonthData>[];
-    for (int i = 5; i >= 0; i--) {
-      final d = DateTime(now.year, now.month - i, 1);
-      final transactions = await _txService
-          .getTransactionsByMonth(userId, d.year, d.month)
-          .first;
-      result.add(_MonthData(
-        month: d,
-        income: _txService.calculateIncome(transactions),
-        expenses: _txService.calculateExpenses(transactions),
-      ));
-    }
-    return result;
-  }
+  Stream<List<_MonthData>> _loadChartData(String userId) =>
+      _txService.getTransactions(userId).map((all) {
+        final now = DateTime.now();
+        final result = <_MonthData>[];
+        for (int i = 5; i >= 0; i--) {
+          final d = DateTime(now.year, now.month - i, 1);
+          final transactions = all
+              .where((t) => t.date.year == d.year && t.date.month == d.month)
+              .toList();
+          result.add(_MonthData(
+            month: d,
+            income: _txService.calculateIncome(transactions),
+            expenses: _txService.calculateExpenses(transactions),
+          ));
+        }
+        return result;
+      });
 
   Future<void> _logout() async {
     await _authService.logout();
@@ -700,10 +729,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final income = _txService.calculateIncome(monthTx);
             final expenses = _txService.calculateExpenses(monthTx);
 
-            final expList =
-                monthTx.where((t) => !t.isIncome && !t.isTransfer).toList();
-            final incList =
-                monthTx.where((t) => t.isIncome && !t.isTransfer).toList();
+            final expList = monthTx.where((t) => t.countsAsExpense).toList();
+            final incList = monthTx.where((t) => t.countsAsIncome).toList();
             TransactionModel? maxExpTx;
             for (final t in expList) {
               if (maxExpTx == null || t.amount > maxExpTx.amount) maxExpTx = t;
@@ -908,7 +935,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return StreamBuilder<List<GoalModel>>(
       stream: _goalService.getGoals(userId),
       builder: (context, snap) {
-        final goals = snap.data ?? [];
+        final goals = (snap.data ?? []).where((g) => !g.isCompleted).toList();
         final avgProgress = goals.isEmpty
             ? 0.0
             : goals.map((g) => g.progressPercent).reduce((a, b) => a + b) /
@@ -987,8 +1014,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           const SizedBox(height: 28),
-          FutureBuilder<List<_MonthData>>(
-            future: _chartFuture,
+          StreamBuilder<List<_MonthData>>(
+            stream: _loadChartData(userId),
             builder: (ctx, snap) {
               if (!snap.hasData) {
                 return const SizedBox(
