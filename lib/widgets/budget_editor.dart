@@ -75,7 +75,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         ? CurrencyFormatter.formatNumber(widget.current!.monthlyLimit)
         : '',
   );
-  final _service = BudgetService();
+  late final _service = BudgetService();
   bool _isLoading = false;
 
   @override
@@ -178,7 +178,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             clipBehavior: Clip.antiAlias,
             elevation: 24,
             shadowColor: Colors.black.withValues(alpha: 0.4),
-            child: Column(
+            child: SingleChildScrollView(
+                child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -270,7 +271,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
         ),
       ),
@@ -279,7 +280,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
 
   Widget _buildSheet() {
     final isEditing = widget.current != null;
-    return Padding(
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.only(
         left: 24,
         right: 24,
