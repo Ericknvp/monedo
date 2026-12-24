@@ -57,7 +57,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     'Ajustes'
   ];
   void _reset() {
+    _top();
     setState(() {
+      _expanded = false;
       _filter = 'Todos';
       _searchCtrl.clear();
       _searchQuery = '';
@@ -224,6 +226,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   void _setFilter(String f) {
     setState(() {
+      _expanded = false;
       _filter = f;
       _currentPage = 0;
     });
@@ -1170,6 +1173,20 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     icon: const Icon(Icons.last_page_rounded))
               ])
           ];
+          final actions =
+              Wrap(alignment: WrapAlignment.spaceBetween, children: [
+            TextButton.icon(
+                onPressed: () => openRecurringTransactionsScreen(context),
+                icon: const Icon(Icons.repeat_rounded, size: 18),
+                label: const Text('Recurrentes')),
+            TextButton.icon(
+                key: OnboardingTargets.exportButton,
+                onPressed: () => openExportScreen(context,
+                    selection:
+                        _hasActiveFilters ? List.unmodifiable(all) : null),
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: const Text('Exportar'))
+          ]);
           return Column(children: [
             Padding(
                 padding: EdgeInsets.fromLTRB(side, 12, side, 8),
@@ -1190,6 +1207,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           isLabelVisible: filters.isNotEmpty,
                           child: Icon(
                               showFilters ? Icons.close : Icons.tune_rounded))),
+                  if (isDesktop) actions,
                 ])),
             Expanded(
                 child: ListView(
@@ -1198,21 +1216,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     children: [
-                  Wrap(alignment: WrapAlignment.spaceBetween, children: [
-                    TextButton.icon(
-                        onPressed: () =>
-                            openRecurringTransactionsScreen(context),
-                        icon: const Icon(Icons.repeat_rounded, size: 18),
-                        label: const Text('Recurrentes')),
-                    TextButton.icon(
-                        key: OnboardingTargets.exportButton,
-                        onPressed: () => openExportScreen(context,
-                            selection: _hasActiveFilters
-                                ? List.unmodifiable(all)
-                                : null),
-                        icon: const Icon(Icons.ios_share_rounded, size: 18),
-                        label: const Text('Exportar'))
-                  ]),
+                  if (!isDesktop) actions,
                   if (filters.isNotEmpty && !showFilters)
                     Align(
                         alignment: Alignment.centerLeft,
