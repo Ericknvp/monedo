@@ -1,5 +1,5 @@
 import '../utils/money.dart';
-import 'app_toast.dart';
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -27,6 +27,7 @@ void showUndoToast(
   Duration duration = const Duration(seconds: 4),
 }) {
   final overlay = Overlay.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
   final isDesktop = MediaQuery.of(context).size.width >= 900;
   final bottomPadding = MediaQuery.of(context).padding.bottom;
   // En móvil la mayoría de estas pantallas tienen una barra de navegación
@@ -51,12 +52,12 @@ void showUndoToast(
         try {
           await onConfirmed();
         } catch (e) {
-          if (overlay.mounted)
-            showAppToast(overlay.context,
-                message: e is LedgerError
+          if (messenger != null && messenger.mounted) {
+            messenger.showSnackBar(SnackBar(
+                content: Text(e is LedgerError
                     ? e.message
-                    : 'No se pudo completar la operación. Actualiza el historial.',
-                icon: Icons.error_outline_rounded);
+                    : 'No se pudo completar la operación. Actualiza el historial.')));
+          }
         }
       },
     ),
