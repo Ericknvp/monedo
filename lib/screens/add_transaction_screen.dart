@@ -80,6 +80,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   final _amountFocus = FocusNode();
+  final _titleFocus = FocusNode();
+  final _accountKey = GlobalKey();
+  String? _titleError;
+  String? _amountError;
+  String? _accountError;
   final _txService = TransactionService();
   final _accountService = AccountService();
   final _recurringService = RecurringTransactionService();
@@ -181,17 +186,29 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   Future<void> _save() async {
-    if (_titleCtrl.text.trim().isEmpty || _amountCtrl.text.trim().isEmpty) {
-      _showError('Por favor completa todos los campos');
-      return;
-    }
+    if (_isLoading) return;
     final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
-    if (amount == null || amount <= 0) {
-      _showError('El monto debe ser un número válido mayor a 0');
+    setState(() {
+      _amountError = amount == null || !amount.isFinite || amount <= 0
+          ? 'Ingresa un monto mayor que cero' : null;
+      _titleError = _titleCtrl.text.trim().isEmpty ? 'Escribe una descripción' : null;
+      _accountError = _selectedAccountId == null ? 'Selecciona un bolsillo' : null;
+    });
+    if (_amountError != null || amount == null) {
+      _amountFocus.requestFocus();
       return;
     }
-    if (_selectedAccountId == null) {
-      _showError('Selecciona de qué bolsillo sale o entra el dinero');
+    if (_titleError != null) {
+      _titleFocus.requestFocus();
+      return;
+    }
+    if (_accountError != null) {
+      FocusScope.of(context).unfocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _accountKey.currentContext;
+        if (target != null) Scrollable.ensureVisible(target, alignment: .3,
+            duration: MediaQuery.disableAnimationsOf(target) ? Duration.zero : const Duration(milliseconds: 200));
+      });
       return;
     }
 
@@ -357,6 +374,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _amountCtrl.dispose();
     _noteCtrl.dispose();
     _amountFocus.dispose();
+    _titleFocus.dispose();
     super.dispose();
   }
 
@@ -552,9 +570,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             _buildTypeToggle(compact: true),
           ],
         ),
+        if (_amountError != null) _fieldError(_amountError!),
         const SizedBox(height: 14),
         AppTextField(
           controller: _titleCtrl,
+          focusNode: _titleFocus,
+          errorText: _titleError,
+          onChanged: (_) {
+            if (_titleError != null) setState(() => _titleError = null);
+          },
           label: 'Descripción',
           icon: Icons.edit_note_rounded,
           textCapitalization: TextCapitalization.sentences,
@@ -588,9 +612,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildAmountHero(),
+        if (_amountError != null) _fieldError(_amountError!),
         const SizedBox(height: 20),
         AppTextField(
           controller: _titleCtrl,
+          focusNode: _titleFocus,
+          errorText: _titleError,
+          onChanged: (_) {
+            if (_titleError != null) setState(() => _titleError = null);
+          },
           label: 'Descripción',
           icon: Icons.edit_note_rounded,
           textCapitalization: TextCapitalization.sentences,
@@ -707,6 +737,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 IntrinsicWidth(
                   child: TextField(
                     controller: _amountCtrl,
+                    focusNode: _amountFocus,
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => _titleFocus.requestFocus(),
+                    onChanged: (_) {
+                      if (_amountError != null) setState(() => _amountError = null);
+                    },
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [AmountInputFormatter()],
@@ -805,6 +841,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 child: TextField(
                   controller: _amountCtrl,
                   focusNode: _amountFocus,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _titleFocus.requestFocus(),
+                  onChanged: (_) {
+                    if (_amountError != null) setState(() => _amountError = null);
+                  },
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [AmountInputFormatter()],
@@ -1389,12 +1430,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
+  Widget _fieldError(String message) => Semantics(
+        liveRegion: true,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(message, style: GoogleFonts.beVietnamPro(
+              fontSize: 13, color: AppTheme.errorRed)),
+        ),
+      );
+
   Widget _buildAccountDropdown({bool dense = false}) {
-    return AccountPickerField(
-      selectedAccountId: _selectedAccountId,
-      onChanged: (v) => setState(() => _selectedAccountId = v),
-      label: _isIncome ? 'Recibido en' : 'Pagado con',
-      dense: dense,
+    return Column(
+      key: _accountKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AccountPickerField(
+          selectedAccountId: _selectedAccountId,
+          onChanged: (v) {
+            if (!mounted) return;
+            setState(() {
+              _selectedAccountId = v;
+              _accountError = null;
+            });
+          },
+          label: _isIncome ? 'Recibido en' : 'Pagado con',
+          dense: dense,
+        ),
+        if (_accountError != null) _fieldError(_accountError!),
+      ],
     );
   }
 
