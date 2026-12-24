@@ -264,7 +264,8 @@ class AppTheme {
         dark ? _surfaceContainerLowestDark : _surfaceContainerLowestLight;
     final surfaceContainerColor =
         dark ? _surfaceContainerDarkValue : _surfaceContainerLight;
-    final surfaceVariantColor = dark ? _surfaceVariantDark : _surfaceVariantLight;
+    final surfaceVariantColor =
+        dark ? _surfaceVariantDark : _surfaceVariantLight;
     final onSurfaceVariantColor =
         dark ? _onSurfaceVariantDark : _onSurfaceVariantLight;
     final secondaryTextColor = dark ? _secondaryTextDark : _secondaryTextLight;
@@ -312,8 +313,7 @@ class AppTheme {
               TextStyle(color: primaryColor, fontWeight: FontWeight.w600),
           bodyLarge: TextStyle(color: onBg),
           bodyMedium: TextStyle(color: onSurfaceVariantColor),
-          labelLarge:
-              TextStyle(color: onBg, fontWeight: FontWeight.w600),
+          labelLarge: TextStyle(color: onBg, fontWeight: FontWeight.w600),
           labelMedium: TextStyle(color: onSurfaceVariantColor),
           labelSmall: TextStyle(color: onSurfaceVariantColor),
         ),
@@ -344,6 +344,9 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: false,
+        errorMaxLines: 3,
+        errorStyle: GoogleFonts.beVietnamPro(
+            color: errorColor, fontSize: 12, height: 1.35),
         border: UnderlineInputBorder(
           borderSide: BorderSide(color: surfaceVariantColor, width: 2),
         ),
@@ -387,9 +390,23 @@ class AppTheme {
           );
         }),
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: surfaceLowest,
+          modalBackgroundColor: surfaceLowest,
+          modalBarrierColor: const Color(0x85071726),
+          surfaceTintColor: Colors.transparent,
+          shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          constraints: const BoxConstraints(maxWidth: 640)),
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        titleTextStyle: GoogleFonts.plusJakartaSans(
+            color: primaryColor, fontWeight: FontWeight.w700, fontSize: 20),
+        contentTextStyle: GoogleFonts.beVietnamPro(
+            color: onSurfaceVariantColor, height: 1.5, fontSize: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
