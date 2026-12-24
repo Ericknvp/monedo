@@ -47,7 +47,27 @@ class AuthLayout extends StatelessWidget {
             semanticsLabel: 'Cargando'));
     final form =
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!wide) ...[const _Brand(), const SizedBox(height: 28)],
+      if (!wide) ...[
+        ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ColoredBox(
+                color: AppTheme.navyFixed,
+                child: Stack(children: [
+                  if (MediaQuery.textScalerOf(context).scale(24) <= 26 &&
+                      MediaQuery.sizeOf(context).width >= 355)
+                    const Positioned(
+                        right: 0,
+                        bottom: 0,
+                        top: 0,
+                        width: 116,
+                        child: _ChartReveal()),
+                  const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                      child: _Brand(inverse: true)),
+                ]))),
+        const SizedBox(height: 22)
+      ],
       Semantics(
           header: true,
           child: Text(register ? 'Crea tu cuenta' : 'Inicia sesión',
@@ -77,7 +97,7 @@ class AuthLayout extends StatelessWidget {
           label:
               const Text('Continuar con Google', textAlign: TextAlign.center)),
       Padding(
-          padding: const EdgeInsets.symmetric(vertical: 18),
+          padding: const EdgeInsets.symmetric(vertical: 15),
           child: Row(children: [
             Expanded(
                 child: Divider(
@@ -131,7 +151,7 @@ class AuthLayout extends StatelessWidget {
                   child: Center(
                       child: SingleChildScrollView(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: ConstrainedBox(
