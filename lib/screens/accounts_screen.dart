@@ -78,6 +78,7 @@ Future<void> showEditAccountDialog(
   String? balanceError;
   final result = await showDialog<(String, double)>(
     context: context,
+    animationStyle: modalMotion(context),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
         scrollable: true,

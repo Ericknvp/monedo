@@ -808,6 +808,7 @@ class _GoalCardState extends State<_GoalCard> {
                                             final confirmed = await showDialog<
                                                     bool>(
                                                 context: sheetCtx,
+                                                animationStyle: modalMotion(sheetCtx),
                                                 builder: (dialog) =>
                                                     AlertDialog(
                                                         title: const Text(
