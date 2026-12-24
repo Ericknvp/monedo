@@ -1,3 +1,4 @@
+import 'package:monedo/services/ledger_audit_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monedo/models/transaction.dart';
@@ -155,5 +156,32 @@ void main() {
   });
   test('Los centavos se acumulan sin residuos', () {
     expect(ledger.calculateExpenses([item(.1), item(.2)]), .3);
+  });
+
+  test('La migración no vuelve a cobrar una compra de meta', () async {
+    final empty = FakeFirebaseFirestore();
+    final ref = await empty
+        .collection('transactions')
+        .add(item(80, operation: 'purchase', goal: 'g', account: null).toMap());
+    await empty.collection('transactions').add(item(5, account: null).toMap());
+    final id = await AccountService(db: empty)
+        .addAccount(userId: 'u', name: 'Caja', initialBalance: 100);
+    expect(
+        (await empty.collection('accounts').doc(id).get()).get('balance'), 95);
+    expect((await ref.get()).data()!['accountId'], isNull);
+  });
+  test('El diagnóstico detecta duplicados y desfases sin modificar datos',
+      () async {
+    final audit = LedgerAuditService(firestore: db);
+    expect(await audit.check('u'), isEmpty);
+    for (var i = 0; i < 2; i++) {
+      await db
+          .collection('transactions')
+          .add({...item(2, goal: 'g').toMap(), 'recurringId': 'r'});
+    }
+    expect(await audit.check('u'), hasLength(2));
+    expect(await audit.check('otro'), isEmpty);
+    expect(await saved(), 0);
+    expect(await items(), hasLength(2));
   });
 }
