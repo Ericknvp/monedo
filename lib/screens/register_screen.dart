@@ -41,12 +41,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ? 'Ingresa un nombre de usuario'
           : null;
       _emailError = authEmailError(_emailController.text);
-      _passwordError = _passwordController.text.trim().isEmpty
+      _passwordError = _passwordController.text.isEmpty
           ? 'Ingresa una contraseña'
-          : _passwordController.text.trim().length < 6
+          : _passwordController.text.length < 6
               ? 'Debe tener al menos 6 caracteres'
               : null;
-      _confirmError = _confirmPasswordController.text.trim().isEmpty
+      _confirmError = _confirmPasswordController.text.isEmpty
           ? 'Confirma tu contraseña'
           : _passwordController.text != _confirmPasswordController.text
               ? 'Las contraseñas no coinciden'
@@ -78,7 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final error = await _authService.register(
       username: _usernameController.text.trim(),
       email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
+      password: _passwordController.text,
     );
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -209,7 +209,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _passwordController,
                 builder: (context, value, _) {
-                  final ready = value.text.trim().length >= 6;
+                  final ready = value.text.length >= 6;
                   return AnimatedSwitcher(
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero

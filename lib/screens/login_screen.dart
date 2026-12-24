@@ -31,9 +31,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _validate() {
     setState(() {
       _emailError = authEmailError(_emailController.text);
-      _passwordError = _passwordController.text.trim().isEmpty
-          ? 'Ingresa tu contraseña'
-          : null;
+      _passwordError =
+          _passwordController.text.isEmpty ? 'Ingresa tu contraseña' : null;
     });
     if (_emailError != null) {
       _emailFocus.requestFocus();
@@ -52,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     final error = await _authService.login(
       email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
+      password: _passwordController.text,
     );
     if (!mounted) return;
     setState(() => _isLoading = false);
