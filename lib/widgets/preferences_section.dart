@@ -1,3 +1,4 @@
+import '../screens/ledger_audit_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
@@ -236,7 +237,9 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                         ),
                       )
                     : Text(
-                        _username != null ? '@$_username' : 'Sin nombre de usuario',
+                        _username != null
+                            ? '@$_username'
+                            : 'Sin nombre de usuario',
                         style: GoogleFonts.beVietnamPro(
                           color: AppTheme.primary,
                           fontSize: 14,
@@ -267,6 +270,11 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         ],
         const SizedBox(height: 10),
         const TelegramLinkSection(),
+        const SizedBox(height: 10),
+        _navRow(context,
+            icon: Icons.fact_check_outlined,
+            label: 'Revisar mis datos',
+            builder: (_) => const LedgerAuditScreen()),
         const SizedBox(height: 20),
         _appearanceSection(),
         if (!kIsWeb) ...[
@@ -363,8 +371,8 @@ class _PreferencesSectionState extends State<PreferencesSection> {
             builder: (context, mode, _) {
               return Row(
                 children: [
-                  _appearanceOption(
-                      'Sistema', Icons.brightness_auto_rounded, ThemeMode.system, mode),
+                  _appearanceOption('Sistema', Icons.brightness_auto_rounded,
+                      ThemeMode.system, mode),
                   const SizedBox(width: 8),
                   _appearanceOption(
                       'Claro', Icons.light_mode_rounded, ThemeMode.light, mode),
@@ -391,7 +399,9 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.successFixed : AppTheme.surfaceContainerLowest,
+            color: selected
+                ? AppTheme.successFixed
+                : AppTheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected ? AppTheme.successFixed : AppTheme.outlineVariant,
@@ -401,14 +411,18 @@ class _PreferencesSectionState extends State<PreferencesSection> {
             children: [
               Icon(icon,
                   size: 18,
-                  color: selected ? AppTheme.onSecondary : AppTheme.onSurfaceVariant),
+                  color: selected
+                      ? AppTheme.onSecondary
+                      : AppTheme.onSurfaceVariant),
               const SizedBox(height: 4),
               Text(
                 label,
                 style: GoogleFonts.beVietnamPro(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: selected ? AppTheme.onSecondary : AppTheme.onSurfaceVariant,
+                  color: selected
+                      ? AppTheme.onSecondary
+                      : AppTheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -514,8 +528,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                 ),
               ),
             ),
-            Icon(Icons.chevron_right_rounded,
-                color: AppTheme.onSurfaceVariant),
+            Icon(Icons.chevron_right_rounded, color: AppTheme.onSurfaceVariant),
           ],
         ),
       ),
