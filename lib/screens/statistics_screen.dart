@@ -1,3 +1,4 @@
+import '../utils/report_periods.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -116,30 +117,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     }
   }
 
-  void _prevMonth() => setState(() {
-        if (_selectedMonth == 1) {
-          _selectedMonth = 12;
-          _selectedYear--;
-        } else {
-          _selectedMonth--;
-        }
+  void _shiftMonth(int offset) => setState(() {
+        final month = DateTime(_selectedYear, _selectedMonth + offset);
+        _selectedMonth = month.month;
+        _selectedYear = month.year;
+        _touchedIndex = null;
+        _pieRange = _PieRange.month;
       });
-
-  /// Cambio porcentual de [current] respecto a [previous]. Null si no hay
-  /// una base válida para comparar (mes anterior en cero).
-  double? _pctChange(double current, double previous) {
-    if (previous == 0) return null;
-    return ((current - previous) / previous) * 100;
-  }
-
-  void _nextMonth() => setState(() {
-        if (_selectedMonth == 12) {
-          _selectedMonth = 1;
-          _selectedYear++;
-        } else {
-          _selectedMonth++;
-        }
-      });
+  void _prevMonth() => _shiftMonth(-1);
+  void _nextMonth() => _shiftMonth(1);
 
   void _prevWeek() => setState(() {
         _weekOffset--;
@@ -175,7 +161,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             stream: _txService.getTransactionsByMonth(
                 userId, _selectedYear, _selectedMonth),
             builder: (context, snap) {
-              final tx = snap.data ?? [];
+              final tx = (snap.data ?? [])
+                  .where((t) =>
+                      t.date.month == _selectedMonth &&
+                      t.date.year == _selectedYear)
+                  .toList();
               final income = _txService.calculateIncome(tx);
               final expenses = _txService.calculateExpenses(tx);
               final balance = income - expenses;
@@ -188,14 +178,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 stream: _txService.getTransactionsByMonth(
                     userId, prevMonthDate.year, prevMonthDate.month),
                 builder: (context, prevSnap) {
-                  final prevTx = prevSnap.data ?? [];
+                  final cutoff = comparisonEnd(
+                      DateTime(_selectedYear, _selectedMonth), DateTime.now());
+                  final prevTx = (prevSnap.data ?? [])
+                      .where((t) => t.date.isBefore(cutoff))
+                      .toList();
                   final prevIncome = _txService.calculateIncome(prevTx);
                   final prevExpenses = _txService.calculateExpenses(prevTx);
                   final prevBalance = prevIncome - prevExpenses;
 
-                  final incomeChange = _pctChange(income, prevIncome);
-                  final expensesChange = _pctChange(expenses, prevExpenses);
-                  final balanceChange = _pctChange(balance, prevBalance);
+                  final incomeChange = percentChange(income, prevIncome);
+                  final expensesChange = percentChange(expenses, prevExpenses);
+                  final balanceChange = percentChange(balance, prevBalance);
 
                   if (isDesktop) {
                     return _buildDesktopLayout(
@@ -288,7 +282,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _monthPill(_monthsShort[prev2.month - 1], false, _prevMonth),
+            _monthPill(
+                _monthsShort[prev2.month - 1], false, () => _shiftMonth(-2)),
             _monthPill(_monthsShort[prev1.month - 1], false, _prevMonth),
             _monthPill(
               '${_months[_selectedMonth - 1]} $_selectedYear',
@@ -300,7 +295,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               _monthsShort[
                   (DateTime(_selectedYear, _selectedMonth + 2, 1).month) - 1],
               false,
-              _nextMonth,
+              () => _shiftMonth(2),
             ),
           ],
         ),
@@ -610,70 +605,71 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 return FadeSlideIn(
                   delay: Duration(milliseconds: entry.key * 35),
                   child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => showBudgetEditor(
-                    context,
-                    userId: userId,
-                    category: b.category,
-                    current: b,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(CategoryIconRegistry.iconFor(b.category),
-                                size: 16, color: barColor),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                b.category,
-                                style: GoogleFonts.beVietnamPro(
-                                  color: AppTheme.primary,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => showBudgetEditor(
+                      context,
+                      userId: userId,
+                      category: b.category,
+                      current: b,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(CategoryIconRegistry.iconFor(b.category),
+                                  size: 16, color: barColor),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  b.category,
+                                  style: GoogleFonts.beVietnamPro(
+                                    color: AppTheme.primary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
+                              Text(
+                                '${CurrencyFormatter.format(spent)} / ${CurrencyFormatter.format(b.monthlyLimit)}',
+                                style: GoogleFonts.beVietnamPro(
+                                  color: barColor,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(Icons.chevron_right_rounded,
+                                  color: AppTheme.onSurfaceVariant, size: 16),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(100),
+                            child: LinearProgressIndicator(
+                              value: ratio.clamp(0, 1),
+                              minHeight: 8,
+                              backgroundColor: barColor.withOpacity(0.12),
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(barColor),
                             ),
+                          ),
+                          if (isOver) ...[
+                            const SizedBox(height: 4),
                             Text(
-                              '${CurrencyFormatter.format(spent)} / ${CurrencyFormatter.format(b.monthlyLimit)}',
+                              'Superado por ${CurrencyFormatter.format(spent - b.monthlyLimit)}',
                               style: GoogleFonts.beVietnamPro(
-                                color: barColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                                color: AppTheme.errorRed,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            Icon(Icons.chevron_right_rounded,
-                                color: AppTheme.onSurfaceVariant, size: 16),
                           ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(100),
-                          child: LinearProgressIndicator(
-                            value: ratio.clamp(0, 1),
-                            minHeight: 8,
-                            backgroundColor: barColor.withOpacity(0.12),
-                            valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                          ),
-                        ),
-                        if (isOver) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            'Superado por ${CurrencyFormatter.format(spent - b.monthlyLimit)}',
-                            style: GoogleFonts.beVietnamPro(
-                              color: AppTheme.errorRed,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
                   ),
                 );
               }),
@@ -704,7 +700,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             userId, _selectedYear, _selectedMonth);
         break;
       case _PieRange.week:
-        cacheKey = 'week-$_weekOffset';
+        cacheKey = 'week-$_weekOffset-${_startOfWeek(DateTime.now())}';
         createStream = () {
           final start =
               _startOfWeek(DateTime.now()).add(Duration(days: 7 * _weekOffset));
@@ -713,7 +709,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         };
         break;
       case _PieRange.today:
-        cacheKey = 'today';
+        cacheKey = 'today-${DateUtils.dateOnly(DateTime.now())}';
         createStream = () {
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
@@ -1121,80 +1117,84 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topLeft,
                     child: Wrap(
-                    spacing: 16,
-                    runSpacing: 10,
-                    children: [
-                      ...(isDesktop || _legendExpanded
-                              ? entries
-                              : entries.take(_legendCollapsedCount))
-                          .toList()
-                          .asMap()
-                          .entries
-                          .map((e) {
-                      final idx = e.key;
-                      final cat = e.value;
-                      final isTouched = idx == _touchedIndex;
-                      return PressableScale(
-                        // Tocar la leyenda abre el detalle de los gastos de
-                        // esa categoría EN ESTE PERIODO (el mismo que se ve
-                        // en el donut); para el histórico completo está la
-                        // pestaña "Movimientos" con su propio filtro. Para
-                        // solo resaltar la porción en la tarta, se toca
-                        // directamente el donut.
-                        onTap: () => openCategoryTransactionsScreen(
-                          context,
-                          category: cat.key,
-                          transactions: periodTx
-                              .where((t) =>
-                                  !t.isIncome && t.category == cat.key)
-                              .toList(),
-                          periodLabel: _donutPeriodLabel,
-                        ),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isTouched
-                                ? AppTheme.surfaceContainer
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: CategoryColors.forCategory(cat.key),
-                                  shape: BoxShape.circle,
-                                ),
+                      spacing: 16,
+                      runSpacing: 10,
+                      children: [
+                        ...(isDesktop || _legendExpanded
+                                ? entries
+                                : entries.take(_legendCollapsedCount))
+                            .toList()
+                            .asMap()
+                            .entries
+                            .map((e) {
+                          final idx = e.key;
+                          final cat = e.value;
+                          final isTouched = idx == _touchedIndex;
+                          return PressableScale(
+                            // Tocar la leyenda abre el detalle de los gastos de
+                            // esa categoría EN ESTE PERIODO (el mismo que se ve
+                            // en el donut); para el histórico completo está la
+                            // pestaña "Movimientos" con su propio filtro. Para
+                            // solo resaltar la porción en la tarta, se toca
+                            // directamente el donut.
+                            onTap: () => openCategoryTransactionsScreen(
+                              context,
+                              category: cat.key,
+                              transactions: periodTx
+                                  .where((t) =>
+                                      t.countsAsExpense &&
+                                      t.category == cat.key)
+                                  .toList(),
+                              periodLabel: _donutPeriodLabel,
+                            ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isTouched
+                                    ? AppTheme.surfaceContainer
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${cat.key}: ${CurrencyFormatter.format(cat.value)}',
-                                style: GoogleFonts.beVietnamPro(
-                                  color: isTouched
-                                      ? AppTheme.primary
-                                      : AppTheme.onSurfaceVariant,
-                                  fontSize: 12,
-                                  fontWeight: isTouched
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          CategoryColors.forCategory(cat.key),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${cat.key}: ${CurrencyFormatter.format(cat.value)}',
+                                    style: GoogleFonts.beVietnamPro(
+                                      color: isTouched
+                                          ? AppTheme.primary
+                                          : AppTheme.onSurfaceVariant,
+                                      fontSize: 12,
+                                      fontWeight: isTouched
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(Icons.chevron_right_rounded,
+                                      size: 14, color: AppTheme.outlineVariant),
+                                ],
                               ),
-                              const SizedBox(width: 4),
-                              Icon(Icons.chevron_right_rounded,
-                                  size: 14, color: AppTheme.outlineVariant),
-                            ],
-                          ),
-                        ),
-                      );
-                      }),
-                      if (!isDesktop && entries.length > _legendCollapsedCount)
-                        _legendToggleChip(entries.length - _legendCollapsedCount),
-                    ],
+                            ),
+                          );
+                        }),
+                        if (!isDesktop &&
+                            entries.length > _legendCollapsedCount)
+                          _legendToggleChip(
+                              entries.length - _legendCollapsedCount),
+                      ],
                     ),
                   ),
                 ],
@@ -1337,8 +1337,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Widget _trendPill(double changePercent, bool higherIsBetter, bool compact) {
-    final isGood =
-        higherIsBetter ? changePercent >= 0 : changePercent <= 0;
+    final isGood = higherIsBetter ? changePercent >= 0 : changePercent <= 0;
     final trendColor = isGood ? AppTheme.secondary : AppTheme.errorRed;
 
     return Container(
@@ -1361,7 +1360,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           Text(
             compact
                 ? '${changePercent.abs().toStringAsFixed(0)}%'
-                : '${changePercent.abs().toStringAsFixed(0)}% vs mes anterior',
+                : '${changePercent.abs().toStringAsFixed(0)}% vs período anterior',
             style: GoogleFonts.beVietnamPro(
               color: trendColor,
               fontSize: 10.5,
@@ -1376,8 +1375,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Widget _buildWeeklySection(String userId) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final weekStart =
-        _startOfWeek(now).add(Duration(days: 7 * _weekOffset));
+    final weekStart = _startOfWeek(now).add(Duration(days: 7 * _weekOffset));
     final weekEnd = weekStart.add(const Duration(days: 7));
     final prevWeekStart = weekStart.subtract(const Duration(days: 7));
     final weekEndDisplay = weekStart.add(const Duration(days: 6));
@@ -1395,14 +1393,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         final all = snap.data ?? [];
         final currentTx =
             all.where((t) => !t.date.isBefore(weekStart)).toList();
-        final prevTx = all.where((t) => t.date.isBefore(weekStart)).toList();
+        final cutoff = isCurrentWeek
+            ? DateTime(prevWeekStart.year, prevWeekStart.month,
+                prevWeekStart.day + today.weekday)
+            : weekStart;
+        final prevTx = all.where((t) => t.date.isBefore(cutoff)).toList();
 
         final income = _txService.calculateIncome(currentTx);
         final expenses = _txService.calculateExpenses(currentTx);
         final prevIncome = _txService.calculateIncome(prevTx);
         final prevExpenses = _txService.calculateExpenses(prevTx);
-        final incomeChange = _pctChange(income, prevIncome);
-        final expensesChange = _pctChange(expenses, prevExpenses);
+        final incomeChange = percentChange(income, prevIncome);
+        final expensesChange = percentChange(expenses, prevExpenses);
 
         final daily = _txService.getDailyTotals(currentTx, weekStart, 7);
         final dayKeys = daily.keys.toList()..sort();
@@ -1667,9 +1669,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final windowEnd = today.add(const Duration(days: 1));
     final windowStart = windowEnd.subtract(const Duration(days: windowDays));
     final stream = _rangeStreamCache.putIfAbsent(
-        'weekday-pattern',
-        () =>
-            _txService.getTransactionsByDateRange(userId, windowStart, windowEnd));
+        'weekday-pattern-$today',
+        () => _txService.getTransactionsByDateRange(
+            userId, windowStart, windowEnd));
 
     return StreamBuilder<List<TransactionModel>>(
       stream: stream,
@@ -1677,7 +1679,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         final tx = snap.data ?? [];
         final sums = List<double>.filled(7, 0);
         for (final t in tx) {
-          if (t.isIncome || t.isTransfer) continue;
+          if (!t.countsAsExpense) continue;
           sums[t.date.weekday - 1] += t.amount;
         }
         var topIdx = 0;
@@ -1698,7 +1700,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.insights_rounded, color: AppTheme.secondary, size: 18),
+                Icon(Icons.insights_rounded,
+                    color: AppTheme.secondary, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text.rich(
@@ -1747,16 +1750,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         icon = Icons.trending_up_rounded;
         color = AppTheme.errorRed;
         message =
-            'Gastaste ${change.toStringAsFixed(0)}% más que la semana pasada.';
+            'Gastaste ${change.toStringAsFixed(0)}% más que el período equivalente anterior.';
       } else if (change < -5) {
         icon = Icons.trending_down_rounded;
         color = AppTheme.secondary;
         message =
-            'Gastaste ${change.abs().toStringAsFixed(0)}% menos que la semana pasada.';
+            'Gastaste ${change.abs().toStringAsFixed(0)}% menos que el período equivalente anterior.';
       } else {
         icon = Icons.trending_flat_rounded;
         color = AppTheme.onSurfaceVariant;
-        message = 'Vas gastando casi igual que la semana pasada.';
+        message =
+            'Vas gastando casi igual que el período equivalente anterior.';
       }
     }
 
@@ -1801,7 +1805,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
     final dailyExpense = List<double>.filled(daysInMonth, 0);
     final dailyIncome = List<double>.filled(daysInMonth, 0);
-    for (var t in monthTx.where((t) => !t.isTransfer)) {
+    for (var t in monthTx.where((t) => t.countsAsIncome || t.countsAsExpense)) {
       if (t.isIncome) {
         dailyIncome[t.date.day - 1] += t.amount;
       } else {
@@ -1983,7 +1987,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   // Barras agrupadas ingresos/gastos de los últimos 6 meses: la vista más
   // simple para notar si el patrón mensual mejora o empeora con el tiempo.
   Widget _buildSixMonthTrendCard(String userId) {
-    final now = DateTime.now();
+    final now = DateTime(_selectedYear, _selectedMonth);
     final start = DateTime(now.year, now.month - 5, 1);
     final end = DateTime(now.year, now.month + 1, 1);
     final months =
@@ -2024,7 +2028,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Últimos 6 meses',
+                          '6 meses hasta ${_monthsShort[_selectedMonth - 1]} $_selectedYear',
                           style: GoogleFonts.plusJakartaSans(
                             color: AppTheme.primary,
                             fontSize: 17,
