@@ -7,6 +7,7 @@ import 'masked_balance.dart';
 class BalanceCard extends StatelessWidget {
   /// `null` mientras el saldo real todavía no llegó del stream (ver doc de
   /// [MaskedAmount]).
+  final Widget? breakdown;
   final double? balance;
   final double? income;
   final double? expenses;
@@ -21,6 +22,7 @@ class BalanceCard extends StatelessWidget {
     required this.income,
     required this.expenses,
     this.privacyToggleKey,
+    this.breakdown,
   });
 
   @override
@@ -34,7 +36,7 @@ class BalanceCard extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
-              child: Text('Saldo total · ${CurrencyFormatter.current.code}',
+              child: Text('Disponible · ${CurrencyFormatter.current.code}',
                   style: GoogleFonts.beVietnamPro(
                       color: AppTheme.secondaryFixed,
                       fontSize: 14,
@@ -51,7 +53,19 @@ class BalanceCard extends StatelessWidget {
                       fontSize: 13, color: const Color(0xffc1d4db)))),
           const SizedBox(width: 10),
           Flexible(child: _money(net, 15, color: AppTheme.secondaryFixed))
-        ])
+        ]),
+        if (breakdown != null)
+          Theme(
+              data:
+                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  dense: true,
+                  iconColor: Colors.white,
+                  collapsedIconColor: Colors.white,
+                  title: const Text('Ver patrimonio y ahorro',
+                      style: TextStyle(color: Colors.white, fontSize: 14)),
+                  children: [breakdown!]))
       ]);
       final flows = Row(children: [
         Expanded(child: _flow(true, income)),

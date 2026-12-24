@@ -1,3 +1,6 @@
+import '../utils/money.dart';
+import '../utils/balance_visibility.dart';
+import '../widgets/masked_balance.dart';
 import '../services/recurring_transaction_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -710,6 +713,48 @@ class _DashboardScreenState extends State<DashboardScreen>
     return FadeSlideIn(delay: Duration(milliseconds: delay), child: child);
   }
 
+  Widget _breakdown(String uid, double available, List<TransactionModel> month,
+      double income, double expenses) {
+    const style = TextStyle(color: Colors.white, fontSize: 13);
+    Widget line(String label, Widget value) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Expanded(child: Text(label, style: style)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: value))
+        ]));
+    final net = moneyTotal(month
+        .where((t) => t.goalId != null)
+        .map((t) => t.kind == MovementKind.saving ? t.amount : -t.amount));
+    return StreamBuilder<List<GoalModel>>(
+        stream: _goalService.getGoals(uid),
+        builder: (context, snapshot) {
+          if (snapshot.hasError)
+            return const Text('No se pudieron cargar las metas.', style: style);
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          final saved = moneyTotal(snapshot.data!.map((g) => g.savedAmount));
+          return Column(children: [
+            line('En metas', MaskedAmount(saved, style: style)),
+            line('Patrimonio (bolsillos + metas)',
+                MaskedAmount(moneyTotal([available, saved]), style: style)),
+            line('Cambio neto en metas este mes',
+                MaskedAmount(net, style: style)),
+            line(
+                'Resultado / ingresos del mes',
+                ValueListenableBuilder<bool>(
+                    valueListenable: BalanceVisibility.hiddenNotifier,
+                    builder: (_, hidden, child) => Text(
+                        hidden
+                            ? BalanceVisibility.mask
+                            : income <= 0
+                                ? 'Sin ingresos'
+                                : (((income - expenses) / income * 100)
+                                        .toStringAsFixed(1) +
+                                    ' %'),
+                        style: style))),
+          ]);
+        });
+  }
+
   Widget _buildDesktopHome(String userId, DateTime now) {
     return StreamBuilder<List<AccountModel>>(
       stream: _accountService.getAccounts(userId),
@@ -750,6 +795,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                       0,
                       BalanceCard(
                           balance: totalBalance,
+                          breakdown: totalBalance == null || !monthSnap.hasData
+                              ? null
+                              : _breakdown(userId, totalBalance, monthTx,
+                                  income, expenses),
                           income: monthSnap.hasData ? income : null,
                           expenses: monthSnap.hasData ? expenses : null,
                           privacyToggleKey: _tourPrivacyToggleKey)),
@@ -1428,6 +1477,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                       0,
                       BalanceCard(
                           balance: totalBalance,
+                          breakdown: totalBalance == null || !monthSnap.hasData
+                              ? null
+                              : _breakdown(userId, totalBalance, monthTx,
+                                  income, expenses),
                           income: monthSnap.hasData ? income : null,
                           expenses: monthSnap.hasData ? expenses : null,
                           privacyToggleKey: _tourPrivacyToggleKey)),
