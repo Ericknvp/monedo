@@ -129,6 +129,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   Future<void> _confirmDelete(CategoryModel category) async {
+    bool moveHistory = false;
+    final uid = _userId;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -137,10 +139,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         title: Text('¿Eliminar categoría?',
             style: GoogleFonts.plusJakartaSans(
                 color: AppTheme.primary, fontWeight: FontWeight.w700)),
-        content: Text(
-          'Se eliminará "${category.name}". Los movimientos que ya la usan conservarán el nombre, pero sin ícono personalizado.',
-          style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
-        ),
+        scrollable: true,
+        content: StatefulBuilder(
+            builder: (_, refresh) =>
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(
+                      'Las recurrencias y el presupuesto de “${category.name}” pasarán a Otros.'),
+                  CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Mover también el historial a Otros'),
+                      value: moveHistory,
+                      onChanged: (v) =>
+                          refresh(() => moveHistory = v ?? false)),
+                ])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -164,7 +175,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         message: 'Eliminando "${category.name}"',
         onConfirmed: () => _categoryService.deleteCategory(
           id: category.id,
-          userId: _userId,
+          name: category.name,
+          moveHistory: moveHistory,
+          userId: uid,
         ),
       );
     }
@@ -282,158 +295,153 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
     return StreamBuilder<List<CategoryModel>>(
-        stream: _categoryService.getCategories(_userId),
-        builder: (context, snap) {
-          final custom = snap.data ?? [];
-          final content = SingleChildScrollView(
-                padding: EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Material(
-                        color: AppTheme.successFixed,
-                        borderRadius: BorderRadius.circular(100),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(100),
-                          onTap: () => _openAddCategory(custom),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.18),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.add_rounded,
-                                      color: Colors.white, size: 18),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'Nueva categoría',
-                                  style: GoogleFonts.beVietnamPro(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+      stream: _categoryService.getCategories(_userId),
+      builder: (context, snap) {
+        final custom = snap.data ?? [];
+        final content = SingleChildScrollView(
+          padding: EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  color: AppTheme.successFixed,
+                  borderRadius: BorderRadius.circular(100),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(100),
+                    onTap: () => _openAddCategory(custom),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.18),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.add_rounded,
+                                color: Colors.white, size: 18),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Nueva categoría',
+                            style: GoogleFonts.beVietnamPro(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 32),
-                    Text(
-                      'Mis categorías',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppTheme.primary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (custom.isEmpty)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(28),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppTheme.surfaceVariant),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.category_outlined,
-                                size: 40, color: AppTheme.outlineVariant),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Todavía no has creado categorías propias',
-                              style: GoogleFonts.beVietnamPro(
-                                  color: AppTheme.onSurfaceVariant,
-                                  fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      ...custom.asMap().entries.map((entry) => FadeSlideIn(
-                            delay: Duration(milliseconds: entry.key * 35),
-                            child: _CategoryTile(
-                              icon: entry.value.icon,
-                              name: entry.value.name,
-                              userId: _userId,
-                              onEdit: () =>
-                                  _openEditCategory(entry.value, custom),
-                              onDelete: () => _confirmDelete(entry.value),
-                            ),
-                          )),
-                    const SizedBox(height: 32),
-                    Text(
-                      'Categorías predeterminadas',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppTheme.primary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Deshabilita las que no uses para que no te estorben al registrar un movimiento.',
-                      style: GoogleFonts.beVietnamPro(
-                        color: AppTheme.onSurfaceVariant,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ValueListenableBuilder<Set<String>>(
-                      valueListenable: CategoryVisibilityRegistry.disabled,
-                      builder: (context, disabledSet, __) => Column(
-                        children: kDefaultCategoryIcons.entries
-                            .toList()
-                            .asMap()
-                            .entries
-                            .map((entry) => FadeSlideIn(
-                                  delay: Duration(milliseconds: entry.key * 25),
-                                  child: _CategoryTile(
-                                    icon: entry.value.value,
-                                    name: entry.value.key,
-                                    userId: _userId,
-                                    isDefault: true,
-                                    disabled:
-                                        disabledSet.contains(entry.value.key),
-                                    onToggle: (v) =>
-                                        _visibilityService.setDisabled(
-                                      userId: _userId,
-                                      category: entry.value.key,
-                                      disabled: v,
-                                    ),
-                                  ),
-                                ))
-                            .toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+                  ),
                 ),
-              );
+              ),
+              const SizedBox(height: 32),
+              Text(
+                'Mis categorías',
+                style: GoogleFonts.plusJakartaSans(
+                  color: AppTheme.primary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (custom.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.surfaceVariant),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(Icons.category_outlined,
+                          size: 40, color: AppTheme.outlineVariant),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Todavía no has creado categorías propias',
+                        style: GoogleFonts.beVietnamPro(
+                            color: AppTheme.onSurfaceVariant, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...custom.asMap().entries.map((entry) => FadeSlideIn(
+                      delay: Duration(milliseconds: entry.key * 35),
+                      child: _CategoryTile(
+                        icon: entry.value.icon,
+                        name: entry.value.name,
+                        userId: _userId,
+                        onEdit: () => _openEditCategory(entry.value, custom),
+                        onDelete: () => _confirmDelete(entry.value),
+                      ),
+                    )),
+              const SizedBox(height: 32),
+              Text(
+                'Categorías predeterminadas',
+                style: GoogleFonts.plusJakartaSans(
+                  color: AppTheme.primary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Deshabilita las que no uses para que no te estorben al registrar un movimiento.',
+                style: GoogleFonts.beVietnamPro(
+                  color: AppTheme.onSurfaceVariant,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<Set<String>>(
+                valueListenable: CategoryVisibilityRegistry.disabled,
+                builder: (context, disabledSet, __) => Column(
+                  children: kDefaultCategoryIcons.entries
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((entry) => FadeSlideIn(
+                            delay: Duration(milliseconds: entry.key * 25),
+                            child: _CategoryTile(
+                              icon: entry.value.value,
+                              name: entry.value.key,
+                              userId: _userId,
+                              isDefault: true,
+                              disabled: disabledSet.contains(entry.value.key),
+                              onToggle: (v) => _visibilityService.setDisabled(
+                                userId: _userId,
+                                category: entry.value.key,
+                                disabled: v,
+                              ),
+                            ),
+                          ))
+                      .toList(),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        );
 
-          if (isDialog) return content;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: isDesktop ? 640 : 700),
-              child: content,
-            ),
-          );
-        },
-      );
+        if (isDialog) return content;
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isDesktop ? 640 : 700),
+            child: content,
+          ),
+        );
+      },
+    );
   }
-
 }
 
 /// Fila de categoría con el mismo lenguaje de hover/tap que
@@ -483,7 +491,8 @@ class _CategoryTileState extends State<_CategoryTile> {
                 : AppTheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _hovered ? AppTheme.outlineVariant : AppTheme.surfaceVariant,
+              color:
+                  _hovered ? AppTheme.outlineVariant : AppTheme.surfaceVariant,
             ),
             boxShadow: _hovered
                 ? [
@@ -501,7 +510,8 @@ class _CategoryTileState extends State<_CategoryTile> {
               onTap: widget.onEdit,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
                   children: [
                     ValueListenableBuilder<Map<String, Color>>(
@@ -649,29 +659,37 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
       _saving = true;
       _error = null;
     });
-    if (_isEditing) {
-      await widget.categoryService.updateCategory(
-        id: widget.existing!.id,
-        userId: widget.userId,
-        oldName: widget.existing!.name,
-        newName: name,
-        iconCodePoint: _selectedIcon!.codePoint,
-      );
-    } else {
-      await widget.categoryService.addCategory(
-        userId: widget.userId,
-        name: name,
-        iconCodePoint: _selectedIcon!.codePoint,
-      );
+    try {
+      if (_isEditing) {
+        await widget.categoryService.updateCategory(
+          id: widget.existing!.id,
+          userId: widget.userId,
+          oldName: widget.existing!.name,
+          newName: name,
+          iconCodePoint: _selectedIcon!.codePoint,
+        );
+      } else {
+        await widget.categoryService.addCategory(
+          userId: widget.userId,
+          name: name,
+          iconCodePoint: _selectedIcon!.codePoint,
+        );
+      }
+      if (_selectedColor != null) {
+        await _colorService.setColor(
+          userId: widget.userId,
+          category: name,
+          color: _selectedColor!,
+        );
+      }
+      if (mounted) Navigator.pop(context, name);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error = "Revisa la categoría. No se pudo completar el guardado.";
+        });
     }
-    if (_selectedColor != null) {
-      await _colorService.setColor(
-        userId: widget.userId,
-        category: name,
-        color: _selectedColor!,
-      );
-    }
-    if (mounted) Navigator.pop(context, name);
   }
 
   Widget _buildFields({bool dense = false}) {
@@ -927,4 +945,3 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
     );
   }
 }
-
