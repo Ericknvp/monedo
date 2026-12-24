@@ -1,3 +1,4 @@
+import 'package:monedo/widgets/budget_editor.dart';
 import 'dart:async';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -80,5 +81,34 @@ void main() {
     expect(find.text('Hasta pronto'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('Hasta pronto'), findsNothing);
+  });
+
+  testWidgets(
+      'El presupuesto explica el error y deja guardar con teclado abierto',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 530));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () => showBudgetEditor(context,
+                        userId: 'u',
+                        category: 'Alimentación y compras de la semana'),
+                    child: const Text('Abrir'))))));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Escribe un límite mayor que cero.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '250');
+    await tester.pumpAndSettle();
+    expect(find.text('Escribe un límite mayor que cero.'), findsNothing);
+    await tester.ensureVisible(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }
