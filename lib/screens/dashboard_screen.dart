@@ -1312,12 +1312,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Gastos',
+            label: 'Historial',
+            tooltip: 'Movimientos',
           ),
           NavigationDestination(
             icon: Icon(Icons.analytics_outlined),
             selectedIcon: Icon(Icons.analytics_rounded),
-            label: 'Stats',
+            label: 'Análisis',
+            tooltip: 'Estadísticas',
           ),
           NavigationDestination(
             icon: Icon(Icons.savings_outlined),
