@@ -660,6 +660,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ── DESKTOP HOME ──────────────────────────────────────────────
+  Widget _homeEntry(int delay, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return FadeSlideIn(delay: Duration(milliseconds: delay), child: child);
+  }
+
   Widget _buildDesktopHome(String userId, DateTime now) {
     return StreamBuilder<List<AccountModel>>(
       stream: _accountService.getAccounts(userId),
@@ -698,20 +703,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Hero card
-                  BalanceCard(
-                      balance: totalBalance,
-                      income: monthSnap.hasData ? income : null,
-                      expenses: monthSnap.hasData ? expenses : null,
-                      privacyToggleKey: _tourPrivacyToggleKey),
+                  _homeEntry(
+                      0,
+                      BalanceCard(
+                          balance: totalBalance,
+                          income: monthSnap.hasData ? income : null,
+                          expenses: monthSnap.hasData ? expenses : null,
+                          privacyToggleKey: _tourPrivacyToggleKey)),
                   const SizedBox(height: 24),
 
-                  AccountsSummaryCard(
-                      key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
+                  _homeEntry(
+                      70,
+                      AccountsSummaryCard(
+                          key: _tourAccountsCardKey,
+                          accounts: accSnap.data ?? [])),
                   const SizedBox(height: 24),
 
                   // Franja de métricas: un solo contenedor dividido en vez de
                   // cuatro tarjetas idénticas ícono+valor+label repetidas.
-                  _buildStatsStrip(monthTx.length, maxExpTx, maxIncTx, userId),
+                  _homeEntry(
+                      130,
+                      _buildStatsStrip(
+                          monthTx.length, maxExpTx, maxIncTx, userId)),
                   const SizedBox(height: 24),
 
                   LayoutBuilder(builder: (context, box) {
@@ -1365,16 +1378,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     letterSpacing: -.7,
                                     color: AppTheme.primary))
                           ])),
-                  BalanceCard(
-                      balance: totalBalance,
-                      income: monthSnap.hasData ? income : null,
-                      expenses: monthSnap.hasData ? expenses : null,
-                      privacyToggleKey: _tourPrivacyToggleKey),
+                  _homeEntry(
+                      0,
+                      BalanceCard(
+                          balance: totalBalance,
+                          income: monthSnap.hasData ? income : null,
+                          expenses: monthSnap.hasData ? expenses : null,
+                          privacyToggleKey: _tourPrivacyToggleKey)),
                   const SizedBox(height: 20),
-                  AccountsSummaryCard(
-                      key: _tourAccountsCardKey, accounts: accSnap.data ?? []),
+                  _homeEntry(
+                      70,
+                      AccountsSummaryCard(
+                          key: _tourAccountsCardKey,
+                          accounts: accSnap.data ?? [])),
                   const SizedBox(height: 16),
-                  _buildRecentPanel(monthTx, monthSnap, limit: 5),
+                  _homeEntry(
+                      130, _buildRecentPanel(monthTx, monthSnap, limit: 5)),
                 ],
               ),
             );
