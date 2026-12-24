@@ -69,11 +69,14 @@ Future<void> showEditAccountDialog(
   final nameCtrl = TextEditingController(text: account.name);
   final balanceCtrl = TextEditingController(
       text: CurrencyFormatter.formatNumber(account.balance));
-  String? error;
+  String? nameError;
+  String? balanceError;
   final result = await showDialog<(String, double)>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Editar bolsillo',
@@ -84,19 +87,26 @@ Future<void> showEditAccountDialog(
           children: [
             AppTextField(
               controller: nameCtrl,
-              autofocus: true,
-              label: 'Nombre',
+              label: 'Nombre del bolsillo',
+              textInputAction: TextInputAction.next,
+              errorText: nameError,
+              onChanged: (_) {
+                if (nameError != null) setState(() => nameError = null);
+              },
               icon: Icons.badge_outlined,
               textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: 14),
             AppTextField(
               controller: balanceCtrl,
-              label: 'Saldo',
+              label: 'Saldo actual',
+              onChanged: (_) {
+                if (balanceError != null) setState(() => balanceError = null);
+              },
               icon: Icons.payments_outlined,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [AmountInputFormatter()],
-              errorText: error,
+              errorText: balanceError,
             ),
           ],
         ),
@@ -110,18 +120,20 @@ Future<void> showEditAccountDialog(
             onPressed: () async {
               final name = nameCtrl.text.trim();
               if (name.isEmpty) {
-                setState(() => error = 'Ponle un nombre al bolsillo');
+                setState(() => nameError = 'Ponle un nombre al bolsillo');
                 return;
               }
               final parsed = CurrencyFormatter.parse(balanceCtrl.text.trim());
               if (parsed == null) {
-                setState(() => error = 'Ingresa un monto válido');
+                setState(() => balanceError = 'Ingresa un monto válido');
                 return;
               }
-              if (name != account.name &&
+              final duplicate = name != account.name &&
                   await accountService.nameExists(account.userId, name,
-                      excludeId: account.id)) {
-                setState(() => error = 'Ya existe un bolsillo "$name"');
+                      excludeId: account.id);
+              if (!ctx.mounted) return;
+              if (duplicate) {
+                setState(() => nameError = 'Ya existe un bolsillo "$name"');
                 return;
               }
               if (parsed != account.balance) {
@@ -159,7 +171,7 @@ Future<void> showEditAccountDialog(
                     ],
                   ),
                 );
-                if (confirmed != true) return;
+                if (!ctx.mounted || confirmed != true) return;
               }
               Navigator.pop(ctx, (name, parsed));
             },
