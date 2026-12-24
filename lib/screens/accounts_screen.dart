@@ -858,14 +858,16 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: widget.isDialog
           ? const EdgeInsets.fromLTRB(28, 24, 28, 28)
           : EdgeInsets.only(
-              left: 28,
-              right: 28,
+              left: 20,
+              right: 20,
               top: 28,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+              bottom: MediaQuery.viewInsetsOf(context).bottom +
+                  MediaQuery.paddingOf(context).bottom + 24,
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1144,14 +1146,16 @@ class _TransferSheetState extends State<_TransferSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: widget.isDialog
           ? const EdgeInsets.fromLTRB(28, 24, 28, 28)
           : EdgeInsets.only(
-              left: 28,
-              right: 28,
+              left: 20,
+              right: 20,
               top: 28,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+              bottom: MediaQuery.viewInsetsOf(context).bottom +
+                  MediaQuery.paddingOf(context).bottom + 24,
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
