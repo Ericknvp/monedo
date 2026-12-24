@@ -1,3 +1,4 @@
+import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -504,6 +505,7 @@ class AboutScreen extends StatelessWidget {
   Future<void> _confirmAndLogout(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
+      animationStyle: modalMotion(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -572,6 +574,8 @@ class AboutScreen extends StatelessWidget {
 
     final choice = await showModalBottomSheet<int>(
       context: context,
+      sheetAnimationStyle: modalMotion(context, sheet: true),
+      useSafeArea: true,
       backgroundColor: AppTheme.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
