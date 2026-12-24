@@ -1,3 +1,4 @@
+import '../utils/recurrence_calendar.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -59,7 +60,7 @@ Future<void> showRecurringEditor(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => _RecurringEditorBody(
         userId: userId,
@@ -144,6 +145,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
 
   @override
   void dispose() {
+    _titleFocus.dispose();
+    _amountFocus.dispose();
     _titleCtrl.dispose();
     _amountCtrl.dispose();
     super.dispose();
@@ -160,22 +163,11 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     if (picked != null) setState(() => _endDate = picked);
   }
 
-  Future<void> _save() async {
-    if (_isLoading) return;
-    final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
-    if (_titleCtrl.text.trim().isEmpty ||
-        amount == null ||
-        amount <= 0 ||
-        _accountId == null ||
-        (!_noEndDate && _endDate == null)) {
-      showAppToast(context,
-          message: 'Revisa descripción, monto, bolsillo y fecha de fin.',
-          icon: Icons.error_outline_rounded);
-      return;
-    }
-    setState(() => _isLoading = true);
+  final _titleFocus = FocusNode(), _amountFocus = FocusNode();
+  bool _attempted = false;
+  RecurringTransactionModel _draft(double amount) {
     final current = widget.current;
-    final base = RecurringTransactionModel(
+    return RecurringTransactionModel(
       id: current?.id ?? '',
       paused: _paused,
       userId: widget.userId,
@@ -196,6 +188,59 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
       endDate: _noEndDate ? null : _endDate,
       lastGeneratedDate: current?.lastGeneratedDate,
     );
+  }
+
+  Widget _preview() {
+    final rule = _draft(1);
+    final next = nextOccurrence(widget.current?.paused == true && !_paused
+        ? rule.copyWith(lastGeneratedDate: DateTime.now())
+        : rule);
+    final text = _paused
+        ? 'Regla en pausa'
+        : !_noEndDate && _endDate == null
+            ? 'Falta la fecha de fin'
+            : next == null
+                ? 'Sin próximas fechas'
+                : (next.isAfter(calendarDate(DateTime.now()))
+                        ? 'Próximo movimiento · '
+                        : 'Pendiente · ') +
+                    MaterialLocalizations.of(context).formatShortDate(next);
+    return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: AnimatedSwitcher(
+            duration: Duration(
+                milliseconds:
+                    MediaQuery.disableAnimationsOf(context) ? 0 : 180),
+            child: Text(text,
+                key: ValueKey(text),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600, color: AppTheme.secondary))));
+  }
+
+  Future<void> _save() async {
+    if (_isLoading) return;
+    setState(() => _attempted = true);
+    final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
+    if (_titleCtrl.text.trim().isEmpty) {
+      _titleFocus.requestFocus();
+      return;
+    }
+    if (amount == null || amount <= 0) {
+      _amountFocus.requestFocus();
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    if (_accountId == null || (!_noEndDate && _endDate == null)) {
+      showAppToast(context,
+          message: _accountId == null
+              ? 'Selecciona un bolsillo.'
+              : 'Selecciona una fecha de fin.',
+          icon: Icons.error_outline_rounded);
+      return;
+    }
+    setState(() => _isLoading = true);
+    final current = widget.current;
+    final base = _draft(amount);
     try {
       if (current != null) {
         await _service.updateRule(base);
@@ -303,6 +348,15 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
               onChanged: (v) => setState(() => _paused = v)),
         AppTextField(
           controller: _titleCtrl,
+          focusNode: _titleFocus,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _amountFocus.requestFocus(),
+          errorText: _attempted && _titleCtrl.text.trim().isEmpty
+              ? 'Escribe una descripción'
+              : null,
+          onChanged: (_) {
+            if (_attempted) setState(() {});
+          },
           label: 'Descripción',
           icon: Icons.edit_note_rounded,
           textCapitalization: TextCapitalization.sentences,
@@ -315,6 +369,14 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
             Expanded(
               child: AppTextField(
                 controller: _amountCtrl,
+                focusNode: _amountFocus,
+                errorText: _attempted &&
+                        (CurrencyFormatter.parse(_amountCtrl.text) ?? 0) <= 0
+                    ? 'Monto mayor que cero'
+                    : null,
+                onChanged: (_) {
+                  if (_attempted) setState(() {});
+                },
                 label: 'Monto',
                 icon: Icons.payments_outlined,
                 keyboardType:
@@ -363,6 +425,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
         ),
         SizedBox(height: compact ? 14 : 18),
         FormFieldLabel('Frecuencia', dense: compact),
+        _preview(),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -529,7 +592,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
             borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
             elevation: 24,
-            shadowColor: Colors.black.withOpacity(0.4),
+            shadowColor: Colors.black.withValues(alpha: 0.4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -547,7 +610,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: AppTheme.secondary.withOpacity(0.12),
+                                color:
+                                    AppTheme.secondary.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(Icons.repeat_rounded,
