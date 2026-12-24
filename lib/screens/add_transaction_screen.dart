@@ -33,7 +33,7 @@ Future<void> openAddTransaction(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) =>
           AddTransactionScreen(transaction: transaction, isDialog: true),
@@ -190,9 +190,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
     setState(() {
       _amountError = amount == null || !amount.isFinite || amount <= 0
-          ? 'Ingresa un monto mayor que cero' : null;
-      _titleError = _titleCtrl.text.trim().isEmpty ? 'Escribe una descripción' : null;
-      _accountError = _selectedAccountId == null ? 'Selecciona un bolsillo' : null;
+          ? 'Ingresa un monto mayor que cero'
+          : null;
+      _titleError =
+          _titleCtrl.text.trim().isEmpty ? 'Escribe una descripción' : null;
+      _accountError =
+          _selectedAccountId == null ? 'Selecciona un bolsillo' : null;
     });
     if (_amountError != null || amount == null) {
       _amountFocus.requestFocus();
@@ -206,8 +209,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       FocusScope.of(context).unfocus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = _accountKey.currentContext;
-        if (target != null) Scrollable.ensureVisible(target, alignment: .3,
-            duration: MediaQuery.disableAnimationsOf(target) ? Duration.zero : const Duration(milliseconds: 200));
+        if (target != null)
+          Scrollable.ensureVisible(target,
+              alignment: .3,
+              duration: MediaQuery.disableAnimationsOf(target)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200));
       });
       return;
     }
@@ -409,7 +416,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: AbsorbPointer(absorbing: _isLoading, child: _buildMobileFields()),
+              child: AbsorbPointer(
+                  absorbing: _isLoading, child: _buildMobileFields()),
             ),
           ),
           _buildMobileFooter(isEditing),
@@ -432,8 +440,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             color: AppTheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
-            elevation: 24,
-            shadowColor: Colors.black.withOpacity(0.4),
+            elevation: 4,
+            shadowColor: Colors.black.withValues(alpha: 0.12),
             // Column con altura mínima: el cuerpo scrollea internamente al
             // llegar al maxHeight de arriba, mientras el footer de botones
             // queda fijo fuera del scroll (no se pierde al hacer scroll).
@@ -454,7 +462,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: AppTheme.secondary.withOpacity(0.12),
+                                color:
+                                    AppTheme.secondary.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
@@ -498,7 +507,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        AbsorbPointer(absorbing: _isLoading, child: _buildFormFields(isEditing)),
+                        AbsorbPointer(
+                            absorbing: _isLoading,
+                            child: _buildFormFields(isEditing)),
                       ],
                     ),
                   ),
@@ -665,11 +676,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           24, 14, 24, MediaQuery.of(context).padding.bottom + 18),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLowest,
-        border: Border(
-            top: BorderSide(color: AppTheme.surfaceContainerHigh)),
+        border: Border(top: BorderSide(color: AppTheme.surfaceContainerHigh)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, -6),
           ),
@@ -701,93 +711,107 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// lugar: un "hero" táctil de pantalla completa no encaja en un diálogo
   /// pensado para mouse y teclado.
   Widget _buildAmountHero() {
-    final color = _isIncome ? AppTheme.secondary : AppTheme.errorRed;
+    final color = _isIncome ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
     const amountSize = 52.0;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
+        gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppTheme.navyFixed, Color(0xff104654)]),
+        border: Border.all(
+            color: _amountFocus.hasFocus ? color : Colors.transparent,
+            width: 2),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         children: [
           _buildTypeToggle(),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    _isIncome ? '+' : '−',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                      color: color,
+          GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _amountFocus.requestFocus,
+              child: SizedBox(
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            _isIncome ? '+' : '−',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8, right: 2),
+                          child: Text(
+                            CurrencyFormatter.current.symbol,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+                        IntrinsicWidth(
+                          child: TextField(
+                            controller: _amountCtrl,
+                            focusNode: _amountFocus,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) => _titleFocus.requestFocus(),
+                            onChanged: (_) {
+                              if (_amountError != null)
+                                setState(() => _amountError = null);
+                            },
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            inputFormatters: [AmountInputFormatter()],
+                            textAlign: TextAlign.center,
+                            cursorColor: color,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: amountSize,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -amountSize * 0.023,
+                              color: color,
+                              height: 1,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              isDense: true,
+                              isCollapsed: true,
+                              hintText: '0',
+                              hintStyle: GoogleFonts.plusJakartaSans(
+                                fontSize: amountSize,
+                                fontWeight: FontWeight.w800,
+                                color: color.withValues(alpha: .72),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8, right: 2),
-                  child: Text(
-                    CurrencyFormatter.current.symbol,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                IntrinsicWidth(
-                  child: TextField(
-                    controller: _amountCtrl,
-                    focusNode: _amountFocus,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _titleFocus.requestFocus(),
-                    onChanged: (_) {
-                      if (_amountError != null) setState(() => _amountError = null);
-                    },
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [AmountInputFormatter()],
-                    textAlign: TextAlign.center,
-                    cursorColor: color,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: amountSize,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -amountSize * 0.023,
-                      color: color,
-                      height: 1,
-                    ),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      isCollapsed: true,
-                      hintText: '0',
-                      hintStyle: GoogleFonts.plusJakartaSans(
-                        fontSize: amountSize,
-                        fontWeight: FontWeight.w800,
-                        color: color.withOpacity(0.3),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+                  ))),
           const SizedBox(height: 6),
           Text(
-            CurrencyFormatter.current.code,
+            'Monto en ${CurrencyFormatter.current.code}',
             style: GoogleFonts.beVietnamPro(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppTheme.onSurfaceVariant,
+              color: Colors.white70,
               letterSpacing: 0.6,
             ),
           ),
@@ -800,7 +824,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// los demás controles del diálogo, con anillo de foco del color del tipo
   /// — va en la misma fila que el selector Gasto/Ingreso compacto.
   Widget _buildDesktopAmountField() {
-    final color = _isIncome ? AppTheme.secondary : AppTheme.errorRed;
+    final color = _isIncome ? AppTheme.secondary : AppTheme.primary;
     final focused = _amountFocus.hasFocus;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -822,7 +846,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             boxShadow: focused
                 ? [
                     BoxShadow(
-                      color: color.withOpacity(0.14),
+                      color: color.withValues(alpha: 0.14),
                       blurRadius: 0,
                       spreadRadius: 3,
                     ),
@@ -854,7 +878,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => _titleFocus.requestFocus(),
                   onChanged: (_) {
-                    if (_amountError != null) setState(() => _amountError = null);
+                    if (_amountError != null)
+                      setState(() => _amountError = null);
                   },
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -875,7 +900,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     hintStyle: GoogleFonts.plusJakartaSans(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      color: color.withOpacity(0.3),
+                      color: color.withValues(alpha: 0.3),
                     ),
                   ),
                 ),
@@ -915,9 +940,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             children: [
               TweenAnimationBuilder<Color?>(
                 tween: ColorTween(
-                    end: selected
-                        ? Colors.white
-                        : AppTheme.onSurfaceVariant),
+                    end: selected ? Colors.white : AppTheme.onSurfaceVariant),
                 duration: const Duration(milliseconds: 180),
                 builder: (context, iconColor, _) =>
                     Icon(icon, size: iconSize, color: iconColor),
@@ -953,34 +976,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-          AnimatedAlign(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            alignment:
-                _isIncome ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              width: segmentWidth,
-              height: segmentHeight,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(innerRadius),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withOpacity(0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment:
+                  _isIncome ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: segmentWidth,
+                height: segmentHeight,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(innerRadius),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              seg('Gasto', false, Icons.trending_down_rounded),
-              seg('Ingreso', true, Icons.trending_up_rounded),
-            ],
-          ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                seg('Gasto', false, Icons.trending_down_rounded),
+                seg('Ingreso', true, Icons.trending_up_rounded),
+              ],
+            ),
           ],
         ),
       ),
@@ -1193,7 +1216,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon,
-            size: 16, color: enabled ? AppTheme.primary : AppTheme.outlineVariant),
+            size: 16,
+            color: enabled ? AppTheme.primary : AppTheme.outlineVariant),
       ),
     );
   }
@@ -1312,8 +1336,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               activeThumbColor: AppTheme.successFixed,
               onChanged: (v) => setState(() {
                 _noEndDate = v;
-                _endDate ??= DateTime(
-                    _selectedDate.year, _selectedDate.month + 1, _selectedDate.day);
+                _endDate ??= DateTime(_selectedDate.year,
+                    _selectedDate.month + 1, _selectedDate.day);
               }),
             ),
           ],
@@ -1377,8 +1401,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         onTap: () => setState(() => _showNoteField = true),
         child: Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(
-              horizontal: 16, vertical: dense ? 9 : 12),
+          padding:
+              EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 9 : 12),
           decoration: BoxDecoration(
             color: AppTheme.surfaceContainer,
             borderRadius: BorderRadius.circular(100),
@@ -1419,8 +1443,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         TextButton.icon(
           onPressed: () => setState(() => _showNoteField = false),
           icon: const Icon(Icons.expand_less_rounded, size: 18),
-          label: Text('Ocultar',
-              style: GoogleFonts.beVietnamPro(fontSize: 12)),
+          label: Text('Ocultar', style: GoogleFonts.beVietnamPro(fontSize: 12)),
           style: TextButton.styleFrom(
             foregroundColor: AppTheme.onSurfaceVariant,
             padding: EdgeInsets.zero,
@@ -1444,8 +1467,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         liveRegion: true,
         child: Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(message, style: GoogleFonts.beVietnamPro(
-              fontSize: 13, color: AppTheme.errorRed)),
+          child: Text(message,
+              style: GoogleFonts.beVietnamPro(
+                  fontSize: 13, color: AppTheme.errorRed)),
         ),
       );
 
@@ -1482,8 +1506,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           dense: dense,
           child: Text(
             '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-            style:
-                GoogleFonts.beVietnamPro(color: AppTheme.primary, fontSize: 14.5, fontWeight: FontWeight.w500),
+            style: GoogleFonts.beVietnamPro(
+                color: AppTheme.primary,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500),
           ),
         ),
       ],
