@@ -72,13 +72,19 @@ class AuthLayout extends StatelessWidget {
       Padding(
           padding: const EdgeInsets.symmetric(vertical: 18),
           child: Row(children: [
-            const Expanded(child: Divider()),
+            Expanded(
+                child: Divider(
+                    color: AppTheme.outlineVariant.withValues(alpha: .55),
+                    thickness: 1)),
             Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text('o con tu correo',
                     style: GoogleFonts.beVietnamPro(
                         fontSize: 13, color: AppTheme.onSurfaceVariant))),
-            const Expanded(child: Divider()),
+            Expanded(
+                child: Divider(
+                    color: AppTheme.outlineVariant.withValues(alpha: .55),
+                    thickness: 1)),
           ])),
       AbsorbPointer(absorbing: loading, child: AutofillGroup(child: fields)),
       SizedBox(height: register ? 20 : 8),
@@ -166,12 +172,13 @@ class _BrandPanel extends StatelessWidget {
       child: LayoutBuilder(builder: (context, box) {
         final inset = box.maxWidth * .11;
         return Stack(fit: StackFit.expand, children: [
-          Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                  heightFactor: .42,
-                  widthFactor: 1,
-                  child: CustomPaint(painter: _BalanceChart()))),
+          if (box.maxHeight > 560)
+            Align(
+                alignment: Alignment.bottomCenter,
+                child: FractionallySizedBox(
+                    heightFactor: .42,
+                    widthFactor: 1,
+                    child: CustomPaint(painter: _BalanceChart()))),
           SingleChildScrollView(
               padding: EdgeInsets.all(inset),
               child: Column(
@@ -193,8 +200,7 @@ class _BrandPanel extends StatelessWidget {
                             letterSpacing: -1.6,
                             color: Colors.white)),
                     const SizedBox(height: 20),
-                    Text(
-                        'Consulta tus saldos y descubre en qué gastas cada mes.',
+                    Text('Revisa tus saldos y gastos del mes.',
                         style: GoogleFonts.beVietnamPro(
                             fontSize: 17,
                             height: 1.6,
