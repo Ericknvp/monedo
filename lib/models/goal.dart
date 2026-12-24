@@ -1,6 +1,7 @@
 import '../utils/money.dart';
 
 class GoalModel {
+  final double? initialSaved;
   final String id;
   final String userId;
   final String title;
@@ -12,6 +13,7 @@ class GoalModel {
 
   GoalModel({
     required this.id,
+    this.initialSaved,
     required this.userId,
     required this.title,
     required this.targetAmount,
@@ -33,6 +35,7 @@ class GoalModel {
   factory GoalModel.fromMap(Map<String, dynamic> map, String id) {
     return GoalModel(
       id: id,
+      initialSaved: (map['initialSaved'] as num?)?.toDouble(),
       userId: map['userId'] ?? '',
       title: map['title'] ?? '',
       targetAmount: (map['targetAmount'] ?? 0).toDouble(),
@@ -69,6 +72,7 @@ class GoalModel {
   }) {
     return GoalModel(
       id: id ?? this.id,
+      initialSaved: initialSaved,
       userId: userId ?? this.userId,
       title: title ?? this.title,
       targetAmount: targetAmount ?? this.targetAmount,

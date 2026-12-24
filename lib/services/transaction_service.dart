@@ -80,6 +80,8 @@ class TransactionService {
         throw const LedgerError(
             'Saldo insuficiente para deshacer esta operación.');
       }
+      if (after?.kind == MovementKind.saving && balance < 0)
+        throw const LedgerError('Saldo insuficiente para ahorrar.');
       balances[account] = units(balance);
     }
     if (item.goalId != null) {
