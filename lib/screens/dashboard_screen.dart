@@ -1,3 +1,4 @@
+import '../widgets/section_navigation.dart';
 import '../utils/money.dart';
 import '../utils/balance_visibility.dart';
 import '../widgets/masked_balance.dart';
@@ -208,6 +209,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// esa sección (ver doc de [OnboardingTour]: solo se muestra una vez a
   /// cuentas nuevas, y nunca en Ajustes).
   void _setIndex(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (index == _selectedIndex) return;
     setState(() => _selectedIndex = index);
     _maybeShowSectionTour(index);
   }
@@ -1349,6 +1352,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         backgroundColor: AppTheme.navyFixed,
         elevation: 0,
         titleSpacing: 20,
+        actions: [
+          if (safeIndex == 1)
+            IconButton(
+                tooltip: "Agregar movimiento",
+                color: Colors.white,
+                onPressed: () => openAddTransaction(context),
+                icon: const Icon(Icons.add_circle_outline_rounded))
+        ],
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1360,7 +1371,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
             const SizedBox(width: 8),
             Text(
-              'Monedo',
+              const [
+                'Monedo',
+                'Movimientos',
+                'Estadísticas',
+                'Metas',
+                'Ajustes'
+              ][safeIndex],
               style: GoogleFonts.plusJakartaSans(
                 color: Colors.white,
                 fontSize: 20,
@@ -1387,43 +1404,10 @@ class _DashboardScreenState extends State<DashboardScreen>
               child: const Icon(Icons.add_rounded),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        key: _tourNavKey,
-        backgroundColor: AppTheme.surfaceContainer,
-        indicatorColor: AppTheme.successFixed,
-        selectedIndex: safeIndex,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: _setIndex,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded),
-            label: 'Inicio',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Historial',
-            tooltip: 'Movimientos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics_rounded),
-            label: 'Análisis',
-            tooltip: 'Estadísticas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.savings_outlined),
-            selectedIcon: Icon(Icons.savings_rounded),
-            label: 'Metas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Ajustes',
-          ),
-        ],
-      ),
+      bottomNavigationBar: SectionBar(
+          key: _tourNavKey,
+          index: safeIndex,
+          select: (i) => _setIndex(i == 4 ? 7 : i)),
     );
   }
 
