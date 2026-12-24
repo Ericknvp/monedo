@@ -238,7 +238,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 key: _tourAccountsCardKey,
                 title: 'Mis bolsillos',
                 description:
-                    'Toca un bolsillo para editar su nombre o actualizar el saldo. Usa Ver todos para administrarlos.',
+                    'Toca un bolsillo para editar su nombre o actualizar el saldo. En Administrar puedes verlos todos.',
                 align: isDesktop ? ContentAlign.top : ContentAlign.bottom,
               ),
               if (isDesktop)
@@ -1117,7 +1117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 12, 12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
             child: Row(
               children: [
                 Expanded(

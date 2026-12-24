@@ -34,7 +34,7 @@ class AccountsSummaryCard extends StatelessWidget {
                   onPressed: () => openAccountsScreen(context),
                   style:
                       TextButton.styleFrom(foregroundColor: AppTheme.secondary),
-                  child: const Text('Ver todos'))
+                  child: const Text('Administrar'))
           ]),
           if (accounts.isNotEmpty)
             Padding(
@@ -136,11 +136,15 @@ class AccountsSummaryCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Wrap(spacing: 8, children: [
                   TextButton.icon(
+                      style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.secondary),
                       onPressed: onAdd,
                       icon: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Nuevo bolsillo')),
                   if (accounts.length >= 2)
                     TextButton.icon(
+                        style: TextButton.styleFrom(
+                            foregroundColor: AppTheme.secondary),
                         onPressed: () =>
                             showTransferSheet(context, accounts: accounts),
                         icon: const Icon(Icons.swap_horiz_rounded, size: 18),
