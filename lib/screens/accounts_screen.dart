@@ -108,6 +108,12 @@ Future<void> showEditAccountDialog(
               inputFormatters: [AmountInputFormatter()],
               errorText: balanceError,
             ),
+            const SizedBox(height: 10),
+            Text(
+              'Escribe el saldo final del bolsillo. Este ajuste no crea un movimiento.',
+              style: GoogleFonts.beVietnamPro(
+                  color: AppTheme.onSurfaceVariant, fontSize: 13, height: 1.45),
+            ),
           ],
         ),
         actions: [
@@ -166,7 +172,7 @@ Future<void> showEditAccountDialog(
                           backgroundColor: AppTheme.successFixed,
                           shape: const StadiumBorder(),
                         ),
-                        child: const Text('Confirmar'),
+                        child: const Text('Actualizar saldo'),
                       ),
                     ],
                   ),
