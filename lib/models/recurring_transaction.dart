@@ -15,6 +15,7 @@ RecurrenceFrequency _frequencyFromName(String? name) {
 }
 
 class RecurringTransactionModel {
+  final bool paused;
   final String id;
   final String userId;
   final String title;
@@ -30,10 +31,12 @@ class RecurringTransactionModel {
   final int? dayOfMonth; // 1..31, solo monthly/yearly
   final DateTime startDate;
   final DateTime? endDate; // null = sin fecha de fin
-  final DateTime? lastGeneratedDate; // hasta qué fecha ya se generaron movimientos
+  final DateTime?
+      lastGeneratedDate; // hasta qué fecha ya se generaron movimientos
 
   RecurringTransactionModel({
     required this.id,
+    this.paused = false,
     required this.userId,
     required this.title,
     required this.amount,
@@ -54,6 +57,7 @@ class RecurringTransactionModel {
       Map<String, dynamic> map, String id) {
     return RecurringTransactionModel(
       id: id,
+      paused: map['paused'] == true,
       userId: map['userId'] ?? '',
       title: map['title'] ?? '',
       amount: (map['amount'] ?? 0).toDouble(),
@@ -78,6 +82,7 @@ class RecurringTransactionModel {
   Map<String, dynamic> toMap() {
     return {
       'userId': userId,
+      'paused': paused,
       'title': title,
       'amount': amount,
       'category': category,
@@ -111,6 +116,7 @@ class RecurringTransactionModel {
   }) {
     return RecurringTransactionModel(
       id: id,
+      paused: paused,
       userId: userId,
       title: title ?? this.title,
       amount: amount ?? this.amount,
