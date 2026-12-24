@@ -1374,36 +1374,44 @@ class _GoalSheetState extends State<_GoalSheet> {
     });
   }
 
+  final _nameFocus = FocusNode(),
+      _targetFocus = FocusNode(),
+      _initialFocus = FocusNode();
+  String? _nameError, _targetError, _initialError;
   Future<void> _save() async {
-    if (_titleCtrl.text.trim().isEmpty || _targetCtrl.text.trim().isEmpty) {
-      showAppToast(
-        context,
-        message: 'Por favor completa los campos obligatorios',
-        icon: Icons.error_outline_rounded,
-        accentColor: AppTheme.errorRed,
-      );
-      return;
-    }
-    final target = CurrencyFormatter.parse(_targetCtrl.text.trim());
-    if (target == null || target <= 0) {
-      showAppToast(
-        context,
-        message: 'El monto debe ser mayor a 0',
-        icon: Icons.error_outline_rounded,
-        accentColor: AppTheme.errorRed,
-      );
-      return;
-    }
     if (_isLoading) return;
+    final target = CurrencyFormatter.parse(_targetCtrl.text.trim());
     final initial = CurrencyFormatter.parse(_initialSavedCtrl.text);
-    if (!_isEditing &&
-        _hasExistingSavings &&
-        (initial == null || initial <= 0 || initial > target)) {
-      showAppToast(context,
-          message:
-              'Indica un ahorro inicial mayor que cero y hasta el objetivo.');
+    setState(() {
+      _nameError = _titleCtrl.text.trim().isEmpty
+          ? 'Escribe el nombre de la meta'
+          : null;
+      _targetError = target == null || target <= 0
+          ? 'Escribe un objetivo mayor que cero'
+          : target < (widget.existing?.savedAmount ?? 0)
+              ? 'El objetivo debe cubrir lo que ya ahorraste'
+              : null;
+      _initialError = !_isEditing &&
+              _hasExistingSavings &&
+              (initial == null ||
+                  initial <= 0 ||
+                  (target != null && initial > target))
+          ? 'El ahorro debe ser mayor que cero y no superar el objetivo'
+          : null;
+    });
+    if (_nameError != null) {
+      _nameFocus.requestFocus();
       return;
     }
+    if (_targetError != null || target == null) {
+      _targetFocus.requestFocus();
+      return;
+    }
+    if (_initialError != null) {
+      _initialFocus.requestFocus();
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     try {
       // Si se eligió una foto nueva, se sube recién ahora (no en cuanto se
@@ -1463,6 +1471,9 @@ class _GoalSheetState extends State<_GoalSheet> {
 
   @override
   void dispose() {
+    _nameFocus.dispose();
+    _targetFocus.dispose();
+    _initialFocus.dispose();
     _titleCtrl.dispose();
     _targetCtrl.dispose();
     _noteCtrl.dispose();
@@ -1484,6 +1495,12 @@ class _GoalSheetState extends State<_GoalSheet> {
     return [
       AppTextField(
         controller: _titleCtrl,
+        focusNode: _nameFocus,
+        errorText: _nameError,
+        onChanged: (_) {
+          if (_nameError != null) setState(() => _nameError = null);
+        },
+        textInputAction: TextInputAction.next,
         label: 'Nombre de la meta',
         icon: Icons.flag_outlined,
         textCapitalization: TextCapitalization.sentences,
@@ -1491,7 +1508,13 @@ class _GoalSheetState extends State<_GoalSheet> {
       const SizedBox(height: 20),
       AppTextField(
         controller: _targetCtrl,
-        label: 'Precio de la meta',
+        focusNode: _targetFocus,
+        errorText: _targetError,
+        onChanged: (_) {
+          if (_targetError != null) setState(() => _targetError = null);
+        },
+        textInputAction: TextInputAction.next,
+        label: 'Monto objetivo',
         icon: Icons.savings_outlined,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [AmountInputFormatter()],
@@ -1530,6 +1553,12 @@ class _GoalSheetState extends State<_GoalSheet> {
           const SizedBox(height: 16),
           AppTextField(
             controller: _initialSavedCtrl,
+            focusNode: _initialFocus,
+            errorText: _initialError,
+            onChanged: (_) {
+              if (_initialError != null) setState(() => _initialError = null);
+            },
+            textInputAction: TextInputAction.next,
             label: 'Cuánto ya tienes ahorrado',
             icon: Icons.account_balance_wallet_outlined,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
