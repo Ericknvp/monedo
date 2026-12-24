@@ -10,8 +10,10 @@ import 'masked_balance.dart';
 /// acceso directo a agregarlos o administrarlos (Mis bolsillos).
 class AccountsSummaryCard extends StatelessWidget {
   final List<AccountModel> accounts;
+  final VoidCallback onAdd;
 
-  const AccountsSummaryCard({super.key, required this.accounts});
+  const AccountsSummaryCard(
+      {super.key, required this.accounts, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +29,12 @@ class AccountsSummaryCard extends StatelessWidget {
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.primary))),
-            TextButton(
-                onPressed: () => openAccountsScreen(context),
-                style:
-                    TextButton.styleFrom(foregroundColor: AppTheme.secondary),
-                child: Text(accounts.isEmpty ? 'Agregar' : 'Ver todos'))
+            if (accounts.isNotEmpty)
+              TextButton(
+                  onPressed: () => openAccountsScreen(context),
+                  style:
+                      TextButton.styleFrom(foregroundColor: AppTheme.secondary),
+                  child: const Text('Ver todos'))
           ]),
           if (accounts.isNotEmpty)
             Padding(
@@ -42,7 +45,7 @@ class AccountsSummaryCard extends StatelessWidget {
           if (accounts.isEmpty)
             InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: () => openAccountsScreen(context),
+              onTap: onAdd,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 18),
@@ -73,25 +76,9 @@ class AccountsSummaryCard extends StatelessWidget {
               height: 54 + MediaQuery.textScalerOf(context).scale(40),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: accounts.length + 1,
+                itemCount: accounts.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemBuilder: (context, i) {
-                  if (i == accounts.length) {
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => openAccountsScreen(context),
-                      child: Container(
-                        width: 64,
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.outlineVariant),
-                        ),
-                        child: Icon(Icons.add_rounded,
-                            color: AppTheme.onSurfaceVariant),
-                      ),
-                    );
-                  }
                   final a = accounts[i];
                   return Material(
                     color: AppTheme.surfaceContainerLowest,
@@ -144,6 +131,21 @@ class AccountsSummaryCard extends StatelessWidget {
                 },
               ),
             ),
+          if (accounts.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(spacing: 8, children: [
+                  TextButton.icon(
+                      onPressed: onAdd,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Nuevo bolsillo')),
+                  if (accounts.length >= 2)
+                    TextButton.icon(
+                        onPressed: () =>
+                            showTransferSheet(context, accounts: accounts),
+                        icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                        label: const Text('Transferir')),
+                ])),
         ],
       ),
     );

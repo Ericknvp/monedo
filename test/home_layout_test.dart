@@ -23,7 +23,7 @@ void main() {
                   child: Column(children: [
                     const BalanceCard(
                         balance: 1234567890, income: 150000, expenses: 180000),
-                    AccountsSummaryCard(accounts: [
+                    AccountsSummaryCard(onAdd: () {}, accounts: [
                       AccountModel(
                           id: '1',
                           userId: 'demo',

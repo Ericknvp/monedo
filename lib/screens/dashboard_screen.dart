@@ -715,6 +715,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       70,
                       AccountsSummaryCard(
                           key: _tourAccountsCardKey,
+                          onAdd: () =>
+                              showAddAccountSheet(context, userId: userId),
                           accounts: accSnap.data ?? [])),
                   const SizedBox(height: 24),
 
@@ -1390,6 +1392,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       70,
                       AccountsSummaryCard(
                           key: _tourAccountsCardKey,
+                          onAdd: () =>
+                              showAddAccountSheet(context, userId: userId),
                           accounts: accSnap.data ?? [])),
                   const SizedBox(height: 16),
                   _homeEntry(
