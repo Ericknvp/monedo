@@ -1,3 +1,5 @@
+import '../widgets/organizer_filters.dart';
+import '../widgets/app_toast.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -282,141 +284,100 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return StreamBuilder<List<CategoryModel>>(
       stream: _records,
       builder: (context, snap) {
-        final custom = snap.data ?? [];
+        if (snap.hasError)
+          return const NoMatches('No se pudieron cargar las categorías.');
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
+        final custom = snap.data!;
         final content = SingleChildScrollView(
-          padding: EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: Material(
-                  color: AppTheme.successFixed,
-                  borderRadius: BorderRadius.circular(100),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(100),
-                    onTap: () => _openAddCategory(custom),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.18),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.add_rounded,
-                                color: Colors.white, size: 18),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Nueva categoría',
-                            style: GoogleFonts.beVietnamPro(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Mis categorías',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppTheme.primary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (custom.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(28),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.surfaceVariant),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.category_outlined,
-                          size: 40, color: AppTheme.outlineVariant),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Todavía no has creado categorías propias',
-                        style: GoogleFonts.beVietnamPro(
-                            color: AppTheme.onSurfaceVariant, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                ...custom.asMap().entries.map((entry) => FadeSlideIn(
-                      delay: Duration(milliseconds: entry.key * 35),
-                      child: _CategoryTile(
-                        icon: entry.value.icon,
-                        name: entry.value.name,
-                        userId: _userId,
-                        onEdit: () => _openEditCategory(entry.value, custom),
-                        onDelete: () => _confirmDelete(entry.value),
-                      ),
-                    )),
-              const SizedBox(height: 32),
-              Text(
-                'Categorías predeterminadas',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppTheme.primary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Deshabilita las que no uses para que no te estorben al registrar un movimiento.',
-                style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.onSurfaceVariant,
-                  fontSize: 12,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ValueListenableBuilder<Set<String>>(
-                valueListenable: CategoryVisibilityRegistry.disabled,
-                builder: (context, disabledSet, __) => Column(
-                  children: kDefaultCategoryIcons.entries
-                      .toList()
-                      .asMap()
-                      .entries
-                      .map((entry) => FadeSlideIn(
-                            delay: Duration(milliseconds: entry.key * 25),
-                            child: _CategoryTile(
-                              icon: entry.value.value,
-                              name: entry.value.key,
-                              userId: _userId,
-                              isDefault: true,
-                              disabled: disabledSet.contains(entry.value.key),
-                              onToggle: (v) => _visibilityService.setDisabled(
-                                userId: _userId,
-                                category: entry.value.key,
-                                disabled: v,
-                              ),
-                            ),
-                          ))
-                      .toList(),
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-          ),
-        );
-
+            padding: EdgeInsets.all(isDialog ? 24 : 18),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                      onPressed: () => _openAddCategory(custom),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Nueva categoría')),
+                  const SizedBox(height: 14),
+                  Text(
+                      'Toca el icono para cambiar su color. Ocultar una categoría conserva su historial.',
+                      style: TextStyle(
+                          color: AppTheme.onSurfaceVariant, height: 1.45)),
+                  const SizedBox(height: 18),
+                  ValueListenableBuilder<Set<String>>(
+                      valueListenable: CategoryVisibilityRegistry.disabled,
+                      builder: (context, hidden, _) => OrganizerFilters(
+                          hint: 'Buscar categoría',
+                          options: const ['Visibles', 'Propias', 'Ocultas'],
+                          results: (index, q) {
+                            final mine = custom.where((c) =>
+                                index != 2 && searchKey(c.name).contains(q));
+                            final defaults = kDefaultCategoryIcons.entries
+                                .where((e) =>
+                                    index != 1 &&
+                                    hidden.contains(e.key) == (index == 2) &&
+                                    searchKey(e.key).contains(q));
+                            if (mine.isEmpty && defaults.isEmpty)
+                              return NoMatches(q.isNotEmpty
+                                  ? 'No hay coincidencias.'
+                                  : index == 2
+                                      ? 'No hay categorías ocultas.'
+                                      : 'Crea tu primera categoría con el botón superior.');
+                            Widget heading(String name, int count) => Padding(
+                                padding:
+                                    const EdgeInsets.only(top: 6, bottom: 12),
+                                child: Text('$name  ·  $count',
+                                    style: GoogleFonts.plusJakartaSans(
+                                        color: AppTheme.primary,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16)));
+                            return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (mine.isNotEmpty)
+                                    heading('Mis categorías', mine.length),
+                                  for (final c in mine)
+                                    FadeSlideIn(
+                                        key: ValueKey(c.id),
+                                        child: _CategoryTile(
+                                            icon: c.icon,
+                                            name: c.name,
+                                            userId: _userId,
+                                            onEdit: () =>
+                                                _openEditCategory(c, custom),
+                                            onDelete: () => _confirmDelete(c))),
+                                  if (defaults.isNotEmpty)
+                                    heading(
+                                        index == 2
+                                            ? 'Ocultas'
+                                            : 'Predeterminadas',
+                                        defaults.length),
+                                  for (final e in defaults)
+                                    FadeSlideIn(
+                                        key: ValueKey('default-' + e.key),
+                                        child: _CategoryTile(
+                                            icon: e.value,
+                                            name: e.key,
+                                            userId: _userId,
+                                            isDefault: true,
+                                            disabled: hidden.contains(e.key),
+                                            onToggle: (v) async {
+                                              try {
+                                                await _visibilityService
+                                                    .setDisabled(
+                                                        userId: _userId,
+                                                        category: e.key,
+                                                        disabled: v);
+                                              } catch (_) {
+                                                if (context.mounted)
+                                                  showAppToast(context,
+                                                      message:
+                                                          'No se pudo actualizar la visibilidad.');
+                                              }
+                                            })),
+                                ]);
+                          })),
+                ]));
         if (isDialog) return content;
         return Center(
           child: ConstrainedBox(
