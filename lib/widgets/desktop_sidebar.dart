@@ -170,7 +170,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                                     margin: const EdgeInsets.symmetric(
                                         horizontal: 2),
                                     decoration: BoxDecoration(
-                                        color: Colors.white,
+                                        color: AppTheme.surfaceContainerLowest,
                                         borderRadius:
                                             BorderRadius.circular(12)),
                                     child: Image.asset(
