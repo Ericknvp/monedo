@@ -62,7 +62,9 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: Duration(
+                milliseconds:
+                    MediaQuery.disableAnimationsOf(context) ? 0 : 250),
             child: _sent ? _buildSuccess() : _buildForm(),
           ),
         ),

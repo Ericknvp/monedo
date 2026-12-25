@@ -456,7 +456,9 @@ class TelegramLinkDialogContent extends StatelessWidget {
             child: ExcludeSemantics(
               child: TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 220),
+                duration: Duration(
+                    milliseconds:
+                        MediaQuery.disableAnimationsOf(context) ? 0 : 220),
                 curve: Curves.easeOutCubic,
                 builder: (context, t, child) => Opacity(
                   opacity: t,

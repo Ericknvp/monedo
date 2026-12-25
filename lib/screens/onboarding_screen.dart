@@ -17,7 +17,6 @@ import '../widgets/currency_picker.dart';
 import 'accounts_screen.dart';
 import 'categories_screen.dart';
 
-
 enum _StepKind { welcome, currency, accounts, categories }
 
 class _Step {
@@ -172,6 +171,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_isLast) {
       await _complete();
     } else {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _controller.jumpToPage(_page + 1);
+        return;
+      }
       _controller.nextPage(
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeOutCubic,
@@ -187,11 +190,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Stack(
           children: [
             Positioned(
-              top: -90, left: -70,
+              top: -90,
+              left: -70,
               child: _blob(240, AppTheme.secondaryFixed, 0.18),
             ),
             Positioned(
-              bottom: -120, right: -80,
+              bottom: -120,
+              right: -80,
               child: _blob(280, AppTheme.successFixed, 0.2),
             ),
             SafeArea(
@@ -225,7 +230,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               children: List.generate(
                                 _steps.length,
                                 (i) => AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
+                                  duration: Duration(
+                                      milliseconds:
+                                          MediaQuery.disableAnimationsOf(
+                                                  context)
+                                              ? 0
+                                              : 250),
                                   margin:
                                       const EdgeInsets.symmetric(horizontal: 4),
                                   width: i == _page ? 22 : 8,
@@ -243,7 +253,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
-                                onPressed: _canProceed && !_saving ? _next : null,
+                                onPressed:
+                                    _canProceed && !_saving ? _next : null,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppTheme.successFixed,
                                   foregroundColor: Colors.white,
@@ -445,7 +456,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         OutlinedButton.icon(
           onPressed: () => showAddAccountSheet(context, userId: userId),
           icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(_accounts.isEmpty ? 'Agregar bolsillo' : 'Agregar otro bolsillo'),
+          label: Text(
+              _accounts.isEmpty ? 'Agregar bolsillo' : 'Agregar otro bolsillo'),
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.white,
             side: BorderSide(color: Colors.white.withOpacity(0.4)),
@@ -587,8 +599,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: AppTheme.navyFixed, width: 2),
                     ),
-                    child:
-                        const Icon(Icons.check_rounded, color: Colors.white, size: 12),
+                    child: const Icon(Icons.check_rounded,
+                        color: Colors.white, size: 12),
                   ),
                 ),
             ],

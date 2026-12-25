@@ -143,7 +143,11 @@ class _CoachBubble extends StatelessWidget {
                     return Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: Duration(
+                            milliseconds:
+                                MediaQuery.disableAnimationsOf(context)
+                                    ? 0
+                                    : 200),
                         width: active ? 22 : 7,
                         height: 7,
                         decoration: BoxDecoration(
@@ -201,8 +205,8 @@ class _CoachBubble extends StatelessWidget {
                     backgroundColor: AppTheme.successFixed,
                     foregroundColor: Colors.white,
                     shape: const StadiumBorder(),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 11),
                     elevation: 0,
                   ),
                   child: Text(

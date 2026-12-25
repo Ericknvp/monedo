@@ -382,7 +382,8 @@ class _ExportScreenState extends State<ExportScreen> {
     return GestureDetector(
       onTap: () => setState(() => _scope = value),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
         decoration: BoxDecoration(
           color:

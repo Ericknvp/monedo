@@ -295,7 +295,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     return PressableScale(
       onTap: () => setState(() => _frequency = f),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
           color: selected ? AppTheme.navyFixed : AppTheme.surfaceContainerLow,
@@ -389,7 +390,9 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
             PressableScale(
               onTap: () => setState(() => _isIncome = !_isIncome),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
+                duration: Duration(
+                    milliseconds:
+                        MediaQuery.disableAnimationsOf(context) ? 0 : 160),
                 height: compact ? 46 : 52,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
@@ -472,7 +475,10 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                     borderRadius: BorderRadius.circular(100),
                     onTap: () => setState(() => _dayOfWeek = dow),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
+                      duration: Duration(
+                          milliseconds: MediaQuery.disableAnimationsOf(context)
+                              ? 0
+                              : 140),
                       height: 34,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(

@@ -201,7 +201,8 @@ class _TelegramLinkCardState extends State<TelegramLinkCard> {
   @override
   Widget build(BuildContext context) {
     final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: Duration(
+          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
       curve: Curves.easeOut,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
@@ -226,9 +227,7 @@ class _TelegramLinkCardState extends State<TelegramLinkCard> {
               ]
             : null,
       ),
-      child: widget.linked
-          ? _connected(context)
-          : _notConnected(context),
+      child: widget.linked ? _connected(context) : _notConnected(context),
     );
 
     // Sin vinculo la tarjeta es una accion (abrir el generador de PIN);

@@ -862,7 +862,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         const FormFieldLabel('Monto', dense: true),
         AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: Duration(
+              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -1192,7 +1193,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return PressableScale(
       onTap: () => setState(() => _frequency = f),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
           color:
@@ -1273,7 +1275,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               borderRadius: BorderRadius.circular(100),
               onTap: () => setState(() => _dayOfWeek = dow),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
+                duration: Duration(
+                    milliseconds:
+                        MediaQuery.disableAnimationsOf(context) ? 0 : 140),
                 height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
