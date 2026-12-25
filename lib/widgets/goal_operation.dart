@@ -1,3 +1,4 @@
+import '../models/transaction.dart';
 import 'package:flutter/material.dart';
 import '../models/goal.dart';
 import '../theme/app_theme.dart';
@@ -15,7 +16,9 @@ class GoalOperation extends StatefulWidget {
       {super.key,
       required this.goal,
       required this.service,
-      required this.operation});
+      required this.operation,
+      this.before});
+  final TransactionModel? before;
   final GoalModel goal;
   final GoalService service;
   final String operation;
@@ -31,13 +34,30 @@ class _GoalOperationState extends State<GoalOperation> {
   String? error, accountId;
   bool get saving => widget.operation == 'saving';
   bool get purchase => widget.operation == 'purchase';
-  double get limit => saving ? widget.goal.remaining : widget.goal.savedAmount;
+  double get old => widget.before?.amount ?? 0;
+  double get limit => moneyTotal(
+      [old, saving ? widget.goal.remaining : widget.goal.savedAmount]);
+  int get projected =>
+      cents(widget.goal.savedAmount) +
+      (saving ? 1 : -1) * (cents(value) - cents(old));
+  @override
+  void initState() {
+    super.initState();
+    final before = widget.before;
+    if (before != null) {
+      accountId = before.accountId;
+      ctrl.text = CurrencyFormatter.formatNumber(before.amount);
+    }
+  }
+
   double get value => CurrencyFormatter.parse(ctrl.text) ?? 0;
-  String get title => saving
-      ? 'Aportar'
-      : purchase
-          ? 'Registrar compra'
-          : 'Retirar';
+  String get title => widget.before != null
+      ? 'Editar ' + widget.before!.kindLabel.toLowerCase()
+      : saving
+          ? 'Aportar'
+          : purchase
+              ? 'Registrar compra'
+              : 'Retirar';
   @override
   void dispose() {
     ctrl.dispose();
@@ -47,7 +67,10 @@ class _GoalOperationState extends State<GoalOperation> {
 
   Future<void> submit() async {
     if (busy) return;
-    if (value <= 0 || cents(value) > cents(limit)) {
+    if (value <= 0 ||
+        cents(value) > cents(limit) ||
+        projected < 0 ||
+        projected > cents(widget.goal.targetAmount)) {
       setState(() => error = value <= 0
           ? 'Escribe un monto mayor que cero.'
           : saving
@@ -66,11 +89,18 @@ class _GoalOperationState extends State<GoalOperation> {
       error = null;
     });
     try {
-      await widget.service.addSavingsToGoal(
-          goal: widget.goal,
-          amount: value,
-          operation: widget.operation,
-          accountId: accountId);
+      if (widget.before != null) {
+        await widget.service.editOperation(
+            goal: widget.goal,
+            before: widget.before!,
+            amount: value,
+            accountId: accountId);
+      } else
+        await widget.service.addSavingsToGoal(
+            goal: widget.goal,
+            amount: value,
+            operation: widget.operation,
+            accountId: accountId);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted)
@@ -98,9 +128,13 @@ class _GoalOperationState extends State<GoalOperation> {
   @override
   Widget build(BuildContext context) {
     final g = widget.goal;
-    final valid = value > 0 && cents(value) <= cents(limit);
-    final after = units(
-        cents(g.savedAmount) + (saving ? 1 : -1) * (valid ? cents(value) : 0));
+
+    final valid =
+        value > 0 && projected >= 0 && projected <= cents(g.targetAmount);
+    final after = valid ? units(projected) : g.savedAmount;
+    final accountChange = units((saving ? -1 : 1) *
+        (cents(value) -
+            (widget.before?.accountId == accountId ? cents(old) : 0)));
     return PopScope(
         canPop: !busy,
         child: SafeArea(
@@ -154,7 +188,8 @@ class _GoalOperationState extends State<GoalOperation> {
                                       decimal: true),
                               inputFormatters: [AmountInputFormatter()],
                               onChanged: (_) => setState(() => error = null)),
-                          if (!BalanceVisibility.hidden)
+                          if (!BalanceVisibility.hidden &&
+                              widget.before == null)
                             Padding(
                                 padding: const EdgeInsets.only(top: 10),
                                 child: Text(
@@ -164,7 +199,8 @@ class _GoalOperationState extends State<GoalOperation> {
                                     style: TextStyle(
                                         fontSize: 12,
                                         color: AppTheme.onSurfaceVariant))),
-                          if (!BalanceVisibility.hidden)
+                          if (!BalanceVisibility.hidden &&
+                              widget.before == null)
                             Wrap(spacing: 7, children: [
                               for (final percent in [25, 50, 100])
                                 if (percent == 100 ||
@@ -187,8 +223,7 @@ class _GoalOperationState extends State<GoalOperation> {
                             AccountPickerField(
                                 owner: g.userId,
                                 source: accounts,
-                                balanceDelta:
-                                    valid ? (saving ? -value : value) : null,
+                                balanceDelta: valid ? accountChange : null,
                                 selectedAccountId: accountId,
                                 label: saving
                                     ? 'Bolsillo de origen'
@@ -206,8 +241,12 @@ class _GoalOperationState extends State<GoalOperation> {
                               child: Column(children: [
                                 for (final line in [
                                   (
-                                    saving ? 'Falta por ahorrar' : 'Disponible',
-                                    limit
+                                    widget.before != null
+                                        ? 'Monto original'
+                                        : saving
+                                            ? 'Falta por ahorrar'
+                                            : 'Disponible',
+                                    widget.before != null ? old : limit
                                   ),
                                   ('Saldo tras el movimiento', after)
                                 ])
@@ -242,7 +281,11 @@ class _GoalOperationState extends State<GoalOperation> {
                                             color: AppTheme.errorRed)))),
                           const SizedBox(height: 16),
                           FullWidthPrimaryButton(
-                              label: title, onTap: submit, isLoading: busy)
+                              label: widget.before != null
+                                  ? "Guardar cambios"
+                                  : title,
+                              onTap: submit,
+                              isLoading: busy)
                         ])))));
   }
 }
