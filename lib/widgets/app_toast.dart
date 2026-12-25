@@ -70,8 +70,8 @@ class _AppToastState extends State<_AppToast>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 320),
-      reverseDuration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 230),
+      reverseDuration: const Duration(milliseconds: 160),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
     _slide = Tween<Offset>(
@@ -85,7 +85,8 @@ class _AppToastState extends State<_AppToast>
   Future<void> _dismiss() async {
     if (!mounted) return;
     _timer?.cancel();
-    await _controller.reverse();
+    if (!MediaQuery.disableAnimationsOf(context)) await _controller.reverse();
+    if (!mounted) return;
     widget.onDismissed();
   }
 
@@ -154,8 +155,14 @@ class _AppToastState extends State<_AppToast>
         alignment:
             widget.isDesktop ? Alignment.centerRight : Alignment.topCenter,
         child: FadeTransition(
-          opacity: _fade,
-          child: SlideTransition(position: _slide, child: card),
+          opacity: MediaQuery.disableAnimationsOf(context)
+              ? const AlwaysStoppedAnimation(1)
+              : _fade,
+          child: SlideTransition(
+              position: MediaQuery.disableAnimationsOf(context)
+                  ? const AlwaysStoppedAnimation(Offset.zero)
+                  : _slide,
+              child: Semantics(liveRegion: true, child: card)),
         ),
       ),
     );

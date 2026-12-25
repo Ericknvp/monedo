@@ -101,7 +101,7 @@ class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 230),
       reverseDuration: const Duration(milliseconds: 200),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
@@ -125,7 +125,8 @@ class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
     _dismissing = true;
     _deadline.cancel();
     _progress.stop();
-    await _controller.reverse();
+    if (!MediaQuery.disableAnimationsOf(context)) await _controller.reverse();
+    if (!mounted) return;
     widget.onDismissed();
   }
 
@@ -228,8 +229,14 @@ class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: FadeTransition(
-          opacity: _fade,
-          child: SlideTransition(position: _slide, child: card),
+          opacity: MediaQuery.disableAnimationsOf(context)
+              ? const AlwaysStoppedAnimation(1)
+              : _fade,
+          child: SlideTransition(
+              position: MediaQuery.disableAnimationsOf(context)
+                  ? const AlwaysStoppedAnimation(Offset.zero)
+                  : _slide,
+              child: Semantics(liveRegion: true, child: card)),
         ),
       ),
     );
