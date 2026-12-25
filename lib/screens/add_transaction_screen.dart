@@ -1,3 +1,5 @@
+import '../utils/category_visibility.dart';
+import '../utils/category_icons.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -26,8 +28,10 @@ import '../widgets/pressable_scale.dart';
 Future<void> openAddTransaction(
   BuildContext context, {
   TransactionModel? transaction,
+  TransactionModel? templateSource,
   bool initialIncome = false,
 }) {
+  final template = transaction == null ? templateSource?.template : null;
   final isDesktop = MediaQuery.of(context).size.width >= 900;
 
   if (isDesktop) {
@@ -39,6 +43,7 @@ Future<void> openAddTransaction(
       transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) => AddTransactionScreen(
           initialIncome: initialIncome,
+          template: template,
           transaction: transaction,
           isDialog: true),
       transitionBuilder: revealDialog,
@@ -49,7 +54,9 @@ Future<void> openAddTransaction(
     context,
     MaterialPageRoute(
       builder: (_) => AddTransactionScreen(
-          initialIncome: initialIncome, transaction: transaction),
+          initialIncome: initialIncome,
+          template: template,
+          transaction: transaction),
     ),
   );
 }
@@ -58,12 +65,14 @@ class AddTransactionScreen extends StatefulWidget {
   final TransactionModel? transaction;
   final bool isDialog;
   final bool initialIncome;
+  final ({String title, double amount, bool income, String category})? template;
 
   const AddTransactionScreen({
     super.key,
     this.transaction,
     this.isDialog = false,
     this.initialIncome = false,
+    this.template,
   });
 
   @override
@@ -114,6 +123,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       _selectedCategory = t.category;
       _selectedAccountId = t.accountId;
       _showNoteField = _noteCtrl.text.isNotEmpty;
+    } else if (widget.template case final draft?) {
+      _titleCtrl.text = draft.title;
+      _amountCtrl.text = CurrencyFormatter.formatNumber(draft.amount);
+      _isIncome = draft.income;
+      if (!CategoryVisibilityRegistry.disabled.value.contains(draft.category) &&
+          draft.category != 'Transferencia' &&
+          (kDefaultCategoryIcons.containsKey(draft.category) ||
+              CategoryIconRegistry.customIcons.value
+                  .containsKey(draft.category)))
+        _selectedCategory = draft.category;
     }
   }
 
@@ -495,7 +514,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Completa los datos del movimiento',
+                                    widget.template != null
+                                        ? 'Revisa los datos y elige un bolsillo para guardar una copia.'
+                                        : 'Completa los datos del movimiento',
                                     style: GoogleFonts.beVietnamPro(
                                         color: AppTheme.onSurfaceVariant,
                                         fontSize: 12.5),
@@ -627,6 +648,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildAmountHero(),
+        if (widget.template != null)
+          const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                  'Nuevo borrador para hoy. Revisa la categoría y elige un bolsillo.')),
         if (_amountError != null) _fieldError(_amountError!),
         const SizedBox(height: 20),
         AppTextField(

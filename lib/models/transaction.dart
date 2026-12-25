@@ -32,6 +32,13 @@ class TransactionModel {
   bool get countsAsExpense =>
       kind == MovementKind.expense || kind == MovementKind.purchase;
   bool get countsAsIncome => kind == MovementKind.income;
+
+  /// Datos permitidos en un borrador nuevo. El origen y sus vínculos
+  /// contables nunca forman parte del nuevo movimiento.
+  ({String title, double amount, bool income, String category})? get template =>
+      editable && recurringId == null
+          ? (title: title, amount: amount, income: isIncome, category: category)
+          : null;
   bool get editable =>
       kind == MovementKind.income || kind == MovementKind.expense;
   String get kindLabel => switch (kind) {
