@@ -1,3 +1,5 @@
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:monedo/widgets/settings_help.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,9 +22,21 @@ class _Auth extends Fake implements AuthService {
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  test('El borrador de soporte incluye el ID solo a petición', () {
+    expect(supportDraft(version: '2.5.0').queryParameters['body'],
+        isNot(contains('ID de usuario')));
+    expect(
+        supportDraft(id: 'a+b&c').queryParameters['body'], contains('a+b&c'));
+  });
   for (final width in [320, 390, 900, 1440]) {
     testWidgets('Ajustes y menú sin barra visible a $width', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      PackageInfo.setMockInitialValues(
+          appName: 'Monedo',
+          packageName: 'demo',
+          version: '3.2.1',
+          buildNumber: '11',
+          buildSignature: '');
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width.toDouble(), 600);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -43,6 +57,7 @@ void main() {
                     padding: const EdgeInsets.all(14),
                     child: PreferencesSection(
                         auth: _Auth(),
+                        help: const SettingsHelp(userId: 'user-test'),
                         showReminders: false,
                         showQuickLinks: !desktop,
                         connection: TelegramLinkCard(
@@ -71,6 +86,24 @@ void main() {
       expect(find.textContaining('No se guardó el nombre'), findsOneWidget);
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'version');
+      await tester.pumpAndSettle();
+      expect(find.text('Versión 3.2.1'), findsOneWidget);
+      expect(find.text('Cuenta y seguridad'), findsNothing);
+      await tester.tap(find.text('Ayuda y soporte'));
+      await tester.pumpAndSettle();
+      expect(
+          tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+          isFalse);
+      await tester.ensureVisible(find.text('Incluir mi ID en el correo'));
+      await tester.tap(find.text('Incluir mi ID en el correo'));
+      await tester.pumpAndSettle();
+      expect(
+          tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+          isTrue);
+      await tester.enterText(find.byType(TextField).first, 'clave');
+      await tester.pumpAndSettle();
+      expect(find.text('Cambiar contraseña'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
