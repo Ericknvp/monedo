@@ -1,3 +1,5 @@
+import '../screens/recurring_transactions_screen.dart';
+import '../utils/balance_visibility.dart';
 import '../utils/modal_motion.dart';
 import '../screens/ledger_audit_screen.dart';
 import 'package:flutter/material.dart';
@@ -75,6 +77,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
 
   Future<void> _toggleReminder(bool value) async {
     if (value) await NotificationService().requestPermission();
+    if (!mounted) return;
     setState(() => _reminderEnabled = value);
     await ExpenseReminderService()
         .setPreference(enabled: value, time: _reminderTime);
@@ -211,140 +214,190 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     }
   }
 
+  Widget _group(String name, List<Widget> items) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          border: Border.all(color: AppTheme.surfaceVariant),
+          color: AppTheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name,
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.primary)),
+        const SizedBox(height: 12),
+        ...items
+      ]));
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.outlineVariant),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.alternate_email_rounded,
-                  color: AppTheme.onSurfaceVariant, size: 20),
-              const SizedBox(width: 14),
-              Expanded(
-                child: _loadingUsername
-                    ? const Align(
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : Text(
-                        _username != null
-                            ? '@$_username'
-                            : 'Sin nombre de usuario',
-                        style: GoogleFonts.beVietnamPro(
-                          color: AppTheme.primary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+    const gap = SizedBox(height: 16);
+    final profile = _group('Cuenta y seguridad', [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.alternate_email_rounded,
+                color: AppTheme.onSurfaceVariant, size: 20),
+            const SizedBox(width: 14),
+            Expanded(
+              child: _loadingUsername
+                  ? const Align(
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-              ),
-              IconButton(
-                icon: Icon(Icons.edit_outlined,
-                    size: 18, color: AppTheme.onSurfaceVariant),
-                onPressed: _loadingUsername ? null : _editUsername,
-              ),
-            ],
-          ),
-        ),
-        if (_authService.hasPasswordProvider) ...[
-          const SizedBox(height: 10),
-          _navRow(
-            context,
-            icon: Icons.password_rounded,
-            label: 'Cambiar contraseña',
-            builder: (_) => const SizedBox.shrink(),
-            onTap: () => showDialog(
-              context: context,
-              animationStyle: modalMotion(context),
-              builder: (_) => const ChangePasswordDialog(),
+                    )
+                  : Text(
+                      _username != null
+                          ? '@$_username'
+                          : 'Sin nombre de usuario',
+                      style: GoogleFonts.beVietnamPro(
+                        color: AppTheme.primary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
             ),
-          ),
-        ],
-        const SizedBox(height: 10),
-        const TelegramLinkSection(),
-        const SizedBox(height: 10),
-        _navRow(context,
-            icon: Icons.fact_check_outlined,
-            label: 'Revisar mis datos',
-            builder: (_) => const LedgerAuditScreen()),
-        const SizedBox(height: 20),
-        _appearanceSection(),
-        if (!kIsWeb) ...[
-          const SizedBox(height: 20),
-          _reminderSection(),
-        ],
-        const SizedBox(height: 20),
-        IgnorePointer(
-          ignoring: _savingCurrency,
-          child: Opacity(
-            opacity: _savingCurrency ? 0.6 : 1,
-            child: CurrencyPickerField(
-              selected: _currency,
-              onChanged: _changeCurrency,
+            IconButton(
+              tooltip: "Editar nombre de usuario",
+              icon: Icon(Icons.edit_outlined,
+                  size: 18, color: AppTheme.onSurfaceVariant),
+              onPressed: _loadingUsername ? null : _editUsername,
             ),
-          ),
+          ],
         ),
+      ),
+      if (_authService.hasPasswordProvider) ...[
         const SizedBox(height: 10),
-        Text(
-          'Cambiar la moneda solo actualiza el formato de tus cifras; no convierte los montos ya registrados.',
-          style: GoogleFonts.beVietnamPro(
-            color: AppTheme.onSurfaceVariant,
-            fontSize: 12,
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 20),
-        if (widget.showQuickLinks) ...[
-          _navRow(
-            context,
-            icon: Icons.account_balance_wallet_outlined,
-            label: 'Mis bolsillos',
-            builder: (_) => const AccountsScreen(),
-            onTap: () => openAccountsScreen(context),
-          ),
-          const SizedBox(height: 10),
-          _navRow(
-            context,
-            icon: Icons.category_outlined,
-            label: 'Mis categorías',
-            builder: (_) => const CategoriesScreen(),
-            onTap: () => openCategoriesScreen(context),
-          ),
-          const SizedBox(height: 10),
-          _navRow(
-            context,
-            icon: Icons.pie_chart_outline_rounded,
-            label: 'Presupuestos',
-            builder: (_) => const BudgetsScreen(),
-            onTap: () => openBudgetsScreen(context),
-          ),
-          const SizedBox(height: 10),
-        ],
         _navRow(
           context,
-          icon: Icons.ios_share_rounded,
-          label: 'Exportar datos',
-          builder: (_) => const ExportScreen(),
-          onTap: () => openExportScreen(context),
+          icon: Icons.password_rounded,
+          label: 'Cambiar contraseña',
+          builder: (_) => const SizedBox.shrink(),
+          onTap: () => showDialog(
+            context: context,
+            animationStyle: modalMotion(context),
+            builder: (_) => const ChangePasswordDialog(),
+          ),
         ),
       ],
-    );
+    ]);
+    final personal = _group('Personalización', [
+      _appearanceSection(),
+      if (!kIsWeb) ...[
+        const SizedBox(height: 20),
+        _reminderSection(),
+      ],
+      const SizedBox(height: 20),
+      IgnorePointer(
+        ignoring: _savingCurrency,
+        child: Opacity(
+          opacity: _savingCurrency ? 0.6 : 1,
+          child: CurrencyPickerField(
+            selected: _currency,
+            onChanged: _changeCurrency,
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        'La moneda cambia el formato de las cifras. Los importes guardados mantienen su valor.',
+        style: GoogleFonts.beVietnamPro(
+          color: AppTheme.onSurfaceVariant,
+          fontSize: 12,
+          height: 1.4,
+        ),
+      ),
+    ]);
+    final finance = _group('Organización', [
+      if (widget.showQuickLinks) ...[
+        _navRow(
+          context,
+          icon: Icons.account_balance_wallet_outlined,
+          label: 'Mis bolsillos',
+          builder: (_) => const AccountsScreen(),
+          onTap: () => openAccountsScreen(context),
+        ),
+        const SizedBox(height: 10),
+        _navRow(
+          context,
+          icon: Icons.category_outlined,
+          label: 'Mis categorías',
+          builder: (_) => const CategoriesScreen(),
+          onTap: () => openCategoriesScreen(context),
+        ),
+        const SizedBox(height: 10),
+        _navRow(
+          context,
+          icon: Icons.pie_chart_outline_rounded,
+          label: 'Presupuestos',
+          builder: (_) => const BudgetsScreen(),
+          onTap: () => openBudgetsScreen(context),
+        ),
+        const SizedBox(height: 10),
+      ],
+      _navRow(context,
+          icon: Icons.repeat_rounded,
+          label: 'Movimientos recurrentes',
+          builder: (_) => const SizedBox.shrink(),
+          onTap: () => openRecurringTransactionsScreen(context))
+    ]);
+    final data = _group('Datos y privacidad', [
+      ValueListenableBuilder<bool>(
+          valueListenable: BalanceVisibility.hiddenNotifier,
+          builder: (context, hidden, _) => SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Ocultar saldos'),
+              subtitle: const Text('En este dispositivo'),
+              value: hidden,
+              onChanged: (_) => BalanceVisibility.toggle())),
+      _navRow(context,
+          icon: Icons.fact_check_outlined,
+          label: 'Revisar mis datos',
+          builder: (_) => const LedgerAuditScreen()),
+      const SizedBox(height: 8),
+      _navRow(
+        context,
+        icon: Icons.ios_share_rounded,
+        label: 'Exportar datos',
+        builder: (_) => const ExportScreen(),
+        onTap: () => openExportScreen(context),
+      ),
+    ]);
+    final link = _group('Conexiones', [const TelegramLinkSection()]);
+    return LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth >= 810)
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(children: [profile, gap, personal])),
+          const SizedBox(width: 18),
+          Expanded(child: Column(children: [finance, gap, data, gap, link]))
+        ]);
+      return Column(children: [
+        profile,
+        gap,
+        finance,
+        gap,
+        personal,
+        gap,
+        data,
+        gap,
+        link
+      ]);
+    });
   }
 
   Widget _appearanceSection() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
@@ -437,7 +490,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
 
   Widget _reminderSection() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
@@ -511,7 +564,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       onTap: onTap ??
           () => Navigator.push(context, MaterialPageRoute(builder: builder)),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
           color: AppTheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
