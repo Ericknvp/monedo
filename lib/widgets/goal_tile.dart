@@ -192,31 +192,45 @@ class GoalTile extends StatelessWidget {
                         GoalProgress(g)
                       ],
                       const SizedBox(height: 12),
-                      SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 8,
-                              children: [
-                                TextButton(
-                                    onPressed: detail,
-                                    child: const Text('Ver detalle')),
-                                FilledButton.tonalIcon(
-                                    onPressed: action,
-                                    icon: Icon(
-                                        g.archived
-                                            ? Icons.unarchive_outlined
-                                            : g.isCompleted
-                                                ? Icons.shopping_bag_outlined
-                                                : Icons.add_rounded,
-                                        size: 17),
-                                    label: Text(g.archived
-                                        ? 'Restaurar'
-                                        : g.isCompleted
-                                            ? 'Usar ahorro'
-                                            : 'Aportar'))
-                              ]))
+                      Row(children: [
+                        Expanded(
+                            child: TextButton(
+                                onPressed: detail,
+                                style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 5)),
+                                child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text('Ver detalle')))),
+                        const SizedBox(width: 8),
+                        Expanded(
+                            flex: 1,
+                            child: FilledButton.tonal(
+                                onPressed: action,
+                                style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8)),
+                                child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                              g.archived
+                                                  ? Icons.unarchive_outlined
+                                                  : g.isCompleted
+                                                      ? Icons
+                                                          .shopping_bag_outlined
+                                                      : Icons.add_rounded,
+                                              size: 17),
+                                          const SizedBox(width: 4),
+                                          Text(g.archived
+                                              ? 'Restaurar'
+                                              : g.isCompleted
+                                                  ? 'Usar ahorro'
+                                                  : 'Aportar')
+                                        ]))))
+                      ])
                     ]))));
   }
 }

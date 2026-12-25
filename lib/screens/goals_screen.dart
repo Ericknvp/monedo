@@ -41,7 +41,8 @@ class GoalsScreen extends StatefulWidget {
 }
 
 class _GoalsScreenState extends State<GoalsScreen> {
-  late final uid = widget.userId ?? FirebaseAuth.instance.currentUser!.uid;
+  late final uid =
+      widget.userId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
   late final service = widget.service ?? GoalService();
   late final tx = widget.transactions ?? TransactionService();
   late Stream<List<GoalModel>> source =
@@ -172,7 +173,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                   Row(children: [
                                     Expanded(
                                         child: Text(
-                                            '${active.length} en curso   ·   $finished completadas',
+                                            '${active.length} en curso   ·   $finished ${finished == 1 ? 'completada' : 'completadas'}',
                                             style: const TextStyle(
                                                 color: Colors.white,
                                                 fontSize: 13))),
@@ -214,6 +215,11 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                   )
                               ])
                                 ChoiceChip(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 2),
+                                    labelPadding: const EdgeInsets.symmetric(
+                                        horizontal: 7),
+                                    labelStyle: const TextStyle(fontSize: 12),
                                     showCheckmark: false,
                                     selectedColor: AppTheme.secondaryContainer,
                                     label: Text(item.$2),
