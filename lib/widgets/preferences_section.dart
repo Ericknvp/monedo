@@ -31,6 +31,7 @@ class PreferencesSection extends StatefulWidget {
   final bool showQuickLinks;
   final AuthService? auth;
   final Widget connection;
+  final Widget? help;
   final bool showReminders;
 
   /// Se llama tras guardar un nombre de usuario nuevo, para que la pantalla
@@ -42,6 +43,7 @@ class PreferencesSection extends StatefulWidget {
     super.key,
     this.showQuickLinks = true,
     this.auth,
+    this.help,
     this.connection = const TelegramLinkSection(),
     this.showReminders = !kIsWeb,
     this.onUsernameChanged,
@@ -244,7 +246,8 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     }
   }
 
-  Widget _group(String name, List<Widget> items) => Material(
+  Widget _group(String name, IconData icon, List<Widget> items) => Material(
+      key: ValueKey(name),
       color: AppTheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -254,18 +257,29 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           padding: const EdgeInsets.all(16),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name,
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary)),
-            const SizedBox(height: 12),
+            Row(children: [
+              Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                      color: AppTheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon,
+                      size: 19, color: AppTheme.onSecondaryContainer)),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(name,
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primary)))
+            ]),
+            const SizedBox(height: 14),
             ...items
           ])));
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
-    final profile = _group('Cuenta y seguridad', [
+    final profile = _group('Cuenta y seguridad', Icons.person_outline_rounded, [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
@@ -323,7 +337,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         ),
       ],
     ]);
-    final personal = _group('Personalización', [
+    final personal = _group('Personalización', Icons.palette_outlined, [
       _appearanceSection(),
       if (widget.showReminders) ...[
         const SizedBox(height: 20),
@@ -352,7 +366,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         ),
       ),
     ]);
-    final finance = _group('Organización', [
+    final finance = _group('Organización', Icons.folder_outlined, [
       if (widget.showQuickLinks) ...[
         _navRow(
           context,
@@ -385,7 +399,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           builder: (_) => const SizedBox.shrink(),
           onTap: () => openRecurringTransactionsScreen(context))
     ]);
-    final data = _group('Datos y privacidad', [
+    final data = _group('Datos y privacidad', Icons.shield_outlined, [
       ValueListenableBuilder<bool>(
           valueListenable: BalanceVisibility.hiddenNotifier,
           builder: (context, hidden, _) => SwitchListTile.adaptive(
@@ -407,13 +421,21 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         onTap: () => openExportScreen(context),
       ),
     ]);
-    final link = _group('Conexiones', [widget.connection]);
+    final link = _group('Conexiones', Icons.link_rounded, [widget.connection]);
     return LayoutBuilder(builder: (context, box) {
       if (box.maxWidth >= 810)
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Column(children: [profile, gap, personal])),
           const SizedBox(width: 18),
-          Expanded(child: Column(children: [finance, gap, data, gap, link]))
+          Expanded(
+              child: Column(children: [
+            finance,
+            gap,
+            data,
+            gap,
+            link,
+            if (widget.help != null) ...[gap, widget.help!]
+          ]))
         ]);
       return Column(children: [
         profile,
@@ -424,7 +446,8 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         gap,
         data,
         gap,
-        link
+        link,
+        if (widget.help != null) ...[gap, widget.help!]
       ]);
     });
   }
