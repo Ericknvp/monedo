@@ -109,6 +109,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   final _categoryService = CategoryService();
   final _visibilityService = CategoryVisibilityService();
 
+  late final _records = _categoryService.getCategories(_userId);
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   Future<void> _confirmDelete(CategoryModel category) async {
@@ -279,7 +280,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
     return StreamBuilder<List<CategoryModel>>(
-      stream: _categoryService.getCategories(_userId),
+      stream: _records,
       builder: (context, snap) {
         final custom = snap.data ?? [];
         final content = SingleChildScrollView(

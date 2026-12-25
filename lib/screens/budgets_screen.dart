@@ -56,6 +56,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
   final _categoryService = CategoryService();
   final _budgetService = BudgetService();
 
+  late final _records = _categoryService.getCategories(_userId);
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   @override
@@ -146,15 +147,15 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
     return StreamBuilder<List<CategoryModel>>(
-      stream: _categoryService.getCategories(_userId),
+      stream: _records,
       builder: (context, customSnap) {
         final custom = customSnap.data ?? [];
         return ValueListenableBuilder<Set<String>>(
           valueListenable: CategoryVisibilityRegistry.disabled,
           builder: (context, disabledDefaults, __) {
             final categories = <String>[
-              ...kDefaultCategoryIcons.keys
-                  .where((n) => n != 'Transferencia' && !disabledDefaults.contains(n)),
+              ...kDefaultCategoryIcons.keys.where(
+                  (n) => n != 'Transferencia' && !disabledDefaults.contains(n)),
               ...custom.map((c) => c.name),
             ];
 
@@ -166,7 +167,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 };
 
                 final content = SingleChildScrollView(
-                  padding: EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
+                  padding:
+                      EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -191,7 +193,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 if (isDialog) return content;
                 return Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: isDesktop ? 640 : 700),
+                    constraints:
+                        BoxConstraints(maxWidth: isDesktop ? 640 : 700),
                     child: content,
                   ),
                 );
@@ -252,9 +255,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   ? CurrencyFormatter.format(budget.monthlyLimit)
                   : 'Sin límite',
               style: GoogleFonts.beVietnamPro(
-                color: budget != null
-                    ? AppTheme.primary
-                    : AppTheme.outline,
+                color: budget != null ? AppTheme.primary : AppTheme.outline,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),

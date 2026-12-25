@@ -305,6 +305,8 @@ class AccountsScreen extends StatefulWidget {
 class _AccountsScreenState extends State<AccountsScreen> {
   final _accountService = AccountService();
 
+  late final _records =
+      _accountService.getAccounts(_userId, includeArchived: true);
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   Future<void> _confirmDelete(AccountModel account) async {
@@ -444,7 +446,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
     return StreamBuilder<List<AccountModel>>(
-      stream: _accountService.getAccounts(_userId, includeArchived: true),
+      stream: _records,
       builder: (context, snap) {
         final all = snap.data ?? [];
         final accounts = all.where((a) => !a.archived).toList();
