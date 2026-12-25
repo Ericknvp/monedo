@@ -37,6 +37,7 @@ void showUndoToast(
   var undone = false;
   late OverlayEntry entry;
   entry = OverlayEntry(
+    maintainState: true,
     builder: (_) => _UndoToast(
       message: message,
       isDesktop: isDesktop,
@@ -93,6 +94,7 @@ class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
   late final Animation<Offset> _slide;
   late final AnimationController _progress;
   bool _dismissing = false;
+  late final Timer _deadline;
 
   @override
   void initState() {
@@ -109,18 +111,19 @@ class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _controller.forward();
 
-    // Cuenta regresiva visual: arranca llena y se vacía en línea recta
-    // durante `duration`; al llegar a 0 dispara el borrado real.
-    _progress = AnimationController(vsync: this, duration: widget.duration)
-      ..addStatusListener((status) {
-        if (status == AnimationStatus.dismissed) _dismiss();
-      })
+    // El plazo es independiente de la velocidad de animación del sistema.
+    _deadline = Timer(widget.duration, _dismiss);
+    _progress = AnimationController(
+        vsync: this,
+        duration: widget.duration,
+        animationBehavior: AnimationBehavior.preserve)
       ..reverse(from: 1);
   }
 
   Future<void> _dismiss() async {
     if (_dismissing || !mounted) return;
     _dismissing = true;
+    _deadline.cancel();
     _progress.stop();
     await _controller.reverse();
     widget.onDismissed();
@@ -134,6 +137,7 @@ class _UndoToastState extends State<_UndoToast> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _deadline.cancel();
     _progress.dispose();
     _controller.dispose();
     super.dispose();
