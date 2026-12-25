@@ -1,3 +1,4 @@
+import 'package:monedo/utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -46,6 +47,61 @@ void main() {
     expect(restored.deadline, first.deadline);
     await service.updateGoal(restored.copyWith(clearDeadline: true));
     expect((await service.getGoals('demo').first).single.deadline, isNull);
+  });
+
+  test('No sobreescribe una edición ajena ni acredita un aporte desactualizado',
+      () async {
+    await service.addGoal(goal(0));
+    final original = (await service.getGoals('demo').first).single;
+    await service.updateGoal(original.copyWith(title: 'Nombre actualizado'),
+        original: original);
+    await expectLater(
+        service.updateGoal(original.copyWith(note: 'Vieja'),
+            original: original),
+        throwsA(isA<LedgerError>()));
+    final id = await service.accounts
+        .addAccount(userId: 'demo', name: 'Cuenta', initialBalance: 500);
+    await service.addSavingsToGoal(goal: original, amount: 150, accountId: id);
+    await expectLater(
+        service.addSavingsToGoal(goal: original, amount: 150, accountId: id),
+        throwsA(isA<LedgerError>()));
+    expect(
+        (await service.accounts.getAccounts('demo').first).single.balance, 350);
+  });
+  test(
+      'Corregir bolsillo y compra conserva el historial y no deja deshacer dinero gastado',
+      () async {
+    final ledger = TransactionService(db: db);
+    await service.addGoal(goal(0));
+    Future<GoalModel> live() async =>
+        (await service.getGoals('demo').first).single;
+    final a = await service.accounts
+        .addAccount(userId: 'demo', name: 'A', initialBalance: 400);
+    final b = await service.accounts
+        .addAccount(userId: 'demo', name: 'B', initialBalance: 500);
+    await service.addSavingsToGoal(
+        goal: await live(), amount: 150, accountId: a);
+    final first = (await ledger.getTransactions('demo').first).single;
+    await service.editOperation(
+        goal: await live(), before: first, amount: 200, accountId: b);
+    final edited = (await ledger.getTransactions('demo').first).single;
+    expect(edited.id, first.id);
+    expect((await db.collection('accounts').doc(a).get()).get('balance'), 400);
+    expect((await db.collection('accounts').doc(b).get()).get('balance'), 300);
+    await service.addSavingsToGoal(
+        goal: await live(),
+        amount: 100,
+        accountId: null,
+        operation: 'purchase');
+    final buy = (await ledger.getTransactions('demo').first)
+        .firstWhere((t) => t.operation == 'purchase');
+    await service.editOperation(
+        goal: await live(), before: buy, amount: 90, accountId: null);
+    await expectLater(
+        ledger.deleteTransaction(edited), throwsA(isA<LedgerError>()));
+    expect((await live()).savedAmount, 110);
+    expect((await db.collection('accounts').doc(b).get()).get('balance'), 300);
+    expect((await ledger.getTransactions('demo').first).length, 2);
   });
   for (final width in [320, 390, 900, 1440]) {
     testWidgets('Crear, consultar y usar ahorros a $width', (tester) async {
