@@ -8,7 +8,7 @@ import 'masked_balance.dart';
 
 /// Tarjeta que muestra en qué bolsillos está el dinero del usuario, con
 /// acceso directo a agregarlos o administrarlos (Mis bolsillos).
-class AccountsSummaryCard extends StatelessWidget {
+class AccountsSummaryCard extends StatefulWidget {
   final List<AccountModel> accounts;
   final VoidCallback onAdd;
 
@@ -16,7 +16,38 @@ class AccountsSummaryCard extends StatelessWidget {
       {super.key, required this.accounts, required this.onAdd});
 
   @override
+  State<AccountsSummaryCard> createState() => _AccountsSummaryCardState();
+}
+
+class _AccountsSummaryCardState extends State<AccountsSummaryCard> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _move(int direction) {
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    final steps =
+        (pos.viewportDimension / 174).floor().clamp(1, widget.accounts.length);
+    final target = (pos.pixels + direction * 174 * steps)
+        .clamp(0.0, pos.maxScrollExtent)
+        .toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(target);
+    } else {
+      _scroll.animateTo(target,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final accounts = widget.accounts;
+    final onAdd = widget.onAdd;
     return SizedBox(
       width: double.infinity,
       child: Column(
@@ -39,9 +70,40 @@ class AccountsSummaryCard extends StatelessWidget {
           if (accounts.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text('Toca un bolsillo para editar su saldo.',
-                    style: GoogleFonts.beVietnamPro(
-                        fontSize: 13, color: AppTheme.onSurfaceVariant))),
+                child: LayoutBuilder(builder: (context, box) {
+                  final overflow = accounts.length * 174 - 10 - box.maxWidth;
+                  return Row(children: [
+                    Expanded(
+                        child: Text('Toca un bolsillo para ajustar su saldo.',
+                            style: GoogleFonts.beVietnamPro(
+                                fontSize: 13,
+                                color: AppTheme.onSurfaceVariant))),
+                    if (overflow > 0)
+                      ListenableBuilder(
+                          listenable: _scroll,
+                          builder: (_, __) {
+                            final offset =
+                                _scroll.hasClients ? _scroll.offset : 0;
+                            return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                      tooltip: 'Bolsillo anterior',
+                                      onPressed:
+                                          offset > 0.5 ? () => _move(-1) : null,
+                                      icon: const Icon(
+                                          Icons.chevron_left_rounded)),
+                                  IconButton(
+                                      tooltip: 'Bolsillo siguiente',
+                                      onPressed: offset < overflow - .5
+                                          ? () => _move(1)
+                                          : null,
+                                      icon: const Icon(
+                                          Icons.chevron_right_rounded))
+                                ]);
+                          })
+                  ]);
+                })),
           if (accounts.isEmpty)
             InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -75,12 +137,14 @@ class AccountsSummaryCard extends StatelessWidget {
             SizedBox(
               height: 54 + MediaQuery.textScalerOf(context).scale(40),
               child: ListView.separated(
+                controller: _scroll,
                 scrollDirection: Axis.horizontal,
                 itemCount: accounts.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemBuilder: (context, i) {
                   final a = accounts[i];
                   return Material(
+                    key: ValueKey(a.id),
                     color: AppTheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(14),
                     clipBehavior: Clip.antiAlias,
