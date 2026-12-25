@@ -26,6 +26,7 @@ import '../widgets/pressable_scale.dart';
 Future<void> openAddTransaction(
   BuildContext context, {
   TransactionModel? transaction,
+  bool initialIncome = false,
 }) {
   final isDesktop = MediaQuery.of(context).size.width >= 900;
 
@@ -36,8 +37,10 @@ Future<void> openAddTransaction(
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withValues(alpha: 0.55),
       transitionDuration: dialogDuration(context),
-      pageBuilder: (_, __, ___) =>
-          AddTransactionScreen(transaction: transaction, isDialog: true),
+      pageBuilder: (_, __, ___) => AddTransactionScreen(
+          initialIncome: initialIncome,
+          transaction: transaction,
+          isDialog: true),
       transitionBuilder: revealDialog,
     );
   }
@@ -45,7 +48,8 @@ Future<void> openAddTransaction(
   return Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) => AddTransactionScreen(transaction: transaction),
+      builder: (_) => AddTransactionScreen(
+          initialIncome: initialIncome, transaction: transaction),
     ),
   );
 }
@@ -53,11 +57,13 @@ Future<void> openAddTransaction(
 class AddTransactionScreen extends StatefulWidget {
   final TransactionModel? transaction;
   final bool isDialog;
+  final bool initialIncome;
 
   const AddTransactionScreen({
     super.key,
     this.transaction,
     this.isDialog = false,
+    this.initialIncome = false,
   });
 
   @override
@@ -78,7 +84,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _accountService = AccountService();
   final _recurringService = RecurringTransactionService();
 
-  bool _isIncome = false;
+  late bool _isIncome = widget.initialIncome;
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
   String _selectedCategory = 'Otros';
