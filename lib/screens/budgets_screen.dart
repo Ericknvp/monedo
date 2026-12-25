@@ -8,9 +8,11 @@ import '../services/category_service.dart';
 import '../services/budget_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icons.dart';
-import '../utils/category_colors.dart';
+import '../widgets/budget_panel.dart';
+import '../services/transaction_service.dart';
+import '../models/transaction.dart';
 import '../utils/category_visibility.dart';
-import '../utils/currency_formatter.dart';
+
 import '../widgets/budget_editor.dart';
 
 /// Abre "Presupuestos": como una ventana modal centrada (con fondo
@@ -56,6 +58,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
   final _categoryService = CategoryService();
   final _budgetService = BudgetService();
 
+  final _tx = TransactionService();
+  late final _transactions = _tx.getTransactions(_userId);
+  late final _limits = _budgetService.getBudgets(_userId);
   late final _records = _categoryService.getCategories(_userId);
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
 
@@ -160,36 +165,42 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
             ];
 
             return StreamBuilder<List<BudgetModel>>(
-              stream: _budgetService.getBudgets(_userId),
+              stream: _limits,
               builder: (context, budgetSnap) {
                 final budgets = {
                   for (final b in (budgetSnap.data ?? [])) b.category: b,
                 };
 
-                final content = SingleChildScrollView(
-                  padding:
-                      EdgeInsets.all(isDialog ? 24 : (isDesktop ? 32 : 20)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Fija un límite mensual por categoría. Lo verás como una barra de progreso en Estadísticas, comparado contra lo que llevas gastado ese mes.',
-                        style: GoogleFonts.beVietnamPro(
-                          color: AppTheme.onSurfaceVariant,
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      ...categories.map((name) => _categoryRow(
-                            name: name,
-                            icon: CategoryIconRegistry.iconFor(name),
-                            budget: budgets[name],
-                          )),
-                    ],
-                  ),
-                );
-
+                final content = StreamBuilder<List<TransactionModel>>(
+                    stream: _transactions,
+                    builder: (context, tx) {
+                      if (customSnap.hasError ||
+                          budgetSnap.hasError ||
+                          tx.hasError)
+                        return const Center(
+                            child: Text(
+                                'No se pudieron cargar los presupuestos.'));
+                      if (!customSnap.hasData ||
+                          !budgetSnap.hasData ||
+                          !tx.hasData)
+                        return const Center(child: CircularProgressIndicator());
+                      final now = DateTime.now();
+                      final spent = _tx.getExpensesByCategory(tx.data!
+                          .where((t) =>
+                              t.date.year == now.year &&
+                              t.date.month == now.month)
+                          .toList());
+                      return SingleChildScrollView(
+                          padding: EdgeInsets.all(isDialog ? 24 : 18),
+                          child: BudgetPanel(
+                              categories: categories,
+                              budgets: budgets,
+                              spent: spent,
+                              edit: (n) => showBudgetEditor(context,
+                                  userId: _userId,
+                                  category: n,
+                                  current: budgets[n])));
+                    });
                 if (isDialog) return content;
                 return Center(
                   child: ConstrainedBox(
@@ -203,69 +214,6 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
           },
         );
       },
-    );
-  }
-
-  Widget _categoryRow({
-    required String name,
-    required IconData icon,
-    BudgetModel? budget,
-  }) {
-    final color = CategoryColors.forCategory(name);
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => showBudgetEditor(
-        context,
-        userId: _userId,
-        category: name,
-        current: budget,
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.surfaceVariant),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                name,
-                style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Text(
-              budget != null
-                  ? CurrencyFormatter.format(budget.monthlyLimit)
-                  : 'Sin límite',
-              style: GoogleFonts.beVietnamPro(
-                color: budget != null ? AppTheme.primary : AppTheme.outline,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Icon(Icons.chevron_right_rounded,
-                color: AppTheme.onSurfaceVariant, size: 20),
-          ],
-        ),
-      ),
     );
   }
 }
