@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import '../utils/modal_motion.dart';
 import '../utils/money.dart';
 import 'package:flutter/material.dart';
@@ -615,7 +616,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                         border: Border.all(color: AppTheme.surfaceVariant),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: InkWell(
+                      child: InteractiveSurface(
                         onTap: () => _editAccount(a),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -1016,7 +1017,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return InkWell(
+    return InteractiveSurface(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: AnimatedContainer(

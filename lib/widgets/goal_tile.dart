@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/goal.dart';
@@ -138,7 +139,7 @@ class GoalTile extends StatelessWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(color: AppTheme.surfaceVariant)),
-        child: InkWell(
+        child: InteractiveSurface(
             onTap: detail,
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),

@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/budget.dart';
@@ -116,7 +117,7 @@ class BudgetPanel extends StatelessWidget {
         child: Material(
             color: AppTheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(16),
-            child: InkWell(
+            child: InteractiveSurface(
                 borderRadius: BorderRadius.circular(16),
                 onTap: () => edit(n),
                 child: Padding(

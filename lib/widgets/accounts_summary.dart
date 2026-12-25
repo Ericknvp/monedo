@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/account.dart';
@@ -105,7 +106,7 @@ class _AccountsSummaryCardState extends State<AccountsSummaryCard> {
                   ]);
                 })),
           if (accounts.isEmpty)
-            InkWell(
+            InteractiveSurface(
               borderRadius: BorderRadius.circular(14),
               onTap: onAdd,
               child: Container(
@@ -148,7 +149,7 @@ class _AccountsSummaryCardState extends State<AccountsSummaryCard> {
                     color: AppTheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(14),
                     clipBehavior: Clip.antiAlias,
-                    child: InkWell(
+                    child: InteractiveSurface(
                       onTap: () => showEditAccountDialog(context, a),
                       child: Container(
                         width: 164,
