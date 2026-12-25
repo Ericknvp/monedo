@@ -713,6 +713,20 @@ class _GoalSheetState extends State<_GoalSheet> {
   // SIN descontarlo de ningún bolsillo ni registrar un movimiento, porque no
   // es dinero que esté saliendo ahora del balance.
   bool _hasExistingSavings = false;
+  DateTime? _deadline;
+  Future<void> _chooseDate() async {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final end = DateTime(now.year + 50, 12, 31);
+    final selected = await showAppDatePicker(context,
+        initialDate: _deadline == null ||
+                _deadline!.isBefore(now) ||
+                _deadline!.isAfter(end)
+            ? now
+            : _deadline!,
+        firstDate: now,
+        lastDate: end);
+    if (mounted && selected != null) setState(() => _deadline = selected);
+  }
 
   // Imagen: _existingImageUrl es la que ya tenía la meta (al editar);
   // _pickedImage/_pickedBytes son la foto nueva elegida en esta sesión, que
@@ -729,6 +743,7 @@ class _GoalSheetState extends State<_GoalSheet> {
   void initState() {
     super.initState();
     final g = widget.existing;
+    _deadline = g?.deadline;
     _titleCtrl = TextEditingController(text: g?.title ?? '');
     _targetCtrl = TextEditingController(
         text: g != null ? CurrencyFormatter.formatNumber(g.targetAmount) : '');
@@ -742,6 +757,7 @@ class _GoalSheetState extends State<_GoalSheet> {
         source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
     if (picked == null) return;
     final bytes = await picked.readAsBytes();
+    if (!mounted) return;
     setState(() {
       _pickedImage = picked;
       _pickedBytes = bytes;
@@ -822,6 +838,8 @@ class _GoalSheetState extends State<_GoalSheet> {
           targetAmount: target,
           imageUrl: imageUrl,
           removeImage: imageUrl == null,
+          deadline: _deadline,
+          clearDeadline: _deadline == null,
           clearNote: _noteCtrl.text.trim().isEmpty,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
         ));
@@ -835,6 +853,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           title: _titleCtrl.text.trim(),
           targetAmount: target,
           savedAmount: initialSaved,
+          deadline: _deadline,
           imageUrl: imageUrl,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
           createdAt: DateTime.now(),
@@ -901,36 +920,33 @@ class _GoalSheetState extends State<_GoalSheet> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [AmountInputFormatter()],
       ),
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(
+            child: OutlinedButton.icon(
+                onPressed: _chooseDate,
+                icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                label: Text(_deadline == null
+                    ? 'Fecha objetivo (opcional)'
+                    : goalDate(_deadline!)))),
+        if (_deadline != null)
+          IconButton(
+              tooltip: 'Quitar fecha',
+              onPressed: () => setState(() => _deadline = null),
+              icon: const Icon(Icons.clear_rounded))
+      ]),
       if (!_isEditing) ...[
-        const SizedBox(height: 20),
-        Text(
-          '¿Ya tienes ahorros fuera de tus bolsillos? Si están en un bolsillo, aporta desde él después de crear la meta.',
-          style: GoogleFonts.beVietnamPro(
-            color: AppTheme.onSurfaceVariant,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _savingsChoiceChip(
-                label: 'Meta nueva',
-                selected: !_hasExistingSavings,
-                onTap: () => setState(() => _hasExistingSavings = false),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _savingsChoiceChip(
-                label: 'Ya tengo ahorros',
-                selected: _hasExistingSavings,
-                onTap: () => setState(() => _hasExistingSavings = true),
-              ),
-            ),
-          ],
-        ),
+        SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Ya tengo ahorros',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            subtitle: const Text('Solo dinero que esté fuera de tus bolsillos.',
+                style: TextStyle(fontSize: 12)),
+            value: _hasExistingSavings,
+            onChanged: (v) => setState(() {
+                  _hasExistingSavings = v;
+                  _initialError = null;
+                })),
         if (_hasExistingSavings) ...[
           const SizedBox(height: 16),
           AppTextField(
@@ -941,7 +957,7 @@ class _GoalSheetState extends State<_GoalSheet> {
               if (_initialError != null) setState(() => _initialError = null);
             },
             textInputAction: TextInputAction.next,
-            label: 'Cuánto ya tienes ahorrado',
+            label: 'Ahorro inicial',
             icon: Icons.account_balance_wallet_outlined,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [AmountInputFormatter()],
@@ -1135,7 +1151,7 @@ class _GoalSheetState extends State<_GoalSheet> {
             onTap: _pickImage,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              height: 140,
+              height: hasImage ? 140 : 82,
               width: double.infinity,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
@@ -1220,37 +1236,6 @@ class _GoalSheetState extends State<_GoalSheet> {
                 color: AppTheme.onSurfaceVariant, fontSize: 12.5),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _savingsChoiceChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return PressableScale(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color:
-              selected ? AppTheme.successFixed : AppTheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(100),
-          border: Border.all(
-            color: selected ? AppTheme.successFixed : AppTheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.beVietnamPro(
-            color: selected ? Colors.white : AppTheme.onSurfaceVariant,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
       ),
     );
   }
