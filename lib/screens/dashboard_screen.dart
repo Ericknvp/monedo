@@ -46,7 +46,7 @@ import 'transactions_screen.dart';
 import 'statistics_screen.dart';
 import 'goals_screen.dart';
 import 'about_screen.dart';
-import 'preferences_screen.dart';
+
 import 'login_screen.dart';
 import 'accounts_screen.dart';
 import 'categories_screen.dart';
@@ -148,8 +148,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     'Mis bolsillos',
     'Mis categorías',
     'Presupuestos',
-    'Preferencias',
-    'Acerca de',
+    'Ajustes',
   ];
 
   @override
@@ -449,8 +448,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       const AccountsScreen(embedded: true),
       const CategoriesScreen(embedded: true),
       const BudgetsScreen(embedded: true),
-      PreferencesScreen(onUsernameChanged: _loadUser),
-      AboutScreen(showPreferences: false, memberSince: _currentUser?.createdAt),
+      SettingsScreen(
+          onUsernameChanged: _loadUser, memberSince: _currentUser?.createdAt),
     ];
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
 
@@ -1185,12 +1184,12 @@ class _DashboardScreenState extends State<DashboardScreen>
       const TransactionsScreen(),
       StatisticsScreen(key: ValueKey(userId), today: _day),
       const GoalsScreen(),
-      AboutScreen(
+      SettingsScreen(
         memberSince: _currentUser?.createdAt,
         onUsernameChanged: _loadUser,
       ),
     ];
-    // El menú de escritorio tiene una pestaña más (Preferencias), así que
+    // Al pasar a móvil, los destinos de organización se agrupan en Ajustes y
     // el índice guardado puede no existir aquí si se redimensiona la
     // ventana estando en una pestaña que solo vive en escritorio.
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);

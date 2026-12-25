@@ -1,9 +1,9 @@
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart';
+import '../widgets/settings_help.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
@@ -16,8 +16,6 @@ import '../widgets/preferences_section.dart';
 import '../widgets/app_toast.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
-
-const _kSupportEmail = 'appmonedo@gmail.com';
 
 /// Cuenta del equipo usada para probar la app: las herramientas de prueba
 /// de esta pantalla (repetir tour, repetir configuración inicial) solo se
@@ -42,11 +40,7 @@ const _months = [
 String _formatFullDate(DateTime d) =>
     '${d.day} de ${_months[d.month - 1]} de ${d.year}';
 
-class AboutScreen extends StatelessWidget {
-  /// En escritorio, Preferencias vive en su propia sección del menú, así
-  /// que aquí no se repite. En móvil sigue mostrándose dentro de Ajustes.
-  final bool showPreferences;
-
+class SettingsScreen extends StatefulWidget {
   /// Fecha de registro del usuario, para mostrar "Cuenta creada el...".
   final DateTime? memberSince;
 
@@ -54,13 +48,18 @@ class AboutScreen extends StatelessWidget {
   /// refresque el usuario que tiene en caché (saludo, avatar, etc.).
   final VoidCallback? onUsernameChanged;
 
-  const AboutScreen({
+  const SettingsScreen({
     super.key,
-    this.showPreferences = true,
     this.memberSince,
     this.onUsernameChanged,
   });
 
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late final _update = UpdateService().checkForUpdate();
   @override
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
@@ -69,23 +68,21 @@ class AboutScreen extends StatelessWidget {
       padding: EdgeInsets.all(isDesktop ? 28 : 14),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: isDesktop ? 1120 : 640),
           child: Column(
             children: [
-              if (showPreferences) ...[
-                _buildUpdateBanner(),
-                PreferencesSection(onUsernameChanged: onUsernameChanged),
-                const SizedBox(height: 16)
-              ],
-              if (!showPreferences) ...[
-                const SizedBox(height: 18),
-                const _MonedoIdentity(),
-                const SizedBox(height: 24)
-              ],
-              // Support card
-              _support(context),
+              _buildUpdateBanner(),
+              PreferencesSection(
+                  onUsernameChanged: widget.onUsernameChanged,
+                  showQuickLinks: !isDesktop,
+// Support card
+                  help: SettingsHelp(
+                      userId: FirebaseAuth.instance.currentUser?.uid ?? '',
+                      joined: widget.memberSince == null
+                          ? null
+                          : _formatFullDate(widget.memberSince!))),
               const SizedBox(height: 16),
-              // Herramientas de prueba: solo visibles para la cuenta de
+// Herramientas de prueba: solo visibles para la cuenta de
               // pruebas del equipo (ver [_kTestAccountEmail]), nunca para
               // otros usuarios.
               if (FirebaseAuth.instance.currentUser?.email ==
@@ -233,83 +230,12 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 24),
               ],
 
-              if (showPreferences) const _MonedoIdentity(),
-              Wrap(alignment: WrapAlignment.center, spacing: 12, children: [
-                TextButton.icon(
-                    onPressed: () =>
-                        openExternalUrl('https://ericknvp-dev.vercel.app'),
-                    icon: const Icon(Icons.language_rounded, size: 17),
-                    label: const Text('Portafolio del creador')),
-                TextButton.icon(
-                    onPressed: () =>
-                        openExternalUrl('https://instagram.com/ericknvp'),
-                    icon: const FaIcon(FontAwesomeIcons.instagram, size: 15),
-                    label: const Text('@ericknvp'))
-              ]),
               const SizedBox(height: 20)
             ],
           ),
         ),
       ),
     );
-  }
-
-  Widget _support(BuildContext context) {
-    final id = FirebaseAuth.instance.currentUser?.uid ?? '';
-    return Material(
-        color: AppTheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: AppTheme.surfaceVariant)),
-        clipBehavior: Clip.antiAlias,
-        child: Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-                initiallyExpanded: !showPreferences,
-                expansionAnimationStyle: modalMotion(context),
-                leading: Icon(Icons.support_agent_rounded,
-                    color: AppTheme.secondary),
-                title: Text('Ayuda y soporte',
-                    style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w700, fontSize: 16)),
-                subtitle: const Text('Reportar un problema o consultar tu ID',
-                    style: TextStyle(fontSize: 12)),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [
-                  if (memberSince != null)
-                    ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Cuenta creada el'),
-                        subtitle: Text(_formatFullDate(memberSince!))),
-                  ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('ID de usuario'),
-                      subtitle: SelectableText(id),
-                      trailing: IconButton(
-                          tooltip: 'Copiar ID',
-                          icon: const Icon(Icons.copy_rounded, size: 19),
-                          onPressed: id.isEmpty
-                              ? null
-                              : () async {
-                                  try {
-                                    await Clipboard.setData(
-                                        ClipboardData(text: id));
-                                    if (context.mounted)
-                                      showAppToast(context,
-                                          message: 'ID copiado');
-                                  } catch (_) {
-                                    if (context.mounted)
-                                      showAppToast(context,
-                                          message:
-                                              'Selecciona el ID para copiarlo.');
-                                  }
-                                })),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                      onPressed: () => _reportProblem(id),
-                      icon: const Icon(Icons.mail_outline_rounded, size: 18),
-                      label: const Text('Reportar un problema'))
-                ])));
   }
 
   Future<void> _confirmAndLogout(BuildContext context) async {
@@ -447,22 +373,9 @@ class AboutScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _reportProblem(String userId) async {
-    final userData = await AuthService().getCurrentUserData();
-    // Uri(queryParameters: ...) codifica espacios como "+" (form-encoding),
-    // que Gmail muestra literal en vez de espacio. mailto (RFC 6068) espera
-    // %20, así que se codifica a mano con Uri.encodeComponent.
-    final subject = Uri.encodeComponent('Cuéntanos tu situación');
-    final body = Uri.encodeComponent(
-      'Usuario: ${userData?.username ?? ""}\n'
-      'ID de usuario: $userId',
-    );
-    openExternalUrl('mailto:$_kSupportEmail?subject=$subject&body=$body');
-  }
-
   Widget _buildUpdateBanner() {
     return FutureBuilder<UpdateInfo?>(
-      future: UpdateService().checkForUpdate(),
+      future: _update,
       builder: (context, snap) {
         final update = snap.data;
         if (update == null) return const SizedBox.shrink();
@@ -515,22 +428,4 @@ class AboutScreen extends StatelessWidget {
       },
     );
   }
-}
-
-class _MonedoIdentity extends StatelessWidget {
-  const _MonedoIdentity();
-  @override
-  Widget build(BuildContext context) =>
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Image.asset('assets/images/logomonedo_new.png', width: 46, height: 46),
-        const SizedBox(width: 6),
-        Text('Monedo',
-            style: GoogleFonts.plusJakartaSans(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.primary)),
-        const SizedBox(width: 8),
-        Text('v2.5.0',
-            style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 12))
-      ]);
 }

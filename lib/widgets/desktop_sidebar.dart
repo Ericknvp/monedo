@@ -31,8 +31,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     ),
     (Icons.category_outlined, Icons.category_rounded, 'Categorías'),
     (Icons.pie_chart_outline_rounded, Icons.pie_chart_rounded, 'Presupuestos'),
-    (Icons.tune_rounded, Icons.tune_rounded, 'Preferencias'),
-    (Icons.info_outline_rounded, Icons.info_rounded, 'Acerca de')
+    (Icons.settings_outlined, Icons.settings_rounded, 'Ajustes')
   ];
   bool? compact;
   static const preference = 'monedo.desktop.sidebar.compact';
@@ -198,7 +197,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                                   for (final group in [
                                     ('Actividad', 0, 4),
                                     ('Organización', 4, 7),
-                                    ('Cuenta', 7, 9)
+                                    ('Cuenta', 7, items.length)
                                   ]) ...[
                                     SizedBox(
                                         height: mini
