@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../widgets/transaction_detail_sheet.dart';
 import '../widgets/masked_balance.dart';
 import '../utils/modal_motion.dart';
@@ -12,15 +13,6 @@ import '../utils/category_icons.dart';
 import '../widgets/transaction_tile.dart';
 import '../widgets/undo_toast.dart';
 import 'add_transaction_screen.dart';
-
-/// Hoja de detalle genérica: una lista de movimientos ya filtrados (por
-/// categoría, por día...) con su total, editable/eliminable igual que en
-/// "Movimientos" — ventana modal centrada en escritorio, pantalla completa
-/// en móvil. La usan [openCategoryTransactionsScreen] y
-/// [openDayTransactionsScreen]; no recibe un `userId` ni arma su propio
-/// stream porque siempre parte de una lista ya recortada por quien la abre
-/// (el periodo que se esté viendo en Estadísticas), no del histórico
-/// completo — para eso está la pestaña "Movimientos" con su propio filtro.
 
 /// Abre el detalle de los gastos de una categoría PARA UN PERIODO dado (el
 /// mismo que se esté viendo en el donut de Estadísticas — mes, semana u
@@ -168,12 +160,39 @@ class TransactionsDetailScreen extends StatefulWidget {
 
 class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
   final _txService = TransactionService();
-  late List<TransactionModel> _items;
+  StreamSubscription<List<TransactionModel>>? _sync;
+  late List<TransactionModel> _snapshot;
+  final _pending = <String>{};
+  List<TransactionModel> get _items => _pending.isEmpty
+      ? _snapshot
+      : _snapshot.where((t) => !_pending.contains(t.id)).toList();
 
   @override
   void initState() {
     super.initState();
-    _items = [...widget.transactions];
+    _snapshot = widget.transactions;
+    if (_snapshot.isEmpty) return;
+    final first = _snapshot.first;
+    final ids = _snapshot.map((t) => t.id).toSet();
+    _sync = _txService.getTransactions(first.userId).listen((rows) {
+      if (!mounted) return;
+      setState(() => _snapshot = rows
+          .where((t) =>
+              ids.contains(t.id) &&
+              (widget.showIncome
+                  ? DateUtils.isSameDay(first.date, t.date) &&
+                      (t.countsAsExpense || t.countsAsIncome)
+                  : t.countsAsExpense && t.category == widget.title))
+          .toList());
+    }, onError: (Object error) {
+      debugPrint('No se pudo actualizar el detalle: $error');
+    });
+  }
+
+  @override
+  void dispose() {
+    _sync?.cancel();
+    super.dispose();
   }
 
   /// Devuelve si realmente se eliminó (false si se canceló la
@@ -182,25 +201,21 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
   Future<bool> _confirmDelete(TransactionModel t) async {
     final confirm = await confirmMovementRemoval(context, t);
     if (confirm != true) return false;
-    // Se quita de la lista al instante (optimista) y se repone si se
-    // deshace, ya que esta pantalla no escucha un stream que la reponga sola.
-    final index = _items.indexOf(t);
-    if (mounted) setState(() => _items.remove(t));
-    if (mounted) {
-      showUndoToast(
-        context,
-        message: 'Eliminando "${t.title}"',
-        onConfirmed: () => _txService.deleteTransaction(t),
-        onUndo: () {
-          if (mounted) {
-            setState(() => _items.insert(index.clamp(0, _items.length), t));
-          }
-        },
-        duration: const Duration(seconds: 3),
-      );
-    } else {
-      await _txService.deleteTransaction(t);
+    if (!mounted) return false;
+    setState(() => _pending.add(t.id));
+    void restore() {
+      if (mounted) setState(() => _pending.remove(t.id));
     }
+
+    showUndoToast(context, message: 'Eliminando movimiento',
+        onConfirmed: () async {
+      try {
+        await _txService.deleteTransaction(t);
+      } catch (_) {
+        restore();
+        rethrow;
+      }
+    }, onUndo: restore, duration: const Duration(seconds: 3));
     return true;
   }
 
