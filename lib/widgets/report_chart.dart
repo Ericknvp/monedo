@@ -49,8 +49,12 @@ class _ReportChartState extends State<ReportChart> {
         Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.circle, color: color, size: 9),
           const SizedBox(width: 5),
-          Text(name,
-              style: TextStyle(fontSize: 12, color: AppTheme.onSurfaceVariant))
+          Flexible(
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(name,
+                      style: TextStyle(
+                          fontSize: 12, color: AppTheme.onSurfaceVariant))))
         ]);
     Widget bar(double n, Color color) => Expanded(
         child: Align(
