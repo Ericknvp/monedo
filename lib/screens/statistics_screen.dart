@@ -241,7 +241,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       ]);
     }
 
-    final result = metric('Resultado', current.net, previous.net, main: true);
+    final result =
+        metric('Resultado neto', current.net, previous.net, main: true);
     final flows = Row(children: [
       Expanded(child: metric('Ingresos', current.income, previous.income)),
       const SizedBox(width: 12),
@@ -525,10 +526,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           const SizedBox(height: 14),
           caption('Gasto medio diario · ${money(data.expenses / n)}')
         ],
-        if (peak > 0) ...[
+        if (peak > 0 && totals.where((v) => v == peak).length == 1) ...[
           const Divider(height: 26),
           caption(
-              'En las ocho semanas hasta el ${short(dayShift(p.end, -1))}, el día con mayor gasto promedio fue el ${days[totals.indexOf(peak)]} · ${money(units(peak) / 8)}.')
+              'En las ocho semanas hasta el ${short(dayShift(p.end, -1))}, el mayor gasto promedio se registró el ${days[totals.indexOf(peak)]} · ${money(units(peak) / 8)}.')
         ]
       ]
     ]);
@@ -550,9 +551,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       ));
     }
     return panel([
-      title('Evolución semestral'),
+      title('Últimos seis meses'),
       const SizedBox(height: 5),
-      caption('${month(first)} – ${month(monthStart)}'),
+      caption('${month(first)} – ${month(monthStart)}' +
+          (monthStart.year == today.year && monthStart.month == today.month
+              ? ' · Mes actual en curso'
+              : '')),
       if (!hidden)
         ReportChart(
             key: ValueKey(first),
