@@ -1,7 +1,23 @@
 import '../utils/money.dart';
 
 class GoalModel {
+  final DateTime? deadline;
+  final bool archived;
   final double? initialSaved;
+  String get progressLabel => isCompleted
+      ? '100 %'
+      : progressPercent > 0 && progressPercent < .01
+          ? '<1 %'
+          : '${(progressPercent * 100).floor()} %';
+  double? monthlyPlan(DateTime today) {
+    final end = deadline;
+    if (end == null ||
+        isCompleted ||
+        end.isBefore(DateTime(today.year, today.month, today.day))) return null;
+    final months = (end.year - today.year) * 12 + end.month - today.month + 1;
+    return units((cents(remaining) + months - 1) ~/ months);
+  }
+
   final String id;
   final String userId;
   final String title;
@@ -14,6 +30,8 @@ class GoalModel {
   GoalModel({
     required this.id,
     this.initialSaved,
+    this.deadline,
+    this.archived = false,
     required this.userId,
     required this.title,
     required this.targetAmount,
@@ -35,6 +53,8 @@ class GoalModel {
   factory GoalModel.fromMap(Map<String, dynamic> map, String id) {
     return GoalModel(
       id: id,
+      archived: map["archived"] == true,
+      deadline: DateTime.tryParse(map["deadline"]?.toString() ?? ""),
       initialSaved: (map['initialSaved'] as num?)?.toDouble(),
       userId: map['userId'] ?? '',
       title: map['title'] ?? '',
@@ -49,6 +69,8 @@ class GoalModel {
   Map<String, dynamic> toMap() {
     return {
       'userId': userId,
+      if (deadline != null) 'deadline': deadline!.toIso8601String(),
+      if (archived) 'archived': true,
       'title': title,
       'targetAmount': targetAmount,
       'savedAmount': savedAmount,
@@ -68,11 +90,15 @@ class GoalModel {
     bool removeImage = false,
     String? note,
     bool clearNote = false,
+    DateTime? deadline,
+    bool clearDeadline = false,
     DateTime? createdAt,
   }) {
     return GoalModel(
       id: id ?? this.id,
       initialSaved: initialSaved,
+      archived: archived,
+      deadline: clearDeadline ? null : deadline ?? this.deadline,
       userId: userId ?? this.userId,
       title: title ?? this.title,
       targetAmount: targetAmount ?? this.targetAmount,
