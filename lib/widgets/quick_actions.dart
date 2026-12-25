@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -190,7 +191,7 @@ class _PickerState extends State<_Picker> {
                                     ? AppTheme.secondaryContainer
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(14),
-                                child: InkWell(
+                                child: InteractiveSurface(
                                     borderRadius: BorderRadius.circular(14),
                                     onTap: () => choose(a),
                                     child: Padding(

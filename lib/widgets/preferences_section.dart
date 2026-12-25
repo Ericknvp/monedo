@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import '../utils/motion_preferences.dart';
 import 'organizer_filters.dart';
 import '../screens/recurring_transactions_screen.dart';
@@ -597,7 +598,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         child: Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
+      child: InteractiveSurface(
         borderRadius: BorderRadius.circular(12),
         onTap: () => AppTheme.setThemeMode(value),
         child: AnimatedContainer(
@@ -673,7 +674,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           ),
           if (_reminderEnabled) ...[
             const SizedBox(height: 10),
-            InkWell(
+            InteractiveSurface(
               borderRadius: BorderRadius.circular(12),
               onTap: _loadingReminder ? null : _pickReminderTime,
               child: Padding(

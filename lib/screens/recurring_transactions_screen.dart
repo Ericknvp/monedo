@@ -1,3 +1,4 @@
+import '../widgets/interactive_surface.dart';
 import '../utils/modal_motion.dart';
 import '../services/transaction_service.dart';
 import '../models/transaction.dart';
@@ -280,7 +281,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
                         : next.isBefore(calendarDate(DateTime.now()))
                             ? 'Pendiente · ${short(next)}'
                             : 'Próxima · ${short(next)}';
-            return InkWell(
+            return InteractiveSurface(
               borderRadius: BorderRadius.circular(16),
               onTap: () =>
                   showRecurringEditor(context, userId: userId, current: r),
