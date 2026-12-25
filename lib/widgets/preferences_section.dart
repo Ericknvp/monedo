@@ -300,7 +300,9 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       const SizedBox(height: 20),
       IgnorePointer(
         ignoring: _savingCurrency,
-        child: Opacity(
+        child: AnimatedOpacity(
+          duration: Duration(
+              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
           opacity: _savingCurrency ? 0.6 : 1,
           child: CurrencyPickerField(
             selected: _currency,
@@ -452,7 +454,8 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         borderRadius: BorderRadius.circular(12),
         onTap: () => AppTheme.setThemeMode(value),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: Duration(
+              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: selected
@@ -534,14 +537,14 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                     Icon(Icons.schedule_rounded,
                         size: 16, color: AppTheme.secondary),
                     const SizedBox(width: 8),
-                    Text(
-                      'Todos los días a las ${_reminderTime.format(context)}',
-                      style: GoogleFonts.beVietnamPro(
-                        color: AppTheme.secondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    Flexible(
+                        child: Text(
+                            'Todos los días a las ' +
+                                _reminderTime.format(context),
+                            style: GoogleFonts.beVietnamPro(
+                                color: AppTheme.secondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600))),
                   ],
                 ),
               ),
@@ -559,35 +562,29 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     required WidgetBuilder builder,
     VoidCallback? onTap,
   }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap ??
-          () => Navigator.push(context, MaterialPageRoute(builder: builder)),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.outlineVariant),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: AppTheme.onSurfaceVariant, size: 20),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
+    return Material(
+        color: Colors.transparent,
+        child: ListTile(
+            onTap: onTap ??
+                () => Navigator.push(
+                    context, MaterialPageRoute(builder: builder)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            leading: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                    color: AppTheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12)),
+                child:
+                    Icon(icon, color: AppTheme.onSecondaryContainer, size: 19)),
+            title: Text(label,
                 style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: AppTheme.onSurfaceVariant),
-          ],
-        ),
-      ),
-    );
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primary)),
+            trailing: Icon(Icons.chevron_right_rounded,
+                color: AppTheme.outline, size: 20)));
   }
 }
