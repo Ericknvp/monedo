@@ -33,6 +33,17 @@ class _BrandedLoadingScreenState extends State<BrandedLoadingScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entrance.value = 1;
+      _pulse.value = .5;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: false);
+    }
+  }
+
+  @override
   void dispose() {
     _entrance.dispose();
     _pulse.dispose();
@@ -48,15 +59,25 @@ class _BrandedLoadingScreenState extends State<BrandedLoadingScreen>
         decoration: const BoxDecoration(gradient: AppTheme.backgroundGradient),
         child: Stack(
           children: [
-            Positioned(top: -110, left: -100, child: _blob(300, AppTheme.secondaryFixed, 0.18)),
-            Positioned(bottom: -130, right: -90, child: _blob(340, AppTheme.successFixed, 0.16)),
-            Positioned(top: 220, right: -70, child: _blob(200, AppTheme.onSecondaryContainer, 0.12)),
+            Positioned(
+                top: -110,
+                left: -100,
+                child: _blob(300, AppTheme.secondaryFixed, 0.18)),
+            Positioned(
+                bottom: -130,
+                right: -90,
+                child: _blob(340, AppTheme.successFixed, 0.16)),
+            Positioned(
+                top: 220,
+                right: -70,
+                child: _blob(200, AppTheme.onSecondaryContainer, 0.12)),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ScaleTransition(
-                    scale: CurvedAnimation(parent: _entrance, curve: Curves.easeOutBack),
+                    scale: CurvedAnimation(
+                        parent: _entrance, curve: Curves.easeOutBack),
                     child: FadeTransition(
                       opacity: CurvedAnimation(
                           parent: _entrance, curve: const Interval(0, 0.6)),
@@ -139,7 +160,8 @@ class _BrandedLoadingScreenState extends State<BrandedLoadingScreen>
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color.withOpacity(opacity)),
+      decoration: BoxDecoration(
+          shape: BoxShape.circle, color: color.withOpacity(opacity)),
     );
   }
 }
@@ -167,6 +189,16 @@ class _BrandedInlineLoaderState extends State<BrandedInlineLoader>
       vsync: this,
       duration: const Duration(milliseconds: 1100),
     )..repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = .5;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
   }
 
   @override
