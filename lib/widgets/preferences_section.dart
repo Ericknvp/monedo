@@ -29,6 +29,9 @@ class PreferencesSection extends StatefulWidget {
   /// tienen su propio ítem en el menú lateral, así que aquí no se repiten.
   /// En móvil (sin esos ítems en la barra inferior) siguen apareciendo.
   final bool showQuickLinks;
+  final AuthService? auth;
+  final Widget connection;
+  final bool showReminders;
 
   /// Se llama tras guardar un nombre de usuario nuevo, para que la pantalla
   /// que la contiene pueda refrescar el usuario que tiene en caché (por
@@ -38,6 +41,9 @@ class PreferencesSection extends StatefulWidget {
   const PreferencesSection({
     super.key,
     this.showQuickLinks = true,
+    this.auth,
+    this.connection = const TelegramLinkSection(),
+    this.showReminders = !kIsWeb,
     this.onUsernameChanged,
   });
 
@@ -46,7 +52,7 @@ class PreferencesSection extends StatefulWidget {
 }
 
 class _PreferencesSectionState extends State<PreferencesSection> {
-  final _authService = AuthService();
+  late final _authService = widget.auth ?? AuthService();
   late Currency _currency = CurrencyFormatter.current;
   bool _savingCurrency = false;
   String? _username;
@@ -60,7 +66,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   void initState() {
     super.initState();
     _loadUsername();
-    if (!kIsWeb) _loadReminderPreference();
+    if (widget.showReminders) _loadReminderPreference();
   }
 
   Future<void> _loadReminderPreference() async {
@@ -97,12 +103,16 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   }
 
   Future<void> _loadUsername() async {
-    final data = await _authService.getCurrentUserData();
-    if (!mounted) return;
-    setState(() {
-      _username = data?.username;
-      _loadingUsername = false;
-    });
+    try {
+      final data = await _authService.getCurrentUserData();
+      if (!mounted) return;
+      setState(() {
+        _username = data?.username;
+        _loadingUsername = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingUsername = false);
+    }
   }
 
   Future<void> _editUsername() async {
@@ -114,73 +124,83 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       context: context,
       animationStyle: modalMotion(context),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: AppTheme.surfaceContainerLowest,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(
-            'Cambiar nombre de usuario',
-            style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w700, color: AppTheme.primary),
-          ),
-          content: AppTextField(
-            controller: controller,
-            label: 'Nombre de usuario',
-            icon: Icons.alternate_email_rounded,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            errorText: error,
-            onChanged: (_) {
-              if (error != null) setDialogState(() => error = null);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: Text('Cancelar',
-                  style: TextStyle(color: AppTheme.onSurfaceVariant)),
-            ),
-            ElevatedButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final trimmed = controller.text.trim();
-                      if (trimmed.isEmpty) {
-                        setDialogState(
-                            () => error = 'Ingresa un nombre de usuario');
-                        return;
-                      }
-                      if (trimmed == _username) {
-                        Navigator.pop(ctx);
-                        return;
-                      }
-                      setDialogState(() => saving = true);
-                      final result = await _authService.updateUsername(trimmed);
-                      if (result != null) {
-                        setDialogState(() {
-                          saving = false;
-                          error = result;
-                        });
-                        return;
-                      }
-                      if (ctx.mounted) Navigator.pop(ctx, trimmed);
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.successFixed,
-                foregroundColor: Colors.white,
-                shape: const StadiumBorder(),
+        builder: (ctx, setDialogState) => PopScope(
+            canPop: !saving,
+            child: AlertDialog(
+              scrollable: true,
+              backgroundColor: AppTheme.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              title: Text(
+                'Cambiar nombre de usuario',
+                style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w700, color: AppTheme.primary),
               ),
-              child: saving
-                  ? const SizedBox(
-                      height: 16,
-                      width: 16,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text('Guardar'),
-            ),
-          ],
-        ),
+              content: AppTextField(
+                controller: controller,
+                label: 'Nombre de usuario',
+                icon: Icons.alternate_email_rounded,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                errorText: error,
+                onChanged: (_) {
+                  if (error != null) setDialogState(() => error = null);
+                },
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.pop(ctx),
+                  child: Text('Cancelar',
+                      style: TextStyle(color: AppTheme.onSurfaceVariant)),
+                ),
+                ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final trimmed = controller.text.trim();
+                          if (trimmed.isEmpty) {
+                            setDialogState(
+                                () => error = 'Ingresa un nombre de usuario');
+                            return;
+                          }
+                          if (trimmed == _username) {
+                            Navigator.pop(ctx);
+                            return;
+                          }
+                          setDialogState(() => saving = true);
+                          String? result;
+                          try {
+                            result = await _authService.updateUsername(trimmed);
+                          } catch (_) {
+                            result =
+                                'No se guardó el nombre. Revisa la conexión.';
+                          }
+                          if (!ctx.mounted) return;
+                          if (result != null) {
+                            setDialogState(() {
+                              saving = false;
+                              error = result;
+                            });
+                            return;
+                          }
+                          if (ctx.mounted) Navigator.pop(ctx, trimmed);
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.successFixed,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: saving
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Guardar'),
+                ),
+              ],
+            )),
       ),
     );
     controller.dispose();
@@ -197,20 +217,24 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   }
 
   Future<void> _changeCurrency(Currency currency) async {
+    if (_savingCurrency || currency.code == _currency.code) return;
     setState(() => _savingCurrency = true);
-    await _authService.updateCurrency(currency.code);
-    CurrencyFormatter.setCurrency(currency.code);
-    setState(() {
-      _currency = currency;
-      _savingCurrency = false;
-    });
-    if (mounted) {
-      showAppToast(
-        context,
-        message: 'Moneda actualizada a ${currency.code}',
-        icon: Icons.check_circle_rounded,
-        accentColor: AppTheme.secondary,
-      );
+    try {
+      await _authService.updateCurrency(currency.code);
+      if (!mounted) return;
+      setState(() => _currency = currency);
+      CurrencyFormatter.setCurrency(currency.code);
+      if (mounted)
+        showAppToast(context,
+            message: 'Moneda actualizada a ' + currency.code,
+            icon: Icons.check_circle_rounded,
+            accentColor: AppTheme.secondary);
+    } catch (_) {
+      if (mounted)
+        showAppToast(context,
+            message: 'No se pudo cambiar la moneda. Inténtalo de nuevo.');
+    } finally {
+      if (mounted) setState(() => _savingCurrency = false);
     }
   }
 
@@ -293,7 +317,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     ]);
     final personal = _group('Personalización', [
       _appearanceSection(),
-      if (!kIsWeb) ...[
+      if (widget.showReminders) ...[
         const SizedBox(height: 20),
         _reminderSection(),
       ],
@@ -375,7 +399,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
         onTap: () => openExportScreen(context),
       ),
     ]);
-    final link = _group('Conexiones', [const TelegramLinkSection()]);
+    final link = _group('Conexiones', [widget.connection]);
     return LayoutBuilder(builder: (context, box) {
       if (box.maxWidth >= 810)
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

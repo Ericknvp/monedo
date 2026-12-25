@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
 import '../widgets/preferences_section.dart';
 
 /// Sección "Preferencias" como su propio destino del menú (escritorio).
