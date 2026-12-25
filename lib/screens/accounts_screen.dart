@@ -580,7 +580,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   final a = entry.value;
                   final color = AccountColors.forAccount(a);
                   return FadeSlideIn(
-                    delay: Duration(milliseconds: entry.key * 35),
+                    key: ValueKey(a.id),
+                    delay: Duration(milliseconds: entry.key.clamp(0, 5) * 32),
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
@@ -610,9 +611,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
                               ),
                               const SizedBox(width: 14),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
                                     Text(
                                       a.name,
                                       style: GoogleFonts.beVietnamPro(
@@ -621,46 +623,61 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    MaskedAmount(
-                                      a.balance,
-                                      style: GoogleFonts.beVietnamPro(
-                                        color: AppTheme.onSurfaceVariant,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Tooltip(
-                                message: 'Cambiar color',
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(100),
-                                  onTap: () => showAccountColorPicker(context,
-                                      account: a),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Container(
-                                      width: 16,
-                                      height: 16,
-                                      decoration: BoxDecoration(
-                                        color: color,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                            color: AppTheme.surfaceVariant),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.edit_outlined,
-                                    color: AppTheme.onSurfaceVariant, size: 18),
-                                onPressed: () => _editAccount(a),
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.delete_outline_rounded,
-                                    color: AppTheme.errorRed, size: 18),
-                                onPressed: () => _confirmDelete(a),
+                                    FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: MaskedAmount(a.balance,
+                                            animate:
+                                                !MediaQuery.disableAnimationsOf(
+                                                    context),
+                                            style: GoogleFonts.plusJakartaSans(
+                                                color: a.balance < 0
+                                                    ? AppTheme.errorRed
+                                                    : AppTheme.primary,
+                                                fontSize: 19,
+                                                fontWeight: FontWeight.w700))),
+                                    const SizedBox(height: 4),
+                                    Row(children: [
+                                      Icon(Icons.edit_outlined,
+                                          size: 14, color: AppTheme.secondary),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                          child: Text('Ajustar saldo',
+                                              style: TextStyle(
+                                                  color: AppTheme.secondary,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600)))
+                                    ])
+                                  ])),
+                              PopupMenuButton<String>(
+                                tooltip: 'Opciones del bolsillo',
+                                onSelected: (v) {
+                                  if (v == 'color')
+                                    showAccountColorPicker(context, account: a);
+                                  if (v == 'archive') _confirmDelete(a);
+                                  if (v == 'transfer')
+                                    showTransferSheet(context, accounts: [
+                                      a,
+                                      ...accounts
+                                          .where((item) => item.id != a.id)
+                                    ]);
+                                  if (v == 'edit') _editAccount(a);
+                                },
+                                itemBuilder: (_) => [
+                                  const PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text('Editar bolsillo')),
+                                  if (accounts.length > 1)
+                                    const PopupMenuItem(
+                                        value: 'transfer',
+                                        child: Text('Transferir desde aquí')),
+                                  const PopupMenuItem(
+                                      value: 'color',
+                                      child: Text('Cambiar color')),
+                                  const PopupMenuDivider(),
+                                  const PopupMenuItem(
+                                      value: 'archive',
+                                      child: Text('Archivar bolsillo'))
+                                ],
                               ),
                             ],
                           ),
