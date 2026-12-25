@@ -26,6 +26,8 @@ class _PressableScaleState extends State<PressableScale> {
   bool _pressed = false;
 
   void _setPressed(bool v) {
+    if (v && (widget.onTap == null || MediaQuery.disableAnimationsOf(context)))
+      return;
     if (_pressed != v) setState(() => _pressed = v);
   }
 
@@ -39,8 +41,13 @@ class _PressableScaleState extends State<PressableScale> {
       onTapCancel: () => _setPressed(false),
       child: AnimatedScale(
         scale: _pressed ? widget.scale : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
+        duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context)
+                ? 0
+                : _pressed
+                    ? 95
+                    : 155),
+        curve: Curves.easeOutCubic,
         child: widget.child,
       ),
     );

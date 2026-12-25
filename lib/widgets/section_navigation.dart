@@ -71,8 +71,9 @@ class SectionBar extends StatelessWidget {
                                                     scale: still || index != i
                                                         ? 1
                                                         : 1.09,
-                                                    duration: const Duration(
-                                                        milliseconds: 170),
+                                                    duration: Duration(
+                                                        milliseconds:
+                                                            still ? 0 : 170),
                                                     curve: Curves.easeOutCubic,
                                                     child: Icon(
                                                         index == i
@@ -86,12 +87,19 @@ class SectionBar extends StatelessWidget {
                                                                 .onSurfaceVariant)),
                                                 const SizedBox(height: 8),
                                                 Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 3),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                            horizontal: 3),
                                                     child: FittedBox(
                                                         fit: BoxFit.scaleDown,
-                                                        child: Text(items[i].$3,
+                                                        child: AnimatedDefaultTextStyle(
+                                                            duration: Duration(
+                                                                milliseconds:
+                                                                    still
+                                                                        ? 0
+                                                                        : 160),
+                                                            child: Text(
+                                                                items[i].$3),
                                                             style: TextStyle(
                                                                 fontSize: 12,
                                                                 fontWeight: index ==
