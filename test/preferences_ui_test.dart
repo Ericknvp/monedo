@@ -65,7 +65,7 @@ void main() {
       }
       await tester.tap(find.byIcon(Icons.edit_outlined).first);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'demo');
+      await tester.enterText(find.byType(TextField).last, 'demo');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No se guardó el nombre'), findsOneWidget);

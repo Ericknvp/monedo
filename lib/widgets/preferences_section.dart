@@ -1,3 +1,4 @@
+import 'organizer_filters.dart';
 import '../screens/recurring_transactions_screen.dart';
 import '../utils/balance_visibility.dart';
 import '../utils/modal_motion.dart';
@@ -54,6 +55,13 @@ class PreferencesSection extends StatefulWidget {
 }
 
 class _PreferencesSectionState extends State<PreferencesSection> {
+  final _query = TextEditingController();
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
   late final _authService = widget.auth ?? AuthService();
   late Currency _currency = CurrencyFormatter.current;
   bool _savingCurrency = false;
@@ -422,34 +430,72 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       ),
     ]);
     final link = _group('Conexiones', Icons.link_rounded, [widget.connection]);
-    return LayoutBuilder(builder: (context, box) {
-      if (box.maxWidth >= 810)
-        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Column(children: [profile, gap, personal])),
-          const SizedBox(width: 18),
-          Expanded(
-              child: Column(children: [
-            finance,
-            gap,
-            data,
-            gap,
-            link,
-            if (widget.help != null) ...[gap, widget.help!]
-          ]))
+    final terms = searchKey(_query.text).split(RegExp(r'\s+'));
+    final groups = <Widget, String>{
+      profile: 'cuenta seguridad usuario perfil nombre editar ' +
+          (_authService.hasPasswordProvider ? 'cambiar contraseña clave' : ''),
+      finance: 'organización movimientos recurrentes repetir automáticos ' +
+          (widget.showQuickLinks
+              ? 'mis bolsillos mis categorías presupuestos límites'
+              : ''),
+      personal:
+          'personalización apariencia tema claro oscuro sistema moneda divisa formato ' +
+              (widget.showReminders
+                  ? 'recordarme registrar gastos recordatorios hora notificaciones'
+                  : ''),
+      data:
+          'datos privacidad ocultar saldos revisar auditoría exportar excel csv',
+      link: 'conexiones telegram vincular bot',
+      if (widget.help != null)
+        widget.help!:
+            'ayuda soporte acerca de monedo correo id versión licencias instagram creador contacto problema',
+    };
+    final results = groups.entries
+        .where((entry) => terms.every(searchKey(entry.value).contains))
+        .map((e) => e.key)
+        .toList();
+    Widget stack(Iterable<Widget> list) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, item) in list.indexed) ...[if (i > 0) gap, item]
         ]);
-      return Column(children: [
-        profile,
-        gap,
-        finance,
-        gap,
-        personal,
-        gap,
-        data,
-        gap,
-        link,
-        if (widget.help != null) ...[gap, widget.help!]
-      ]);
-    });
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+          controller: _query,
+          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+              hintText: 'Buscar en ajustes',
+              prefixIcon: const Icon(Icons.search_rounded),
+              filled: true,
+              fillColor: AppTheme.surfaceContainerLowest,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: AppTheme.surfaceVariant)),
+              suffixIcon: _query.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpiar búsqueda',
+                      onPressed: () {
+                        setState(_query.clear);
+                        FocusScope.of(context).unfocus();
+                      },
+                      icon: const Icon(Icons.close_rounded)))),
+      gap,
+      LayoutBuilder(builder: (context, box) {
+        if (results.isEmpty)
+          return const NoMatches(
+              'No hay ajustes con ese nombre. Prueba con «tema» o «saldo».');
+        if (box.maxWidth < 810 || results.length == 1) return stack(results);
+        final left = results.length == groups.length
+            ? [profile, personal, if (widget.help != null) widget.help!]
+            : [for (int i = 0; i < results.length; i += 2) results[i]];
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: stack(left)),
+          const SizedBox(width: 18),
+          Expanded(child: stack(results.where((item) => !left.contains(item))))
+        ]);
+      })
+    ]);
   }
 
   Widget _appearanceSection() {
