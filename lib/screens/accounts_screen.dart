@@ -76,129 +76,154 @@ Future<void> showEditAccountDialog(
       text: CurrencyFormatter.formatNumber(account.balance));
   String? nameError;
   String? balanceError;
+  bool checking = false;
+  late ModalRoute<dynamic> dialogRoute;
   final result = await showDialog<(String, double)>(
     context: context,
     animationStyle: modalMotion(context),
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        scrollable: true,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        backgroundColor: AppTheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Editar bolsillo',
-            style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary, fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppTextField(
-              controller: nameCtrl,
-              label: 'Nombre del bolsillo',
-              textInputAction: TextInputAction.next,
-              errorText: nameError,
-              onChanged: (_) {
-                if (nameError != null) setState(() => nameError = null);
-              },
-              icon: Icons.badge_outlined,
-              textCapitalization: TextCapitalization.sentences,
+    builder: (ctx) {
+      dialogRoute = ModalRoute.of(ctx)!;
+      return StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          scrollable: true,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          backgroundColor: AppTheme.surfaceContainerLowest,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Editar bolsillo',
+              style: GoogleFonts.plusJakartaSans(
+                  color: AppTheme.primary, fontWeight: FontWeight.w700)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTextField(
+                controller: nameCtrl,
+                label: 'Nombre del bolsillo',
+                textInputAction: TextInputAction.next,
+                errorText: nameError,
+                onChanged: (_) {
+                  if (nameError != null) setState(() => nameError = null);
+                },
+                icon: Icons.badge_outlined,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              const SizedBox(height: 14),
+              AppTextField(
+                controller: balanceCtrl,
+                label: 'Saldo actual',
+                onChanged: (_) {
+                  if (balanceError != null) setState(() => balanceError = null);
+                },
+                icon: Icons.payments_outlined,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [AmountInputFormatter()],
+                errorText: balanceError,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Escribe el saldo final del bolsillo. El ajuste quedará en el historial sin contar como ingreso o gasto.',
+                style: GoogleFonts.beVietnamPro(
+                    color: AppTheme.onSurfaceVariant,
+                    fontSize: 13,
+                    height: 1.45),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancelar',
+                  style: TextStyle(color: AppTheme.onSurfaceVariant)),
             ),
-            const SizedBox(height: 14),
-            AppTextField(
-              controller: balanceCtrl,
-              label: 'Saldo actual',
-              onChanged: (_) {
-                if (balanceError != null) setState(() => balanceError = null);
+            ElevatedButton(
+              onPressed: () async {
+                if (checking) return;
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty) {
+                  setState(() => nameError = 'Ponle un nombre al bolsillo');
+                  return;
+                }
+                final parsed = CurrencyFormatter.parse(balanceCtrl.text.trim());
+                if (parsed == null ||
+                    !parsed.isFinite ||
+                    parsed.abs() > 45035996273704) {
+                  setState(() => balanceError = 'Ingresa un monto válido');
+                  return;
+                }
+                setState(() => checking = true);
+                try {
+                  final duplicate = name != account.name &&
+                      await accountService.nameExists(account.userId, name,
+                          excludeId: account.id);
+                  if (!ctx.mounted) return;
+                  if (duplicate) {
+                    setState(() => nameError = 'Ya existe un bolsillo "$name"');
+                    return;
+                  }
+                  if (cents(parsed) != cents(account.balance)) {
+                    final confirmed = await showDialog<bool>(
+                      context: ctx,
+                      animationStyle: modalMotion(ctx),
+                      builder: (confirmCtx) => AlertDialog(
+                        backgroundColor: AppTheme.surfaceContainerLowest,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20)),
+                        title: Text('¿Confirmar cambio de saldo?',
+                            style: GoogleFonts.plusJakartaSans(
+                                color: AppTheme.primary,
+                                fontWeight: FontWeight.w700)),
+                        content: Text(
+                          'El saldo de "$name" cambiará de '
+                          '${CurrencyFormatter.format(account.balance)} a '
+                          '${CurrencyFormatter.format(parsed)}.',
+                          style: GoogleFonts.beVietnamPro(
+                              color: AppTheme.onSurfaceVariant),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(confirmCtx, false),
+                            child: Text('Cancelar',
+                                style: TextStyle(
+                                    color: AppTheme.onSurfaceVariant)),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.pop(confirmCtx, true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.successFixed,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: const Text('Actualizar saldo'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (!ctx.mounted || confirmed != true) return;
+                  }
+                  Navigator.pop(ctx, (name, parsed));
+                } catch (_) {
+                  if (ctx.mounted)
+                    setState(() => nameError =
+                        'No se pudo verificar el nombre. Inténtalo de nuevo.');
+                } finally {
+                  if (ctx.mounted) setState(() => checking = false);
+                }
               },
-              icon: Icons.payments_outlined,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [AmountInputFormatter()],
-              errorText: balanceError,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Escribe el saldo final del bolsillo. El ajuste quedará en el historial sin contar como ingreso o gasto.',
-              style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.onSurfaceVariant, fontSize: 13, height: 1.45),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.successFixed,
+                shape: const StadiumBorder(),
+              ),
+              child: Text(checking ? 'Verificando…' : 'Guardar'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancelar',
-                style: TextStyle(color: AppTheme.onSurfaceVariant)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) {
-                setState(() => nameError = 'Ponle un nombre al bolsillo');
-                return;
-              }
-              final parsed = CurrencyFormatter.parse(balanceCtrl.text.trim());
-              if (parsed == null) {
-                setState(() => balanceError = 'Ingresa un monto válido');
-                return;
-              }
-              final duplicate = name != account.name &&
-                  await accountService.nameExists(account.userId, name,
-                      excludeId: account.id);
-              if (!ctx.mounted) return;
-              if (duplicate) {
-                setState(() => nameError = 'Ya existe un bolsillo "$name"');
-                return;
-              }
-              if (parsed != account.balance) {
-                final confirmed = await showDialog<bool>(
-                  context: ctx,
-                  animationStyle: modalMotion(ctx),
-                  builder: (confirmCtx) => AlertDialog(
-                    backgroundColor: AppTheme.surfaceContainerLowest,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                    title: Text('¿Confirmar cambio de saldo?',
-                        style: GoogleFonts.plusJakartaSans(
-                            color: AppTheme.primary,
-                            fontWeight: FontWeight.w700)),
-                    content: Text(
-                      'El saldo de "$name" cambiará de '
-                      '${CurrencyFormatter.format(account.balance)} a '
-                      '${CurrencyFormatter.format(parsed)}.',
-                      style: GoogleFonts.beVietnamPro(
-                          color: AppTheme.onSurfaceVariant),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(confirmCtx, false),
-                        child: Text('Cancelar',
-                            style: TextStyle(color: AppTheme.onSurfaceVariant)),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(confirmCtx, true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.successFixed,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: const Text('Actualizar saldo'),
-                      ),
-                    ],
-                  ),
-                );
-                if (!ctx.mounted || confirmed != true) return;
-              }
-              Navigator.pop(ctx, (name, parsed));
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.successFixed,
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    ),
+      );
+    },
   );
+  await dialogRoute.completed;
+  nameCtrl.dispose();
+  balanceCtrl.dispose();
   if (result != null) {
     final (name, balance) = result;
     try {
