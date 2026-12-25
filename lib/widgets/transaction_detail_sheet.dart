@@ -1,3 +1,4 @@
+import '../screens/add_transaction_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/account.dart';
@@ -22,6 +23,9 @@ Future<void> showTransactionDetail(
   GoalService? service,
 }) {
   final view = MovementReceipt(
+      onCopy: transaction.template == null
+          ? null
+          : () => openAddTransaction(context, templateSource: transaction),
       transaction: transaction,
       onEdit: onEdit,
       onDelete: onDelete,
@@ -48,12 +52,14 @@ Future<void> showTransactionDetail(
 class MovementReceipt extends StatefulWidget {
   final TransactionModel transaction;
   final VoidCallback onEdit;
+  final VoidCallback? onCopy;
   final Future<bool> Function() onDelete;
   final GoalService service;
   const MovementReceipt(
       {super.key,
       required this.transaction,
       required this.onEdit,
+      this.onCopy,
       required this.onDelete,
       required this.service});
   @override
@@ -338,7 +344,23 @@ class _MovementReceiptState extends State<MovementReceipt> {
                           if (error != null)
                             Text(error!,
                                 style: TextStyle(color: AppTheme.errorRed)),
-                          const SizedBox(height: 18),
+                          if (widget.onCopy != null)
+                            Padding(
+                                padding: const EdgeInsets.only(top: 14),
+                                child: OutlinedButton.icon(
+                                    icon: const Icon(Icons.copy_all_rounded,
+                                        size: 18),
+                                    label: const Text('Usar como plantilla'),
+                                    onPressed: deleting
+                                        ? null
+                                        : () {
+                                            if (ModalRoute.of(context)
+                                                    ?.isCurrent !=
+                                                true) return;
+                                            Navigator.pop(context);
+                                            widget.onCopy!();
+                                          })),
+                          const SizedBox(height: 12),
                           if (goal?.archived != true)
                             Row(children: [
                               Expanded(
