@@ -120,89 +120,95 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     String? error;
     bool saving = false;
 
+    Future<dynamic>? closed;
     final newUsername = await showDialog<String>(
       context: context,
       animationStyle: modalMotion(context),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => PopScope(
-            canPop: !saving,
-            child: AlertDialog(
-              scrollable: true,
-              backgroundColor: AppTheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              title: Text(
-                'Cambiar nombre de usuario',
-                style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700, color: AppTheme.primary),
-              ),
-              content: AppTextField(
-                controller: controller,
-                label: 'Nombre de usuario',
-                icon: Icons.alternate_email_rounded,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                errorText: error,
-                onChanged: (_) {
-                  if (error != null) setDialogState(() => error = null);
-                },
-              ),
-              actions: [
-                TextButton(
-                  onPressed: saving ? null : () => Navigator.pop(ctx),
-                  child: Text('Cancelar',
-                      style: TextStyle(color: AppTheme.onSurfaceVariant)),
+      builder: (ctx) {
+        closed = ModalRoute.of(ctx)?.completed;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => PopScope(
+              canPop: !saving,
+              child: AlertDialog(
+                scrollable: true,
+                backgroundColor: AppTheme.surfaceContainerLowest,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
+                title: Text(
+                  'Cambiar nombre de usuario',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w700, color: AppTheme.primary),
                 ),
-                ElevatedButton(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          final trimmed = controller.text.trim();
-                          if (trimmed.isEmpty) {
-                            setDialogState(
-                                () => error = 'Ingresa un nombre de usuario');
-                            return;
-                          }
-                          if (trimmed == _username) {
-                            Navigator.pop(ctx);
-                            return;
-                          }
-                          setDialogState(() => saving = true);
-                          String? result;
-                          try {
-                            result = await _authService.updateUsername(trimmed);
-                          } catch (_) {
-                            result =
-                                'No se guardó el nombre. Revisa la conexión.';
-                          }
-                          if (!ctx.mounted) return;
-                          if (result != null) {
-                            setDialogState(() {
-                              saving = false;
-                              error = result;
-                            });
-                            return;
-                          }
-                          if (ctx.mounted) Navigator.pop(ctx, trimmed);
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.successFixed,
-                    foregroundColor: Colors.white,
-                    shape: const StadiumBorder(),
+                content: AppTextField(
+                  controller: controller,
+                  label: 'Nombre de usuario',
+                  icon: Icons.alternate_email_rounded,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  errorText: error,
+                  onChanged: (_) {
+                    if (error != null) setDialogState(() => error = null);
+                  },
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: saving ? null : () => Navigator.pop(ctx),
+                    child: Text('Cancelar',
+                        style: TextStyle(color: AppTheme.onSurfaceVariant)),
                   ),
-                  child: saving
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Text('Guardar'),
-                ),
-              ],
-            )),
-      ),
+                  ElevatedButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final trimmed = controller.text.trim();
+                            if (trimmed.isEmpty) {
+                              setDialogState(
+                                  () => error = 'Ingresa un nombre de usuario');
+                              return;
+                            }
+                            if (trimmed == _username) {
+                              Navigator.pop(ctx);
+                              return;
+                            }
+                            setDialogState(() => saving = true);
+                            String? result;
+                            try {
+                              result =
+                                  await _authService.updateUsername(trimmed);
+                            } catch (_) {
+                              result =
+                                  'No se guardó el nombre. Revisa la conexión.';
+                            }
+                            if (!ctx.mounted) return;
+                            if (result != null) {
+                              setDialogState(() {
+                                saving = false;
+                                error = result;
+                              });
+                              return;
+                            }
+                            if (ctx.mounted) Navigator.pop(ctx, trimmed);
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.successFixed,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: saving
+                        ? const SizedBox(
+                            height: 16,
+                            width: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Guardar'),
+                  ),
+                ],
+              )),
+        );
+      },
     );
+    await closed;
     controller.dispose();
 
     if (newUsername == null || !mounted) return;
@@ -238,22 +244,24 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     }
   }
 
-  Widget _group(String name, List<Widget> items) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          border: Border.all(color: AppTheme.surfaceVariant),
-          color: AppTheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(name,
-            style: GoogleFonts.plusJakartaSans(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.primary)),
-        const SizedBox(height: 12),
-        ...items
-      ]));
+  Widget _group(String name, List<Widget> items) => Material(
+      color: AppTheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppTheme.surfaceVariant)),
+      child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name,
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary)),
+            const SizedBox(height: 12),
+            ...items
+          ])));
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
