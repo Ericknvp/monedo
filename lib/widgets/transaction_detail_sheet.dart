@@ -228,7 +228,7 @@ class _MovementReceiptState extends State<MovementReceipt> {
                                               style: TextStyle(
                                                   fontWeight: FontWeight.w600,
                                                   color: AppTheme.primary))),
-                                      const BalanceVisibilityToggle(
+                                      BalanceVisibilityToggle(
                                           color: AppTheme.secondary)
                                     ]),
                                     const SizedBox(height: 14),
