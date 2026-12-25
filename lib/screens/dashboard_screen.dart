@@ -339,8 +339,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               CoachStep(
                 key: OnboardingTargets.createGoal,
                 title: 'Crea tu primera meta',
-                description: 'Ponle un nombre, un monto objetivo y una fecha: '
-                    'llevamos el progreso por ti.',
+                description:
+                    'Elige el monto y, si quieres, una fecha para ver cuánto ahorrar cada mes.',
                 align: ContentAlign.top,
               ),
             ];
@@ -873,9 +873,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           borderRadius: BorderRadius.circular(20),
           onTap: () => setState(() => _selectedIndex = 3),
           child: _statSegment(
-            goals.isEmpty
-                ? 'Crear meta'
-                : '${(avgProgress * 100).toStringAsFixed(0)}%',
+            goals.isEmpty ? 'Crear meta' : '${(avgProgress * 100).floor()}%',
             goals.isEmpty
                 ? 'Metas de ahorro'
                 : '${goals.length} ${goals.length == 1 ? 'meta activa' : 'metas activas'}',
