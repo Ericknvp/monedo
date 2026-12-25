@@ -91,25 +91,44 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     });
   }
 
-  Future<void> _toggleReminder(bool value) async {
-    if (value) await NotificationService().requestPermission();
-    if (!mounted) return;
-    setState(() => _reminderEnabled = value);
-    await ExpenseReminderService()
-        .setPreference(enabled: value, time: _reminderTime);
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    await ExpenseReminderService().evaluate(userId);
+  Future<void> _saveReminder(bool enabled, TimeOfDay time,
+      {bool request = false}) async {
+    if (_loadingReminder) return;
+    setState(() => _loadingReminder = true);
+    try {
+      if (request && !await NotificationService().requestPermission()) {
+        if (mounted)
+          showAppToast(context,
+              message:
+                  'Permite las notificaciones de Monedo en Android para activar el recordatorio.');
+        return;
+      }
+      if (!mounted) return;
+      final service = ExpenseReminderService();
+      final id = FirebaseAuth.instance.currentUser?.uid ?? '';
+      await service.setPreference(enabled: enabled, time: time);
+      if (mounted)
+        setState(() {
+          _reminderEnabled = enabled;
+          _reminderTime = time;
+        });
+      await service.evaluate(id);
+    } catch (_) {
+      if (mounted)
+        showAppToast(context,
+            message: 'No se pudo guardar el recordatorio. Inténtalo de nuevo.');
+    } finally {
+      if (mounted) setState(() => _loadingReminder = false);
+    }
   }
 
+  Future<void> _toggleReminder(bool value) =>
+      _saveReminder(value, _reminderTime, request: value);
   Future<void> _pickReminderTime() async {
     final picked =
         await showTimePicker(context: context, initialTime: _reminderTime);
-    if (picked == null || !mounted) return;
-    setState(() => _reminderTime = picked);
-    await ExpenseReminderService()
-        .setPreference(enabled: _reminderEnabled, time: picked);
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    await ExpenseReminderService().evaluate(userId);
+    if (picked != null && mounted)
+      await _saveReminder(_reminderEnabled, picked);
   }
 
   Future<void> _loadUsername() async {
@@ -629,9 +648,9 @@ class _PreferencesSectionState extends State<PreferencesSection> {
             const SizedBox(height: 10),
             InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: _pickReminderTime,
+              onTap: _loadingReminder ? null : _pickReminderTime,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -640,7 +659,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                     const SizedBox(width: 8),
                     Flexible(
                         child: Text(
-                            'Todos los días a las ' +
+                            'Si aún no registraste movimientos a las ' +
                                 _reminderTime.format(context),
                             style: GoogleFonts.beVietnamPro(
                                 color: AppTheme.secondary,
