@@ -1,3 +1,4 @@
+import '../widgets/desktop_sidebar.dart';
 import '../utils/modal_motion.dart';
 import '../widgets/section_navigation.dart';
 import '../utils/money.dart';
@@ -148,18 +149,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     'Presupuestos',
     'Preferencias',
     'Acerca de',
-  ];
-
-  static const _navItems = [
-    (Icons.dashboard_rounded, 'Vista general'),
-    (Icons.receipt_long_rounded, 'Movimientos'),
-    (Icons.analytics_rounded, 'Estadísticas'),
-    (Icons.savings_rounded, 'Metas'),
-    (Icons.account_balance_wallet_outlined, 'Mis bolsillos'),
-    (Icons.category_outlined, 'Mis categorías'),
-    (Icons.pie_chart_outline_rounded, 'Presupuestos'),
-    (Icons.tune_rounded, 'Preferencias'),
-    (Icons.person_outline_rounded, 'Acerca de'),
   ];
 
   @override
@@ -490,179 +479,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildSidebar() {
-    return Container(
+  Widget _buildSidebar() => DesktopSidebar(
       key: _tourNavKey,
-      width: 248,
-      decoration: const BoxDecoration(
-        color: AppTheme.navyFixed,
-        border: Border(right: BorderSide(color: Colors.white10)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Brand
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/images/logomonedo_new.png',
-                  width: 36,
-                  height: 36,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Monedo',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          Expanded(
-              child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  children: [
-                for (final e in _navItems.asMap().entries) ...[
-                  if ([0, 4, 7].contains(e.key))
-                    Padding(
-                        padding:
-                            EdgeInsets.fromLTRB(14, e.key == 0 ? 0 : 22, 8, 10),
-                        child: Text(
-                            e.key == 0
-                                ? 'Resumen'
-                                : e.key == 4
-                                    ? 'Organización'
-                                    : 'Cuenta',
-                            style: GoogleFonts.beVietnamPro(
-                                color: AppTheme.onPrimaryFixedVariant,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600))),
-                  _sidebarItem(e.value.$1, e.value.$2, e.key)
-                ]
-              ])),
-          // User footer
-          Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.secondaryFixed,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      ((_currentUser?.username.isNotEmpty ?? false)
-                              ? _currentUser!.username
-                              : 'U')
-                          .characters
-                          .first
-                          .toUpperCase(),
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppTheme.onSecondaryFixed,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _currentUser != null
-                        ? '@${_currentUser!.username}'
-                        : 'Usuario',
-                    style: GoogleFonts.beVietnamPro(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.logout_rounded,
-                      color: AppTheme.onPrimaryFixedVariant, size: 18),
-                  tooltip: 'Cerrar sesión',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () async {
-                    if (await _confirmLogout() == true) _logout();
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-
-  Widget _sidebarItem(IconData icon, String label, int index) {
-    final selected = _selectedIndex == index;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final tint = selected
-        ? AppTheme.secondaryFixed
-        : Colors.white.withValues(alpha: .85);
-    return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Semantics(
-            selected: selected,
-            button: true,
-            child: Material(
-                animationDuration: Duration(milliseconds: still ? 0 : 180),
-                color: selected
-                    ? AppTheme.secondaryFixed.withValues(alpha: .13)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(13),
-                child: InkWell(
-                    onTap: () => _setIndex(index),
-                    hoverColor: Colors.white10,
-                    focusColor: Colors.white12,
-                    borderRadius: BorderRadius.circular(13),
-                    child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 13),
-                        child: Row(children: [
-                          AnimatedSlide(
-                              offset: Offset(!still && selected ? 0.1 : 0, 0),
-                              duration: const Duration(milliseconds: 170),
-                              curve: Curves.easeOutCubic,
-                              child: Icon(icon, size: 21, color: tint)),
-                          const SizedBox(width: 14),
-                          Expanded(
-                              child: Text(label,
-                                  style: GoogleFonts.beVietnamPro(
-                                      fontSize: 14,
-                                      color: tint,
-                                      fontWeight: selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500))),
-                          AnimatedScale(
-                              scale: selected ? 1 : 0,
-                              duration: Duration(milliseconds: still ? 0 : 180),
-                              curve: Curves.easeOutCubic,
-                              child: const Icon(Icons.circle,
-                                  size: 7, color: AppTheme.secondaryFixed))
-                        ]))))));
-  }
-
+      index: _selectedIndex,
+      username: _currentUser?.username ?? 'Usuario',
+      onSelect: _setIndex,
+      onLogout: () async {
+        if (await _confirmLogout() == true && mounted) await _logout();
+      });
   Widget _buildDesktopHeader(String userId) {
     final now = DateTime.now();
     const months = [
