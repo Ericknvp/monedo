@@ -100,7 +100,7 @@ Future<void> _openDetailScreen(
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withValues(alpha: 0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) => TransactionsDetailScreen(
         title: title,
         subtitle: subtitle,

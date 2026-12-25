@@ -35,7 +35,7 @@ Future<void> openAddTransaction(
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withValues(alpha: 0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) =>
           AddTransactionScreen(transaction: transaction, isDialog: true),
       transitionBuilder: revealDialog,

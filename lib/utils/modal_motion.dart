@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+Duration dialogDuration(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
 AnimationStyle modalMotion(BuildContext context, {bool sheet = false}) {
   if (MediaQuery.disableAnimationsOf(context))
     return AnimationStyle.noAnimation;
@@ -13,8 +17,7 @@ AnimationStyle modalMotion(BuildContext context, {bool sheet = false}) {
 Widget revealDialog(BuildContext context, Animation<double> animation,
     Animation<double> secondary, Widget child) {
   final fade = animation.drive(CurveTween(curve: Curves.easeOutQuad));
-  if (MediaQuery.disableAnimationsOf(context))
-    return FadeTransition(opacity: fade, child: child);
+  if (MediaQuery.disableAnimationsOf(context)) return child;
   final position = animation.drive(CurveTween(curve: Curves.easeOutCubic));
   return FadeTransition(
       opacity: fade,

@@ -38,7 +38,7 @@ Future<String?> showAddCategorySheet(
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withOpacity(0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) => _AddCategorySheet(
         userId: userId,
         existingNames: existingNames,
@@ -79,7 +79,7 @@ Future<void> openCategoriesScreen(BuildContext context) {
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withOpacity(0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) => const CategoriesScreen(isDialog: true),
       transitionBuilder: revealDialog,
     );

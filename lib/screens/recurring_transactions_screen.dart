@@ -70,7 +70,7 @@ Future<void> openRecurringTransactionsScreen(BuildContext context) {
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withOpacity(0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) =>
           const RecurringTransactionsScreen(isDialog: true),
       transitionBuilder: revealDialog,

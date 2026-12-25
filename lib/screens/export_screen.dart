@@ -24,7 +24,7 @@ Future<void> openExportScreen(BuildContext context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withOpacity(0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) =>
           ExportScreen(isDialog: true, selection: selection),
       transitionBuilder: revealDialog,

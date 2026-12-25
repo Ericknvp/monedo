@@ -299,7 +299,7 @@ Future<void> openAccountsScreen(BuildContext context) {
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withValues(alpha: 0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) => const AccountsScreen(isDialog: true),
       transitionBuilder: revealDialog,
     );

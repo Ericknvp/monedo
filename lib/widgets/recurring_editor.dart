@@ -61,7 +61,7 @@ Future<void> showRecurringEditor(
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: Colors.black.withValues(alpha: 0.55),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: dialogDuration(context),
       pageBuilder: (_, __, ___) => _RecurringEditorBody(
         userId: userId,
         current: current,
