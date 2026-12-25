@@ -629,11 +629,18 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
         );
       }
       if (_selectedColor != null) {
-        await _colorService.setColor(
-          userId: widget.userId,
-          category: name,
-          color: _selectedColor!,
-        );
+        try {
+          await _colorService.setColor(
+            userId: widget.userId,
+            category: name,
+            color: _selectedColor!,
+          );
+        } catch (_) {
+          if (mounted)
+            showAppToast(context,
+                message:
+                    'Categoría guardada. Toca su icono para volver a elegir el color.');
+        }
       }
       if (mounted) Navigator.pop(context, name);
     } catch (_) {
