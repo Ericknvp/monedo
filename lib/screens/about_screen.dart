@@ -68,21 +68,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: EdgeInsets.all(isDesktop ? 28 : 14),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: isDesktop ? 1120 : 640),
+          constraints: BoxConstraints(maxWidth: isDesktop ? 1120 : 640),
           child: Column(
             children: [
               _buildUpdateBanner(),
               PreferencesSection(
                   onUsernameChanged: widget.onUsernameChanged,
                   showQuickLinks: !isDesktop,
-// Support card
+                  // Support card
                   help: SettingsHelp(
                       userId: FirebaseAuth.instance.currentUser?.uid ?? '',
                       joined: widget.memberSince == null
                           ? null
                           : _formatFullDate(widget.memberSince!))),
               const SizedBox(height: 16),
-// Herramientas de prueba: solo visibles para la cuenta de
+              // Herramientas de prueba: solo visibles para la cuenta de
               // pruebas del equipo (ver [_kTestAccountEmail]), nunca para
               // otros usuarios.
               if (FirebaseAuth.instance.currentUser?.email ==
