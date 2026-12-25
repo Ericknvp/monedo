@@ -1,3 +1,4 @@
+import 'account_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/money.dart';
 import '../models/goal.dart';
@@ -10,6 +11,7 @@ class GoalService {
       : _firestore = db ?? FirebaseFirestore.instance,
         _transactionService = TransactionService(db: db);
   final FirebaseFirestore _firestore;
+  late final accounts = AccountService(db: _firestore);
   final TransactionService _transactionService;
   final GoalMilestoneService _milestoneService = GoalMilestoneService();
 

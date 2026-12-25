@@ -24,6 +24,7 @@ class GoalOperation extends StatefulWidget {
 }
 
 class _GoalOperationState extends State<GoalOperation> {
+  late final accounts = widget.service.accounts.getAccounts(widget.goal.userId);
   final ctrl = TextEditingController();
   final focus = FocusNode();
   bool busy = false;
@@ -154,6 +155,16 @@ class _GoalOperationState extends State<GoalOperation> {
                               inputFormatters: [AmountInputFormatter()],
                               onChanged: (_) => setState(() => error = null)),
                           if (!BalanceVisibility.hidden)
+                            Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text(
+                                    saving
+                                        ? 'Porcentaje de lo que falta'
+                                        : 'Porcentaje del ahorro disponible',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.onSurfaceVariant))),
+                          if (!BalanceVisibility.hidden)
                             Wrap(spacing: 7, children: [
                               for (final percent in [25, 50, 100])
                                 if (percent == 100 ||
@@ -174,6 +185,10 @@ class _GoalOperationState extends State<GoalOperation> {
                           const SizedBox(height: 12),
                           if (!purchase)
                             AccountPickerField(
+                                owner: g.userId,
+                                source: accounts,
+                                balanceDelta:
+                                    valid ? (saving ? -value : value) : null,
                                 selectedAccountId: accountId,
                                 label: saving
                                     ? 'Bolsillo de origen'
