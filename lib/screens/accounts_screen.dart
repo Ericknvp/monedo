@@ -448,6 +448,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
     return StreamBuilder<List<AccountModel>>(
       stream: _records,
       builder: (context, snap) {
+        if (snap.hasError)
+          return const Center(
+              child: Text('No se pudieron cargar tus bolsillos.'));
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
         final all = snap.data ?? [];
         final accounts = all.where((a) => !a.archived).toList();
         final archived = all.where((a) => a.archived).toList();
@@ -513,44 +518,21 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
+              const SizedBox(height: 16),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.icon(
+                    onPressed: () =>
+                        showAddAccountSheet(context, userId: _userId),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Nuevo bolsillo')),
+                if (accounts.length >= 2)
+                  OutlinedButton.icon(
                       onPressed: () =>
-                          showAddAccountSheet(context, userId: _userId),
-                      icon: const Icon(Icons.add_rounded, size: 20),
-                      label: const Text('Nuevo bolsillo'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.successFixed,
-                        foregroundColor: Colors.white,
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                  if (accounts.length >= 2) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () =>
-                            showTransferSheet(context, accounts: accounts),
-                        icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                        label: const Text('Transferir'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.primary,
-                          side: BorderSide(color: AppTheme.outlineVariant),
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 28),
+                          showTransferSheet(context, accounts: accounts),
+                      icon: const Icon(Icons.swap_horiz_rounded),
+                      label: const Text('Transferir'))
+              ]),
+              const SizedBox(height: 20),
               if (archived.isNotEmpty)
                 ExpansionTile(
                     title: const Text('Bolsillos archivados'),
