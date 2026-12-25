@@ -1,3 +1,4 @@
+import '../widgets/organizer_filters.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '../utils/modal_motion.dart';
 import '../widgets/masked_balance.dart';
@@ -160,14 +161,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   bool _matchesSearch(TransactionModel t) {
-    if (_searchQuery.isEmpty) return true;
-    final q = _searchQuery.toLowerCase();
-    return t.category.toLowerCase().contains(q) ||
-        t.kindLabel.toLowerCase().contains(q) ||
-        t.title.toLowerCase().contains(q) ||
-        (t.note?.toLowerCase().contains(q) ?? false);
+    final text =
+        searchKey([t.title, t.category, t.kindLabel, t.note ?? ''].join(' '));
+    return _searchTerms.every(text.contains);
   }
 
+  List<String> _searchTerms = const [];
   bool _matchesCategoryFilter(TransactionModel t) {
     if (_selectedCategories.isEmpty) return true;
     return _selectedCategories.contains(t.category);
@@ -879,6 +878,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     _top();
     setState(() {
       _searchQuery = value.trim();
+      _searchTerms = searchKey(value).split(RegExp(r'\s+'));
       _currentPage = 0;
     });
   }
