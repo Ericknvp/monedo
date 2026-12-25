@@ -11,7 +11,8 @@ class FadeSlideIn extends StatefulWidget {
   final Widget child;
   final Duration delay;
 
-  const FadeSlideIn({super.key, required this.child, this.delay = Duration.zero});
+  const FadeSlideIn(
+      {super.key, required this.child, this.delay = Duration.zero});
 
   @override
   State<FadeSlideIn> createState() => _FadeSlideInState();
@@ -33,9 +34,18 @@ class _FadeSlideInState extends State<FadeSlideIn>
   @override
   void initState() {
     super.initState();
-    Future.delayed(widget.delay, () {
-      if (mounted) _controller.forward();
+    Future.delayed(
+        widget.delay > const Duration(milliseconds: 160)
+            ? const Duration(milliseconds: 160)
+            : widget.delay, () {
+      if (mounted && !_controller.isCompleted) _controller.forward();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) _controller.value = 1;
   }
 
   @override

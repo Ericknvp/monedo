@@ -124,7 +124,7 @@ class _MaskedAmountState extends State<MaskedAmount>
               maxLines: widget.maxLines,
               overflow: widget.overflow);
         }
-        if (!widget.animate) {
+        if (!widget.animate || MediaQuery.disableAnimationsOf(context)) {
           return Text(CurrencyFormatter.format(widget.amount ?? 0),
               style: widget.style,
               maxLines: widget.maxLines,
@@ -142,7 +142,7 @@ class _MaskedAmountState extends State<MaskedAmount>
             widget.style?.color ?? DefaultTextStyle.of(context).style.color;
         return TweenAnimationBuilder<double>(
           tween: Tween(begin: _from, end: _to),
-          duration: const Duration(milliseconds: 1300),
+          duration: const Duration(milliseconds: 680),
           curve: Curves.easeOutCubic,
           builder: (context, value, child) {
             return AnimatedBuilder(
