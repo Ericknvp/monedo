@@ -104,6 +104,34 @@ void main() {
       await tester.tap(find.text('Ver detalle'));
       await tester.pumpAndSettle();
       expect(find.text('Historial'), findsOneWidget);
+      await tester.ensureVisible(find.text('Aporte').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aporte').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Detalle del movimiento'), findsOneWidget);
+      await tester.ensureVisible(find.text('Editar'));
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '200');
+      await tester.ensureVisible(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      expect((await service.accounts.getAccounts('demo').first).single.balance,
+          700);
+      expect((await service.getGoals('demo').first).single.savedAmount, 200);
+      await tester.ensureVisible(find.text('Aporte').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aporte').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Deshacer'));
+      await tester.tap(find.text('Deshacer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Deshacer').last);
+      await tester.pumpAndSettle();
+      expect((await service.accounts.getAccounts('demo').first).single.balance,
+          900);
+      expect((await service.getGoals('demo').first).single.savedAmount, 0);
       await tester.tap(find.byTooltip('Cerrar').last);
       await tester.pumpAndSettle();
       await service.addGoal(goal(1000));
