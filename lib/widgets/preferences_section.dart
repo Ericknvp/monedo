@@ -22,9 +22,7 @@ import 'app_toast.dart';
 import 'change_password_dialog.dart';
 import 'telegram_link_section.dart';
 
-/// Contenido de preferencias del usuario: moneda activa y acceso a sus
-/// categorías personalizadas. Se reutiliza tanto dentro de "Ajustes"
-/// (móvil) como en su propia sección del menú (escritorio).
+/// Grupos de Ajustes compartidos por móvil y escritorio.
 class PreferencesSection extends StatefulWidget {
   /// En escritorio, "Mis bolsillos", "Mis categorías" y "Presupuestos" ya
   /// tienen su propio ítem en el menú lateral, así que aquí no se repiten.
@@ -570,6 +568,9 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       String label, IconData icon, ThemeMode value, ThemeMode current) {
     final selected = value == current;
     return Expanded(
+        child: Semantics(
+      selected: selected,
+      button: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => AppTheme.setThemeMode(value),
@@ -608,7 +609,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _reminderSection() {
@@ -659,7 +660,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                     const SizedBox(width: 8),
                     Flexible(
                         child: Text(
-                            'Si aún no registraste movimientos a las ' +
+                            'Si aún no registraste gastos a las ' +
                                 _reminderTime.format(context),
                             style: GoogleFonts.beVietnamPro(
                                 color: AppTheme.secondary,
