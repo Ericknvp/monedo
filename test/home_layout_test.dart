@@ -33,6 +33,32 @@ void main() {
       expect(taps, count + 1);
     }
   });
+  testWidgets('Las flechas del inicio recorren los bolsillos sin arrastrar',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SizedBox(
+                width: 310,
+                child: AccountsSummaryCard(
+                    onAdd: () {},
+                    accounts: List.generate(
+                        4,
+                        (i) => AccountModel(
+                            id: '$i',
+                            name: 'Cuenta $i',
+                            balance: 100,
+                            userId: 'demo',
+                            createdAt: DateTime(2026))))))));
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect(scroll.position.pixels, 0);
+    await tester.tap(find.byTooltip('Bolsillo siguiente'));
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, greaterThan(0));
+    await tester.tap(find.byTooltip('Bolsillo anterior'));
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, 0);
+  });
   for (final width in [320, 375, 412, 1024]) {
     testWidgets('Resumen a $width px con importes y nombres largos',
         (tester) async {

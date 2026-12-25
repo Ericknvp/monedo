@@ -1,3 +1,4 @@
+import 'package:monedo/models/transaction.dart';
 import 'package:monedo/widgets/budget_editor.dart';
 import 'dart:async';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -12,6 +13,39 @@ import 'package:monedo/theme/app_theme.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  test(
+      'Las plantillas no arrastran vínculos, fechas, notas ni operaciones especiales',
+      () {
+    TransactionModel sample(
+            {String? recurring,
+            String? goal,
+            bool transfer = false,
+            String? operation}) =>
+        TransactionModel(
+            id: 'id',
+            userId: 'a',
+            title: 'Pase',
+            category: 'Bus',
+            amount: 40,
+            isIncome: false,
+            date: DateTime(2025),
+            accountId: 'old',
+            note: 'Privada',
+            recurringId: recurring,
+            goalId: goal,
+            isTransfer: transfer,
+            operation: operation);
+    expect(sample().template,
+        (title: 'Pase', category: 'Bus', amount: 40.0, income: false));
+    for (final item in [
+      sample(recurring: 'a'),
+      sample(goal: 'b'),
+      sample(transfer: true),
+      sample(operation: 'adjustment')
+    ]) {
+      expect(item.template, isNull);
+    }
+  });
   for (final width in [320, 390, 1024]) {
     testWidgets('Movimientos, búsqueda, filtros y navegación a $width',
         (tester) async {
@@ -49,7 +83,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Limpiar'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'comida');
+      await tester.enterText(find.byType(TextField), 'COMIDA áNcho');
       await tester.pumpAndSettle();
       expect(find.text('14 movimientos'), findsOneWidget);
       await tester.tap(find.text('Metas'));
