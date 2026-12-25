@@ -64,11 +64,21 @@ Tipografía: **Plus Jakarta Sans** (encabezados y cuerpo) / **Be Vietnam Pro** (
    flutter run
    ```
 
-## Descargar APK última versión.
+## Última APK publicada
 
 [Descargar Monedo v2.5.0](https://github.com/Ericknvp/monedo/releases/tag/v2.5.0)
 
 ## Changelog
+
+### v3.0.0 — En preparación
+
+- Ajustes reúne cuenta, apariencia, privacidad, conexiones y ayuda. Busca por tema o abre Acerca de Monedo para consultar la versión instalada.
+- El panel, la navegación y los formularios se adaptan a móvil y escritorio. El menú lateral se puede plegar.
+- El detalle de cada movimiento muestra su efecto en el saldo. Los aportes, retiros y compras se pueden corregir desde el historial.
+- Las metas incluyen fecha objetivo, sugerencia mensual y archivo reversible.
+- Bolsillos permite ajustar el saldo e iniciar una transferencia desde el bolsillo elegido.
+- Categorías permite filtrar y recuperar categorías ocultas. Presupuestos muestra el gasto mensual y avisa de los excesos.
+- El correo de soporte permite incluir el ID de usuario de forma opcional.
 
 ### v2.5.0 — Septiembre 2026
 
