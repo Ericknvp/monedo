@@ -64,6 +64,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   ReportRange range = ReportRange.month;
   DateTime? anchor;
   bool expanded = false;
+  bool cumulative = false;
   bool hidden = false;
   String money(double amount) =>
       hidden ? BalanceVisibility.mask : CurrencyFormatter.format(amount);
@@ -462,6 +463,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         .inDays;
     final points = <ReportPoint>[];
     final datesList = <DateTime>[];
+    final running = cumulative && range != ReportRange.day;
+    int income = 0, expenses = 0;
     for (int i = 0; i < (range == ReportRange.day ? 7 : n); i++) {
       final d = range == ReportRange.day
           ? dayShift(p.start, i - 6)
@@ -469,13 +472,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       final bucket = ReportTotals(
           range == ReportRange.day ? all : data.items, d, dayShift(d, 1));
       datesList.add(d);
+      income += cents(bucket.income);
+      expenses += cents(bucket.expenses);
       points.add((
         label: range == ReportRange.month
             ? d.day.toString()
             : days[d.weekday - 1].substring(0, 2),
-        detail: '${days[d.weekday - 1]} · ${short(d)}',
-        income: bucket.income,
-        expenses: bucket.expenses
+        detail: running
+            ? 'Hasta el ' + short(d)
+            : days[d.weekday - 1] + ' · ' + short(d),
+        income: running ? units(income) : bucket.income,
+        expenses: running ? units(expenses) : bucket.expenses
       ));
     }
     return panel([
@@ -483,13 +490,27 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           range == ReportRange.day ? 'Últimos siete días' : 'Actividad diaria'),
       const SizedBox(height: 5),
       caption(dates(datesList.first, p.end)),
+      if (!hidden && range != ReportRange.day)
+        Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Wrap(spacing: 8, children: [
+              for (final total in [false, true])
+                ChoiceChip(
+                    label: Text(total ? 'Acumulado' : 'Por día'),
+                    selected: cumulative == total,
+                    showCheckmark: false,
+                    selectedColor: AppTheme.secondaryContainer,
+                    onSelected: (_) => setState(() => cumulative = total))
+            ])),
       if (hidden)
         caption('Muestra los saldos para consultar la gráfica.')
       else ...[
         ReportChart(
             key: ValueKey((range, p.start)),
             points: points,
-            action: 'Ver movimientos del día',
+            action: running
+                ? 'Ver movimientos solo de este día'
+                : 'Ver movimientos del día',
             onOpen: (i) {
               final date = datesList[i];
               openDayTransactionsScreen(context,
@@ -507,7 +528,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         if (peak > 0) ...[
           const Divider(height: 26),
           caption(
-              'En las ocho semanas hasta el ${short(dayShift(p.end, -1))}, el mayor gasto medio fue en ${days[totals.indexOf(peak)]} · ${money(peak / 800)}.')
+              'En las ocho semanas hasta el ${short(dayShift(p.end, -1))}, el día con mayor gasto promedio fue el ${days[totals.indexOf(peak)]} · ${money(units(peak) / 8)}.')
         ]
       ]
     ]);
@@ -539,7 +560,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             action: 'Ver este mes',
             onOpen: (i) {
               change(ReportRange.month, DateTime(first.year, first.month + i));
-              if (scroll.hasClients)
+              if (scroll.hasClients &&
+                  MediaQuery.disableAnimationsOf(context)) {
+                scroll.jumpTo(0);
+              } else if (scroll.hasClients)
                 scroll.animateTo(0,
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutCubic);
