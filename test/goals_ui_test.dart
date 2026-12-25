@@ -78,6 +78,29 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(find.text('Aportar'), findsOneWidget);
+      await service.accounts
+          .addAccount(userId: 'demo', name: 'Efectivo', initialBalance: 900);
+      await tester.ensureVisible(find.text('Aportar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aportar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('25 %'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(DropdownButton<String>).first);
+      await tester.tap(find.byType(DropdownButton<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Efectivo').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Saldo del bolsillo después'), findsOneWidget);
+      await tester.ensureVisible(find.text('Aportar').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aportar').last);
+      await tester.pumpAndSettle();
+      expect((await service.accounts.getAccounts('demo').first).single.balance,
+          650);
+      expect((await service.getGoals('demo').first).single.savedAmount, 250);
+      await tester.ensureVisible(find.text('Ver detalle'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ver detalle'));
       await tester.pumpAndSettle();
       expect(find.text('Historial'), findsOneWidget);
