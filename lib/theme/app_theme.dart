@@ -256,6 +256,28 @@ class AppTheme {
   static ThemeData get lightTheme => _theme(dark: false);
   static ThemeData get darkTheme => _theme(dark: true);
 
+  static Widget _buttonFeedback(
+      BuildContext context, Set<WidgetState> states, Widget? child) {
+    final active = !states.contains(WidgetState.disabled) &&
+        !MediaQuery.disableAnimationsOf(context);
+    final pressed = active && states.contains(WidgetState.pressed);
+    final hover = active && states.contains(WidgetState.hovered);
+    return AnimatedScale(
+        scale: pressed
+            ? 0.965
+            : hover
+                ? 1.025
+                : 1,
+        duration: Duration(
+            milliseconds: !active
+                ? 0
+                : pressed
+                    ? 95
+                    : 155),
+        curve: Curves.easeOutCubic,
+        child: child);
+  }
+
   static ThemeData _theme({required bool dark}) {
     final bg = dark ? _backgroundDark : _backgroundLight;
     final onBg = dark ? _onBackgroundDark : _onBackgroundLight;
@@ -329,6 +351,14 @@ class AppTheme {
           color: primaryColor,
         ),
       ),
+      filledButtonTheme: const FilledButtonThemeData(
+          style: ButtonStyle(foregroundBuilder: _buttonFeedback)),
+      outlinedButtonTheme: const OutlinedButtonThemeData(
+          style: ButtonStyle(foregroundBuilder: _buttonFeedback)),
+      textButtonTheme: const TextButtonThemeData(
+          style: ButtonStyle(foregroundBuilder: _buttonFeedback)),
+      iconButtonTheme: const IconButtonThemeData(
+          style: ButtonStyle(foregroundBuilder: _buttonFeedback)),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: successFixed,
@@ -340,7 +370,7 @@ class AppTheme {
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
-        ),
+        ).copyWith(foregroundBuilder: _buttonFeedback),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: false,
