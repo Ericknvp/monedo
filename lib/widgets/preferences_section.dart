@@ -1,3 +1,4 @@
+import '../utils/motion_preferences.dart';
 import 'organizer_filters.dart';
 import '../screens/recurring_transactions_screen.dart';
 import '../utils/balance_visibility.dart';
@@ -370,6 +371,29 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     ]);
     final personal = _group('Personalización', Icons.palette_outlined, [
       _appearanceSection(),
+      ValueListenableBuilder<bool>(
+          valueListenable: MotionPreferences.reduced,
+          builder: (context, local, _) {
+            final system = MediaQuery.disableAnimationsOf(context) && !local;
+            return SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Reducir movimiento'),
+                subtitle: Text(system
+                    ? 'Activado por el sistema'
+                    : 'Menos animaciones en este dispositivo'),
+                value: system || local,
+                onChanged: system
+                    ? null
+                    : (value) async {
+                        try {
+                          await MotionPreferences.setReduced(value);
+                        } catch (_) {
+                          if (context.mounted)
+                            showAppToast(context,
+                                message: 'No se pudo guardar la preferencia.');
+                        }
+                      });
+          }),
       if (widget.showReminders) ...[
         const SizedBox(height: 20),
         _reminderSection(),
@@ -460,7 +484,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       finance:
           'organización movimientos recurrentes repetir automáticos ${widget.showQuickLinks ? 'mis bolsillos mis categorías presupuestos límites' : ''}',
       personal:
-          'personalización apariencia tema claro oscuro sistema moneda divisa formato ${widget.showReminders ? 'recordarme registrar gastos recordatorios hora notificaciones' : ''}',
+          'personalización reducir movimiento animaciones accesibilidad apariencia tema claro oscuro sistema moneda divisa formato ${widget.showReminders ? 'recordarme registrar gastos recordatorios hora notificaciones' : ''}',
       data:
           'datos privacidad ocultar saldos revisar auditoría exportar excel csv',
       link: 'conexiones telegram vincular bot',

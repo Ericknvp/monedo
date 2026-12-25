@@ -1,3 +1,4 @@
+import 'utils/motion_preferences.dart';
 import 'widgets/session_transition.dart';
 // ============================================================
 // main.dart
@@ -40,6 +41,7 @@ void main() async {
 
   await AppTheme.initThemeMode();
   await BalanceVisibility.init();
+  await MotionPreferences.init();
   await NotificationService().initSafely();
 
   runApp(const MonedoApp());
@@ -80,9 +82,11 @@ class _MonedoAppState extends State<MonedoApp> with WidgetsBindingObserver {
       builder: (context, isDark, _) {
         return MaterialApp(
           title: 'Monedo',
-          builder: (_, child) => SessionTransition(
-              sessions: AuthService().authStateChanges.map((user) => user?.uid),
-              child: child!),
+          builder: (_, child) => MotionPreferences(
+              child: SessionTransition(
+                  sessions:
+                      AuthService().authStateChanges.map((user) => user?.uid),
+                  child: child!)),
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
