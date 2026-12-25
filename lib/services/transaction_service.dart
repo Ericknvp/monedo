@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/transaction.dart';
+import '../models/goal.dart';
 import '../utils/money.dart';
 
 class TransactionService {
@@ -15,17 +16,27 @@ class TransactionService {
 
   // Las lecturas preceden a todas las escrituras, incluido el cursor recurrente.
   Future<void> stage(Transaction tr,
-      {TransactionModel? before, TransactionModel? after}) async {
+      {TransactionModel? before,
+      TransactionModel? after,
+      GoalModel? expectedGoal}) async {
     final item = after ?? before!;
     if (after != null &&
         (cents(after.amount) <= 0 ||
             (after.accountId == null && after.kind != MovementKind.purchase))) {
       throw const LedgerError('Revisa el monto y el bolsillo.');
     }
+    final correctingGoal = expectedGoal != null &&
+        before != null &&
+        after != null &&
+        before.goalId == expectedGoal.id &&
+        after.goalId == expectedGoal.id &&
+        before.kind == after.kind &&
+        before.isIncome == after.isIncome &&
+        [MovementKind.saving, MovementKind.purchase, MovementKind.withdrawal]
+            .contains(before.kind);
     if (before != null &&
         after != null &&
-        (!before.editable ||
-            !after.editable ||
+        ((!correctingGoal && (!before.editable || !after.editable)) ||
             before.id != after.id ||
             before.userId != after.userId)) {
       throw const LedgerError('Este movimiento no admite edición directa.');
@@ -34,7 +45,11 @@ class TransactionService {
         before == null ? _transactions.doc() : _transactions.doc(before.id);
     if (before != null) {
       final snap = await tr.get(ref);
-      if (!snap.exists) return;
+      if (!snap.exists) {
+        if (after != null)
+          throw const LedgerError('Este movimiento ya no existe.');
+        return;
+      }
       final actual = TransactionModel.fromMap(snap.data()!, snap.id);
       final expected = before.toMap();
       if (actual
@@ -80,7 +95,7 @@ class TransactionService {
         throw const LedgerError(
             'Saldo insuficiente para deshacer esta operación.');
       }
-      if (after?.kind == MovementKind.saving && balance < 0)
+      if (after?.kind == MovementKind.saving && entry.value < 0 && balance < 0)
         throw const LedgerError('Saldo insuficiente para ahorrar.');
       balances[account] = units(balance);
     }
@@ -92,6 +107,15 @@ class TransactionService {
           data['userId'] != item.userId)
         throw const LedgerError('La meta ya no está disponible.');
       final current = cents(data['savedAmount'] as num);
+      if (expectedGoal != null &&
+          (expectedGoal.id != item.goalId ||
+              expectedGoal.userId != item.userId ||
+              current != cents(expectedGoal.savedAmount) ||
+              cents(data['targetAmount'] as num) !=
+                  cents(expectedGoal.targetAmount))) {
+        throw const LedgerError(
+            'El saldo o el objetivo cambió. Vuelve a abrir el formulario para ver los valores actuales.');
+      }
       final total = current + goalDelta;
       if (total < 0)
         throw const LedgerError(

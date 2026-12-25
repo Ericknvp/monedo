@@ -49,6 +49,8 @@ class GoalService {
       required double amount,
       required String? accountId,
       String operation = 'saving'}) async {
+    if (!['saving', 'purchase', 'withdrawal'].contains(operation))
+      throw const LedgerError('Operación de meta no válida.');
     final purchase = operation == 'purchase';
     final withdrawal = operation == 'withdrawal';
     final label = purchase
@@ -56,7 +58,7 @@ class GoalService {
         : withdrawal
             ? 'Retiro'
             : 'Aporte';
-    await _transactionService.addTransaction(TransactionModel(
+    final movement = TransactionModel(
         id: '',
         userId: goal.userId,
         title: '${label} · ${goal.title}',
@@ -66,10 +68,30 @@ class GoalService {
         date: DateTime.now(),
         goalId: goal.id,
         operation: operation,
-        accountId: purchase ? null : accountId));
+        accountId: purchase ? null : accountId);
+    await _firestore.runTransaction((tr) =>
+        _transactionService.stage(tr, after: movement, expectedGoal: goal));
     if (!withdrawal && !purchase)
       await _milestoneService.checkMilestone(
           goal: goal, newSaved: units(cents(goal.savedAmount) + cents(amount)));
+  }
+
+  Future<void> editOperation(
+      {required GoalModel goal,
+      required TransactionModel before,
+      required double amount,
+      required String? accountId}) {
+    if (before.userId != goal.userId ||
+        before.goalId != goal.id ||
+        (before.kind != MovementKind.purchase && before.accountId == null))
+      throw const LedgerError('Revisa el origen de este movimiento.');
+    final after = TransactionModel.fromMap({
+      ...before.toMap(),
+      'amount': units(cents(amount)),
+      'accountId': before.kind == MovementKind.purchase ? null : accountId
+    }, before.id);
+    return _firestore.runTransaction((tr) => _transactionService.stage(tr,
+        before: before, after: after, expectedGoal: goal));
   }
 
   Future<void> deleteGoal(String id) => _firestore.runTransaction((tr) async {
