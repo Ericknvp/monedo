@@ -613,7 +613,9 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                   borderRadius: BorderRadius.circular(9),
                   onTap: onTap,
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 140),
+                    duration: Duration(
+                        milliseconds:
+                            MediaQuery.disableAnimationsOf(context) ? 0 : 140),
                     padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
                     decoration: BoxDecoration(
                       // El color de la categoría (no un navy fijo): en modo
@@ -702,7 +704,11 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
+                        duration: Duration(
+                            milliseconds:
+                                MediaQuery.disableAnimationsOf(context)
+                                    ? 0
+                                    : 160),
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(

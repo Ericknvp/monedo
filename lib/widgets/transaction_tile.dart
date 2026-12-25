@@ -46,7 +46,8 @@ class _TransactionTileState extends State<TransactionTile> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: _hovered
@@ -189,7 +190,10 @@ class _TransactionTileState extends State<TransactionTile> {
                               ? 0.15
                               : 0,
                           0),
-                      duration: const Duration(milliseconds: 150),
+                      duration: Duration(
+                          milliseconds: MediaQuery.disableAnimationsOf(context)
+                              ? 0
+                              : 150),
                       child: Icon(Icons.chevron_right_rounded,
                           size: 17, color: AppTheme.outline))
                 ],
