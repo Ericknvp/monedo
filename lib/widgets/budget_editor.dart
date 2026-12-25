@@ -96,7 +96,9 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         amount <= 0 ||
         amount > 45035996273704 ||
         cents(amount) == 0) {
-      setState(() => _error = 'Escribe un límite válido mayor que cero.');
+      setState(() => _error = amount != null && amount > 45035996273704
+          ? 'El límite supera el máximo admitido.'
+          : 'Escribe un límite mayor que cero.');
       _amountFocus.requestFocus();
       return;
     }
