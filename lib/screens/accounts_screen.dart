@@ -325,7 +325,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             style: GoogleFonts.plusJakartaSans(
                 color: AppTheme.primary, fontWeight: FontWeight.w700)),
         content: Text(
-          'Se archivará "${account.name}". Los movimientos que ya lo usan conservarán su historial, pero no se podrá volver a elegir este bolsillo.',
+          'Se archivará "${account.name}". Los movimientos que ya lo usan conservarán su historial, y podrás restaurarlo cuando quieras.',
           style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
         ),
         actions: [
@@ -1105,7 +1105,15 @@ class _TransferSheetState extends State<_TransferSheet> {
       setState(() => _amountError = 'Ingresa un monto mayor que cero');
       return;
     }
-    if (cents(amount) > cents(from.balance)) return;
+    if (amount > 45035996273704 || cents(amount) == 0) {
+      setState(() => _amountError = 'Revisa el monto a transferir');
+      return;
+    }
+    if (cents(amount) > cents(from.balance)) {
+      setState(
+          () => _amountError = 'Saldo insuficiente en el bolsillo de origen');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
