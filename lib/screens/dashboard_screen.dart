@@ -1,3 +1,7 @@
+import '../widgets/quick_actions.dart';
+import '../widgets/app_toast.dart';
+import 'recurring_transactions_screen.dart';
+import 'export_screen.dart';
 import '../widgets/section_stack.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '../widgets/desktop_sidebar.dart';
@@ -435,8 +439,114 @@ class _DashboardScreenState extends State<DashboardScreen>
             opacity: v,
             child: Transform.translate(
                 offset: Offset(0, reduced ? 0 : 14 * (1 - v)), child: child)),
-        child:
-            isDesktop ? _buildDesktop(userId, now) : _buildMobile(userId, now));
+        child: QuickActionShortcuts(
+            open: _quickActions,
+            child: isDesktop
+                ? _buildDesktop(userId, now)
+                : _buildMobile(userId, now)));
+  }
+
+  bool _actionsOpen = false;
+  Future<void> _quickActions() async {
+    if (_actionsOpen || ModalRoute.of(context)?.isCurrent != true) return;
+    _actionsOpen = true;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    bool desktop() => MediaQuery.sizeOf(context).width >= 900;
+    try {
+      await showQuickActions(context, [
+        QuickAction(Icons.arrow_upward_rounded, 'Registrar gasto',
+            () => openAddTransaction(context), 'nuevo agregar movimiento'),
+        QuickAction(
+            Icons.arrow_downward_rounded,
+            'Registrar ingreso',
+            () => openAddTransaction(context, initialIncome: true),
+            'nuevo agregar movimiento'),
+        QuickAction(Icons.swap_horiz_rounded, 'Transferir entre bolsillos',
+            () async {
+          try {
+            final accounts = await _accountService
+                .getAccounts(uid)
+                .first
+                .timeout(const Duration(seconds: 8));
+            if (!mounted ||
+                ModalRoute.of(context)?.isCurrent != true ||
+                uid != FirebaseAuth.instance.currentUser?.uid) return;
+            if (accounts.length < 2) {
+              if (desktop()) {
+                _setIndex(4);
+              } else {
+                openAccountsScreen(context);
+              }
+              showAppToast(context,
+                  message: 'Necesitas dos bolsillos activos para transferir.',
+                  icon: Icons.info_outline_rounded);
+              return;
+            }
+            showTransferSheet(context, accounts: accounts);
+          } catch (_) {
+            if (mounted)
+              showAppToast(context,
+                  message: 'No se pudieron cargar los bolsillos.',
+                  icon: Icons.error_outline);
+          }
+        }, 'mover saldo dinero transferencia'),
+        QuickAction(
+            Icons.flag_outlined,
+            'Crear meta',
+            () => openNewGoal(context, uid, _goalService),
+            'ahorrar ahorro nueva'),
+        QuickAction(Icons.account_balance_wallet_outlined, 'Nuevo bolsillo',
+            () => showAddAccountSheet(context, userId: uid), 'crear cuenta'),
+        QuickAction(
+            Icons.repeat_rounded,
+            'Movimientos recurrentes',
+            () => openRecurringTransactionsScreen(context),
+            'pagos automáticos programados'),
+        QuickAction(
+            BalanceVisibility.hidden
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+            BalanceVisibility.hidden ? 'Mostrar saldos' : 'Ocultar saldos',
+            BalanceVisibility.toggle,
+            'privacidad montos'),
+        QuickAction(Icons.ios_share_rounded, 'Exportar datos',
+            () => openExportScreen(context), 'excel csv descargar'),
+        for (final (i, item) in <(IconData, String)>[
+          (Icons.home_outlined, 'Inicio'),
+          (Icons.receipt_long_outlined, 'Movimientos'),
+          (Icons.insights_rounded, 'Estadísticas'),
+          (Icons.savings_outlined, 'Metas'),
+          (Icons.account_balance_wallet_outlined, 'Bolsillos'),
+          (Icons.category_outlined, 'Categorías'),
+          (Icons.pie_chart_outline_rounded, 'Presupuestos'),
+          (Icons.settings_outlined, 'Ajustes')
+        ].indexed)
+          QuickAction(item.$1, 'Ir a ' + item.$2, () {
+            if (!desktop()) {
+              if (i == 4) {
+                openAccountsScreen(context);
+                return;
+              }
+              if (i == 5) {
+                openCategoriesScreen(context);
+                return;
+              }
+              if (i == 6) {
+                openBudgetsScreen(context);
+                return;
+              }
+            }
+            _setIndex(i);
+          },
+              i == 7
+                  ? 'preferencias ayuda soporte'
+                  : i == 4
+                      ? 'ajustar saldo'
+                      : '')
+      ]);
+    } finally {
+      _actionsOpen = false;
+    }
   }
 
   // ── DESKTOP ───────────────────────────────────────────────────
@@ -550,6 +660,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                         ],
                       )))),
+          Tooltip(
+              message: 'Acciones rápidas · Ctrl + K o F2',
+              child: TextButton.icon(
+                  onPressed: _quickActions,
+                  icon: const Icon(Icons.bolt_rounded),
+                  label: const Text('Atajos  F2'))),
+          const SizedBox(width: 12),
           ElevatedButton.icon(
             key: _tourAddButtonKey,
             onPressed: () => openAddTransaction(context),
@@ -1202,6 +1319,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         elevation: 0,
         titleSpacing: 20,
         actions: [
+          IconButton(
+              tooltip: 'Acciones rápidas',
+              onPressed: _quickActions,
+              icon: const Icon(Icons.bolt_rounded, color: Colors.white)),
           if (safeIndex == 1)
             IconButton(
                 tooltip: "Agregar movimiento",
@@ -1219,25 +1340,32 @@ class _DashboardScreenState extends State<DashboardScreen>
               fit: BoxFit.contain,
             ),
             const SizedBox(width: 8),
-            Text(
-              const [
-                'Monedo',
-                'Movimientos',
-                'Estadísticas',
-                'Metas',
-                'Ajustes'
-              ][safeIndex],
-              style: GoogleFonts.plusJakartaSans(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-              ),
-            ),
+            Flexible(
+                child: AnimatedSwitcher(
+                    duration: Duration(
+                        milliseconds:
+                            MediaQuery.disableAnimationsOf(context) ? 0 : 160),
+                    child: Text(
+                        const [
+                          'Monedo',
+                          'Movimientos',
+                          'Estadísticas',
+                          'Metas',
+                          'Ajustes'
+                        ][safeIndex],
+                        key: ValueKey(safeIndex),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                        )))),
           ],
         ),
       ),
-      // IndexedStack en vez de pages[safeIndex]: mantiene las 5 pestañas
+// IndexedStack en vez de pages[safeIndex]: mantiene las 5 pestañas
       // montadas (solo oculta las que no están activas) para que sus
       // StreamBuilder no se reinicien al navegar — evita el "parpadeo" a un
       // snapshot vacío que reactivaba la animación del balance en cada

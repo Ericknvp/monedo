@@ -31,6 +31,9 @@ import '../widgets/transaction_detail_sheet.dart';
 
 enum _GoalFilter { all, active, completed, archived }
 
+void openNewGoal(BuildContext context, String userId, GoalService service) =>
+    _GoalsScreenState._showGoalSheet(context, userId, service);
+
 class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key, this.service, this.userId, this.transactions});
   final GoalService? service;
