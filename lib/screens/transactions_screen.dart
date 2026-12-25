@@ -1,3 +1,4 @@
+import '../widgets/transaction_detail_sheet.dart';
 import '../utils/modal_motion.dart';
 import '../widgets/masked_balance.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,7 @@ import '../utils/account_colors.dart';
 import '../utils/category_colors.dart';
 import '../utils/category_icons.dart';
 import '../utils/category_visibility.dart';
-import '../utils/currency_formatter.dart';
+
 import '../utils/onboarding_tour.dart';
 import '../widgets/transaction_tile.dart';
 import '../widgets/branded_loading_screen.dart';
@@ -182,34 +183,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   /// confirmación) — la vista de detalle del movimiento usa esto para saber
   /// si debe cerrarse ella misma o quedarse abierta.
   Future<bool> _delete(TransactionModel t) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      animationStyle: modalMotion(context),
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('¿Eliminar movimiento?',
-            style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary, fontWeight: FontWeight.w600)),
-        content: Text(
-          'Se eliminará "${t.title}" (${CurrencyFormatter.format(t.amount)}).',
-          style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancelar',
-                style: TextStyle(color: AppTheme.onSurfaceVariant)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Eliminar',
-                style: TextStyle(
-                    color: AppTheme.errorRed, fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ),
-    );
+    final confirm = await confirmMovementRemoval(context, t);
     if (confirm != true) return false;
     if (mounted) {
       showUndoToast(

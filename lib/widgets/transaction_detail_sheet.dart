@@ -377,3 +377,51 @@ class _MovementReceiptState extends State<MovementReceipt> {
                         ]))));
       });
 }
+
+Future<bool?> confirmMovementRemoval(BuildContext context, TransactionModel t) {
+  final action = t.editable ? 'Eliminar' : 'Deshacer';
+  final effect = switch (t.kind) {
+    MovementKind.saving =>
+      'El aporte saldrá de la meta y volverá al bolsillo de origen.',
+    MovementKind.withdrawal =>
+      'El dinero saldrá del bolsillo y volverá a la meta.',
+    MovementKind.purchase =>
+      'El importe volverá a la meta y la compra dejará de contar como gasto.',
+    MovementKind.transfer =>
+      'El dinero volverá del bolsillo de destino al de origen.',
+    MovementKind.adjustment => 'Se revertirá el ajuste de saldo del bolsillo.',
+    MovementKind.income => 'Se descontará el ingreso del saldo del bolsillo.',
+    MovementKind.expense => 'El importe del gasto volverá al bolsillo.'
+  };
+  return showDialog<bool>(
+      context: context,
+      animationStyle: modalMotion(context),
+      builder: (ctx) => AlertDialog(
+              scrollable: true,
+              title: Text('¿' + action + ' este movimiento?'),
+              content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.title,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    MaskedAmount(t.amount),
+                    const SizedBox(height: 12),
+                    Text(t.accountId == null && t.kind != MovementKind.purchase
+                        ? 'Este registro no tiene bolsillo asociado. Se quitará del historial.'
+                        : effect),
+                    if (t.recurringId != null)
+                      const Text('La regla recurrente no se modificará.')
+                  ]),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Cancelar')),
+                FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.errorRed,
+                        foregroundColor: Theme.of(context).colorScheme.onError),
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: Text(action))
+              ]));
+}

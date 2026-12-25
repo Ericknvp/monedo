@@ -1,3 +1,4 @@
+import '../widgets/transaction_detail_sheet.dart';
 import '../widgets/masked_balance.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,7 @@ import '../services/transaction_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_colors.dart';
 import '../utils/category_icons.dart';
-import '../utils/currency_formatter.dart';
+
 import '../widgets/transaction_tile.dart';
 import '../widgets/undo_toast.dart';
 import 'add_transaction_screen.dart';
@@ -179,34 +180,7 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
   /// confirmación) — la vista de detalle del movimiento usa esto para
   /// saber si debe cerrarse o quedarse abierta.
   Future<bool> _confirmDelete(TransactionModel t) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      animationStyle: modalMotion(context),
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('¿Eliminar movimiento?',
-            style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary, fontWeight: FontWeight.w600)),
-        content: Text(
-          'Se eliminará "${t.title}" (${CurrencyFormatter.format(t.amount)}).',
-          style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancelar',
-                style: TextStyle(color: AppTheme.onSurfaceVariant)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Eliminar',
-                style: TextStyle(
-                    color: AppTheme.errorRed, fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ),
-    );
+    final confirm = await confirmMovementRemoval(context, t);
     if (confirm != true) return false;
     // Se quita de la lista al instante (optimista) y se repone si se
     // deshace, ya que esta pantalla no escucha un stream que la reponga sola.

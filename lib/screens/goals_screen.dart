@@ -562,21 +562,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
   void movement(BuildContext host, TransactionModel item) {
     showTransactionDetail(host,
         service: service, transaction: item, onEdit: () {}, onDelete: () async {
-      final confirmed = await showDialog<bool>(
-          context: host,
-          animationStyle: modalMotion(host),
-          builder: (ctx) => AlertDialog(
-                  title: const Text('¿Deshacer este movimiento?'),
-                  content: const Text(
-                      'Se actualizarán los saldos relacionados con este movimiento.'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancelar')),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Deshacer'))
-                  ]));
+      final confirmed = await confirmMovementRemoval(host, item);
       if (confirmed != true) return false;
       try {
         await tx.deleteTransaction(item);

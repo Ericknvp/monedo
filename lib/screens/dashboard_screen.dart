@@ -1,3 +1,4 @@
+import '../widgets/transaction_detail_sheet.dart';
 import '../widgets/desktop_sidebar.dart';
 import '../utils/modal_motion.dart';
 import '../widgets/section_navigation.dart';
@@ -1162,34 +1163,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// confirmación) — la vista de detalle del movimiento usa esto para saber
   /// si debe cerrarse ella misma o quedarse abierta.
   Future<bool> _deleteTransaction(TransactionModel t) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      animationStyle: modalMotion(context),
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('¿Eliminar movimiento?',
-            style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary, fontWeight: FontWeight.w600)),
-        content: Text(
-          'Se eliminará "${t.title}".',
-          style: GoogleFonts.beVietnamPro(color: AppTheme.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancelar',
-                style: TextStyle(color: AppTheme.onSurfaceVariant)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Eliminar',
-                style: TextStyle(
-                    color: AppTheme.errorRed, fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ),
-    );
+    final confirm = await confirmMovementRemoval(context, t);
     if (confirm != true) return false;
     if (mounted) {
       showUndoToast(
