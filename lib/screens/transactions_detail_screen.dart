@@ -1,3 +1,4 @@
+import '../widgets/masked_balance.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -51,11 +52,27 @@ Future<void> openDayTransactionsScreen(
   required List<TransactionModel> transactions,
 }) {
   const weekdays = [
-    'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo',
+    'Lunes',
+    'Martes',
+    'Miércoles',
+    'Jueves',
+    'Viernes',
+    'Sábado',
+    'Domingo',
   ];
   const months = [
-    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
   ];
   final title = weekdays[date.weekday - 1];
   final subtitle = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -89,7 +106,7 @@ Future<void> _openDetailScreen(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (_, __, ___) => TransactionsDetailScreen(
         title: title,
@@ -261,7 +278,7 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
             borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
             elevation: 24,
-            shadowColor: Colors.black.withOpacity(0.4),
+            shadowColor: Colors.black.withValues(alpha: 0.4),
             child: Column(
               children: [
                 Padding(
@@ -272,11 +289,10 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: widget.color.withOpacity(0.14),
+                          color: widget.color.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child:
-                            Icon(widget.icon, color: widget.color, size: 20),
+                        child: Icon(widget.icon, color: widget.color, size: 20),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -393,21 +409,26 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
         '${_items.length} movimiento${_items.length == 1 ? '' : 's'}';
 
     if (!widget.showIncome) {
-      final total = _items.fold<double>(0, (sum, t) => sum + t.amount);
+      final total = _txService.calculateExpenses(_items);
       return Row(
         children: [
           Text(countLabel,
               style: GoogleFonts.beVietnamPro(
                   color: AppTheme.onSurfaceVariant, fontSize: 13)),
-          const Spacer(),
-          Text(
-            CurrencyFormatter.format(total),
-            style: GoogleFonts.plusJakartaSans(
-              color: AppTheme.errorRed,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: MaskedAmount(
+                        total,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppTheme.errorRed,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )))),
         ],
       );
     }
@@ -428,8 +449,7 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
                   child: _statChip('Ingresos', income, AppTheme.secondary)),
             if (income > 0 && expenses > 0) const SizedBox(width: 10),
             if (expenses > 0)
-              Expanded(
-                  child: _statChip('Gastos', expenses, AppTheme.errorRed)),
+              Expanded(child: _statChip('Gastos', expenses, AppTheme.errorRed)),
           ],
         ),
       ],
@@ -440,7 +460,7 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -455,8 +475,8 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              CurrencyFormatter.format(amount),
+            child: MaskedAmount(
+              amount,
               style: GoogleFonts.plusJakartaSans(
                 color: color,
                 fontSize: 14.5,
