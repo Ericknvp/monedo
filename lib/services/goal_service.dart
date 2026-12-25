@@ -19,7 +19,8 @@ class GoalService {
 
   // ---- Crea una nueva meta ----
   Future<void> addGoal(GoalModel goal) async {
-    if (cents(goal.targetAmount) <= 0 ||
+    if (goal.title.trim().isEmpty ||
+        cents(goal.targetAmount) <= 0 ||
         goal.savedAmount < 0 ||
         cents(goal.savedAmount) > cents(goal.targetAmount))
       throw const LedgerError('Revisa el ahorro inicial.');
@@ -110,10 +111,26 @@ class GoalService {
           throw const LedgerError('Meta no disponible.');
         tr.update(ref, {'archived': false});
       });
-  Future<void> updateGoal(GoalModel goal) =>
+  Future<void> updateGoal(GoalModel goal, {GoalModel? original}) =>
       _firestore.runTransaction((tr) async {
         final ref = _goals.doc(goal.id);
-        final data = (await tr.get(ref)).data() as Map;
+        final data = (await tr.get(ref)).data() as Map?;
+        if (data == null ||
+            data['userId'] != goal.userId ||
+            goal.title.trim().isEmpty ||
+            cents(goal.targetAmount) <= 0)
+          throw const LedgerError('Revisa el nombre y el monto objetivo.');
+        if (original != null &&
+            (original.id != goal.id ||
+                original.title != data['title'] ||
+                cents(original.targetAmount) !=
+                    cents(data['targetAmount'] as num) ||
+                original.note != data['note'] ||
+                original.imageUrl != data['imageUrl'] ||
+                original.deadline !=
+                    DateTime.tryParse(data['deadline']?.toString() ?? '')))
+          throw const LedgerError(
+              'La meta cambió. Vuelve a abrirla para editar la última versión.');
         if (data['archived'] == true ||
             cents(goal.targetAmount) < cents(data['savedAmount'] as num))
           throw const LedgerError('El objetivo debe cubrir el ahorro actual.');

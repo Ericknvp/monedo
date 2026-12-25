@@ -759,15 +759,21 @@ class _GoalSheetState extends State<_GoalSheet> {
   }
 
   Future<void> _pickImage() async {
-    final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (!mounted) return;
-    setState(() {
-      _pickedImage = picked;
-      _pickedBytes = bytes;
-    });
+    try {
+      final picked = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _pickedImage = picked;
+        _pickedBytes = bytes;
+      });
+    } catch (_) {
+      if (mounted)
+        showAppToast(context,
+            message: "No se pudo abrir la imagen. Prueba con otra foto.");
+    }
   }
 
   void _removeImage() {
@@ -839,16 +845,19 @@ class _GoalSheetState extends State<_GoalSheet> {
       }
 
       if (_isEditing) {
-        await widget.goalService.updateGoal(widget.existing!.copyWith(
-          title: _titleCtrl.text.trim(),
-          targetAmount: target,
-          imageUrl: imageUrl,
-          removeImage: imageUrl == null,
-          deadline: _deadline,
-          clearDeadline: _deadline == null,
-          clearNote: _noteCtrl.text.trim().isEmpty,
-          note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
-        ));
+        await widget.goalService.updateGoal(
+            widget.existing!.copyWith(
+              title: _titleCtrl.text.trim(),
+              targetAmount: target,
+              imageUrl: imageUrl,
+              removeImage: imageUrl == null,
+              deadline: _deadline,
+              clearDeadline: _deadline == null,
+              clearNote: _noteCtrl.text.trim().isEmpty,
+              note:
+                  _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+            ),
+            original: widget.existing);
       } else {
         final initialSaved = _hasExistingSavings
             ? (CurrencyFormatter.parse(_initialSavedCtrl.text.trim()) ?? 0)
