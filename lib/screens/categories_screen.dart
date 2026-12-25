@@ -424,12 +424,14 @@ class _CategoryTileState extends State<_CategoryTile> {
   @override
   Widget build(BuildContext context) {
     return Opacity(
-      opacity: widget.disabled ? 0.5 : 1,
+      opacity: widget.disabled ? 0.85 : 1,
       child: MouseRegion(
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
           margin: const EdgeInsets.only(bottom: 10),
           decoration: BoxDecoration(
             color: _hovered
@@ -453,7 +455,9 @@ class _CategoryTileState extends State<_CategoryTile> {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: widget.onEdit,
+              onTap: widget.isDefault
+                  ? () => widget.onToggle?.call(!widget.disabled)
+                  : widget.onEdit,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding:
@@ -510,12 +514,14 @@ class _CategoryTileState extends State<_CategoryTile> {
                     else ...[
                       if (widget.onEdit != null)
                         IconButton(
+                          tooltip: "Editar categoría",
                           icon: Icon(Icons.edit_outlined,
                               color: AppTheme.onSurfaceVariant, size: 20),
                           onPressed: widget.onEdit,
                         ),
                       if (widget.onDelete != null)
                         IconButton(
+                          tooltip: "Eliminar categoría",
                           icon: Icon(Icons.delete_outline_rounded,
                               color: AppTheme.errorRed, size: 20),
                           onPressed: widget.onDelete,
@@ -584,6 +590,7 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Ponle un nombre a la categoría');
