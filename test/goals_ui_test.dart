@@ -27,6 +27,8 @@ void main() {
       createdAt: DateTime(2026, 12),
       deadline: DateTime(2027, 2, 10));
   test('La planificación respeta meses, centavos y fechas vencidas', () {
+    expect(goal(290).progressLabel, "29 %");
+    expect(goal(0).monthlyPlan(DateTime(2026, 12, 30), wholeUnits: true), 334);
     expect(goal(0).monthlyPlan(DateTime(2026, 12, 30)), 333.34);
     expect(goal(999.99).progressLabel, '99 %');
     expect(goal(1).monthlyPlan(DateTime(2027, 2, 11)), isNull);

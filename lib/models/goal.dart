@@ -8,14 +8,17 @@ class GoalModel {
       ? '100 %'
       : progressPercent > 0 && progressPercent < .01
           ? '<1 %'
-          : '${(progressPercent * 100).floor()} %';
-  double? monthlyPlan(DateTime today) {
+          : '${cents(targetAmount) > 0 ? cents(savedAmount) * 100 ~/ cents(targetAmount) : 0} %';
+  double? monthlyPlan(DateTime today, {bool wholeUnits = false}) {
     final end = deadline;
     if (end == null ||
         isCompleted ||
         end.isBefore(DateTime(today.year, today.month, today.day))) return null;
     final months = (end.year - today.year) * 12 + end.month - today.month + 1;
-    return units((cents(remaining) + months - 1) ~/ months);
+    final plan = units((cents(remaining) + months - 1) ~/ months);
+    return wholeUnits
+        ? plan.ceilToDouble().clamp(0.0, remaining).toDouble()
+        : plan;
   }
 
   final String id;

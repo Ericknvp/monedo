@@ -341,7 +341,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
                 padding: EdgeInsets.all(24),
                 child: Text('Meta no disponible.'));
           final date = g.deadline;
-          final plan = g.monthlyPlan(DateTime.now());
+          final plan = g.monthlyPlan(DateTime.now(),
+              wholeUnits: CurrencyFormatter.current.decimalDigits == 0);
           return SafeArea(
               top: false,
               child: SingleChildScrollView(
