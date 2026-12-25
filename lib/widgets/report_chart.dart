@@ -192,7 +192,7 @@ class _ReportChartState extends State<ReportChart> {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          Text(p.detail,
+                          Text(points.length > 10 ? widget.action : p.detail,
                               style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: AppTheme.primary)),
