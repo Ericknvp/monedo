@@ -1,3 +1,4 @@
+import '../widgets/section_stack.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '../widgets/desktop_sidebar.dart';
 import '../utils/modal_motion.dart';
@@ -428,7 +429,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final reduced = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: reduced ? 140 : 390),
+        duration: Duration(milliseconds: reduced ? 0 : 340),
         curve: Curves.easeOutCubic,
         builder: (_, v, child) => Opacity(
             opacity: v,
@@ -469,7 +470,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 // vacío de arranque, que disparaba de nuevo animaciones
                 // (conteo del balance) que solo deben verse una vez.
                 Expanded(
-                    child: IndexedStack(index: safeIndex, children: pages)),
+                    child: SectionStack(index: safeIndex, children: pages)),
               ],
             ),
           ),
@@ -871,7 +872,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         return InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => setState(() => _selectedIndex = 3),
+          onTap: () => _setIndex(3),
           child: _statSegment(
             goals.isEmpty ? 'Crear meta' : '${(avgProgress * 100).floor()}%',
             goals.isEmpty
@@ -1241,7 +1242,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       // StreamBuilder no se reinicien al navegar — evita el "parpadeo" a un
       // snapshot vacío que reactivaba la animación del balance en cada
       // cambio de pestaña.
-      body: IndexedStack(index: safeIndex, children: pages),
+      body: SectionStack(index: safeIndex, children: pages),
       floatingActionButton: safeIndex == 0
           ? FloatingActionButton(
               tooltip: 'Agregar movimiento',
