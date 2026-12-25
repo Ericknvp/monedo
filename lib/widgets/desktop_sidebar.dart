@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
@@ -34,6 +35,29 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     (Icons.info_outline_rounded, Icons.info_rounded, 'Acerca de')
   ];
   bool? compact;
+  static const preference = 'monedo.desktop.sidebar.compact';
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final value = (await SharedPreferences.getInstance()).getBool(preference);
+      if (mounted && compact == null && value != null)
+        setState(() => compact = value);
+    } catch (_) {/* Sigue disponible el diseño adaptable. */}
+  }
+
+  Future<void> _toggle(bool next) async {
+    setState(() => compact = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (compact == next) await prefs.setBool(preference, next);
+    } catch (_) {/* Conserva la elección en esta sesión. */}
+  }
+
   @override
   Widget build(BuildContext context) {
     final mini = compact ?? MediaQuery.sizeOf(context).width < 1080;
@@ -98,10 +122,13 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                                                   active && !still ? 1.08 : 1,
                                               duration: speed,
                                               curve: Curves.easeOutCubic,
-                                              child: Icon(
-                                                  active ? filled : icon,
-                                                  color: tint,
-                                                  size: 21))),
+                                              child: AnimatedSwitcher(
+                                                  duration: speed,
+                                                  child: Icon(
+                                                      active ? filled : icon,
+                                                      key: ValueKey(active),
+                                                      color: tint,
+                                                      size: 21)))),
                                       label(title,
                                           color: tint,
                                           weight: active
@@ -134,21 +161,24 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         height: 72,
                         child: Row(children: [
                           if (t > .35) ...[
-                            Container(
-                                width: 36,
-                                height: 36,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 6),
-                                decoration: BoxDecoration(
-                                    color: AppTheme.navyFixed,
-                                    borderRadius: BorderRadius.circular(12)),
-                                child: Image.asset(
-                                    'assets/images/logomonedo_new.png')),
+                            Opacity(
+                                opacity: ((t - .35) / .65).clamp(0, 1),
+                                child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 6),
+                                    decoration: BoxDecoration(
+                                        color: AppTheme.navyFixed,
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                    child: Image.asset(
+                                        'assets/images/logomonedo_new.png'))),
                             label('Monedo', size: 19, weight: FontWeight.w800)
                           ],
                           IconButton(
                               tooltip: mini ? 'Expandir menú' : 'Plegar menú',
-                              onPressed: () => setState(() => compact = !mini),
+                              onPressed: () => _toggle(!mini),
                               icon: AnimatedRotation(
                                   turns: mini ? .5 : 0,
                                   duration: speed,
