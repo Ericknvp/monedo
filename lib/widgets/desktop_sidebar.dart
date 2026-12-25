@@ -61,6 +61,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
   @override
   Widget build(BuildContext context) {
     final mini = compact ?? MediaQuery.sizeOf(context).width < 1080;
+    final short = MediaQuery.sizeOf(context).height < 840;
     final still = MediaQuery.disableAnimationsOf(context);
     final speed = Duration(milliseconds: still ? 0 : 180);
     final username =
@@ -113,7 +114,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                                     AppTheme.secondary.withValues(alpha: .07),
                                 onTap: () => widget.onSelect(i),
                                 child: SizedBox(
-                                    height: 46,
+                                    height: short ? 40 : 46,
                                     child: Row(children: [
                                       SizedBox(
                                           width: 48,
@@ -186,32 +187,43 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                                       color: AppTheme.onSurfaceVariant)))
                         ])),
                     Expanded(
-                        child: ListView(
-                            padding: const EdgeInsets.only(top: 10, bottom: 12),
-                            children: [
-                          for (final group in [
-                            ('Actividad', 0, 4),
-                            ('Organización', 4, 7),
-                            ('Cuenta', 7, 9)
-                          ]) ...[
-                            SizedBox(
-                                height: 34,
-                                child: mini
-                                    ? Divider(
-                                        indent: 10,
-                                        endIndent: 10,
-                                        color: AppTheme.surfaceVariant)
-                                    : Row(children: [
-                                        const SizedBox(width: 13),
-                                        label(group.$1,
-                                            color: AppTheme.onSurfaceVariant,
-                                            size: 12,
-                                            weight: FontWeight.w600)
-                                      ])),
-                            for (int i = group.$2; i < group.$3; i++) item(i),
-                            const SizedBox(height: 10)
-                          ]
-                        ])),
+                        child: ScrollConfiguration(
+                            behavior: ScrollConfiguration.of(context)
+                                .copyWith(scrollbars: false),
+                            child: ListView(
+                                primary: false,
+                                padding:
+                                    const EdgeInsets.only(top: 10, bottom: 12),
+                                children: [
+                                  for (final group in [
+                                    ('Actividad', 0, 4),
+                                    ('Organización', 4, 7),
+                                    ('Cuenta', 7, 9)
+                                  ]) ...[
+                                    SizedBox(
+                                        height: mini
+                                            ? 14
+                                            : short
+                                                ? 26
+                                                : 34,
+                                        child: mini
+                                            ? Divider(
+                                                indent: 10,
+                                                endIndent: 10,
+                                                color: AppTheme.surfaceVariant)
+                                            : Row(children: [
+                                                const SizedBox(width: 13),
+                                                label(group.$1,
+                                                    color: AppTheme
+                                                        .onSurfaceVariant,
+                                                    size: 12,
+                                                    weight: FontWeight.w600)
+                                              ])),
+                                    for (int i = group.$2; i < group.$3; i++)
+                                      item(i),
+                                    SizedBox(height: short ? 4 : 10)
+                                  ]
+                                ]))),
                     Divider(height: 1, color: AppTheme.surfaceVariant),
                     SizedBox(
                         height: 76,
