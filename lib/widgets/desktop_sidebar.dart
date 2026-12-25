@@ -164,12 +164,12 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             Opacity(
                                 opacity: ((t - .35) / .65).clamp(0, 1),
                                 child: Container(
-                                    width: 36,
-                                    height: 36,
+                                    width: 44,
+                                    height: 44,
                                     margin: const EdgeInsets.symmetric(
-                                        horizontal: 6),
+                                        horizontal: 2),
                                     decoration: BoxDecoration(
-                                        color: AppTheme.navyFixed,
+                                        color: Colors.white,
                                         borderRadius:
                                             BorderRadius.circular(12)),
                                     child: Image.asset(
