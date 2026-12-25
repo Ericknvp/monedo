@@ -64,7 +64,7 @@ class _ReportChartState extends State<ReportChart> {
                 duration: speed,
                 curve: Curves.easeOutCubic,
                 builder: (_, v, child) => Container(
-                    height: 144 * v,
+                    height: v == 0 ? 0 : math.max(2.0, 144 * v),
                     decoration: BoxDecoration(
                         color: color,
                         borderRadius: const BorderRadius.vertical(
@@ -73,7 +73,11 @@ class _ReportChartState extends State<ReportChart> {
       const SizedBox(height: 14),
       Wrap(
           spacing: 18,
+          runSpacing: 4,
           children: [mark('Ingresos', green), mark('Gastos', coral)]),
+      const SizedBox(height: 8),
+      Text('Máximo · ' + money(maxValue),
+          style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 12)),
       const SizedBox(height: 16),
       SizedBox(
           height: 178,
@@ -154,6 +158,27 @@ class _ReportChartState extends State<ReportChart> {
                 ]));
           })),
       const SizedBox(height: 10),
+      if (points.length > 10)
+        Row(children: [
+          IconButton(
+              tooltip: 'Día anterior',
+              onPressed: i > 0 ? () => setState(() => selected = i - 1) : null,
+              icon: const Icon(Icons.chevron_left_rounded)),
+          Expanded(
+              child: Center(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(p.detail,
+                          style: TextStyle(
+                              color: AppTheme.primary,
+                              fontWeight: FontWeight.w600))))),
+          IconButton(
+              tooltip: 'Día siguiente',
+              onPressed: i < points.length - 1
+                  ? () => setState(() => selected = i + 1)
+                  : null,
+              icon: const Icon(Icons.chevron_right_rounded))
+        ]),
       Material(
           color: AppTheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(12),
