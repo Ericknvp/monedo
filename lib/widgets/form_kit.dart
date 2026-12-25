@@ -1,3 +1,4 @@
+import '../utils/money.dart';
 import 'masked_balance.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
@@ -270,6 +271,9 @@ class AccountPickerField extends StatelessWidget {
     this.label = 'Bolsillo',
     this.dense = false,
     this.showAddAccount = true,
+    this.source,
+    this.balanceDelta,
+    this.owner,
   });
 
   final String? selectedAccountId;
@@ -277,15 +281,23 @@ class AccountPickerField extends StatelessWidget {
   final String label;
   final bool dense;
   final bool showAddAccount;
+  final String? owner;
+  final Stream<List<AccountModel>>? source;
+  final double? balanceDelta;
 
   @override
   Widget build(BuildContext context) {
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final userId = owner ?? FirebaseAuth.instance.currentUser?.uid ?? '';
     return StreamBuilder<List<AccountModel>>(
-      stream: AccountService().getAccounts(userId),
+      stream: source ?? AccountService().getAccounts(userId),
       builder: (context, snap) {
         final accounts = snap.data ?? [];
-        final hasSelection = accounts.any((a) => a.id == selectedAccountId);
+        final selected =
+            accounts.where((a) => a.id == selectedAccountId).firstOrNull;
+        final hasSelection = selected != null;
+        final balance = selected == null
+            ? null
+            : moneyTotal([selected.balance, balanceDelta ?? 0]);
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -333,6 +345,16 @@ class AccountPickerField extends StatelessWidget {
                 ),
               ),
             ),
+            if (balance != null && balanceDelta != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: balance < 0 && balanceDelta! < 0
+                      ? Text('Saldo insuficiente para este aporte.',
+                          style: TextStyle(color: AppTheme.errorRed))
+                      : Wrap(children: [
+                          const Text('Saldo del bolsillo después · '),
+                          MaskedAmount(balance)
+                        ])),
             if (showAddAccount) ...[
               const SizedBox(height: 6),
               InkWell(
