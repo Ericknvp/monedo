@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -56,6 +57,7 @@ void main() {
       AppTheme.isDarkNotifier.value = width == 390;
       addTearDown(() => AppTheme.isDarkNotifier.value = false);
       addTearDown(() => BalanceVisibility.hiddenNotifier.value = false);
+      SharedPreferences.setMockInitialValues({});
       final side = width >= 900;
       int index = 2;
       await tester.pumpWidget(MaterialApp(
@@ -84,6 +86,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextButton, 'Diciembre 2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Acumulado'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Acumulado'));
+      await tester.pumpAndSettle();
+      final daily = tester.widget<ReportChart>(find.byType(ReportChart).first);
+      expect(daily.points.last.expenses, 260);
+      expect(daily.points.last.income, 123456789012.5);
+      await tester.ensureVisible(find.text('Semana'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Semana'));
       await tester.pumpAndSettle();
       expect(find.text('Comparado con 14 dic – 17 dic 2026'), findsOneWidget);
