@@ -320,16 +320,15 @@ class _DashboardScreenState extends State<DashboardScreen>
               CoachStep(
                 key: OnboardingTargets.monthSelector,
                 title: 'Cambia de periodo',
-                description: 'Muévete entre meses para comparar tus ingresos y '
-                    'gastos.',
+                description:
+                    'Elige mes, semana o día. Toca la fecha para saltar a otro periodo.',
                 align: ContentAlign.bottom,
               ),
               CoachStep(
                 key: OnboardingTargets.categoryBreakdown,
                 title: 'Tus gastos por categoría',
                 description:
-                    'Este desglose te muestra en qué se te va el dinero '
-                    'cada mes.',
+                    'Toca una categoría para ver los gastos del periodo elegido.',
                 align: ContentAlign.top,
               ),
             ];
@@ -444,7 +443,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final pages = [
       _buildDesktopHome(userId, now),
       const TransactionsScreen(),
-      const StatisticsScreen(),
+      StatisticsScreen(key: ValueKey(userId), today: _day),
       const GoalsScreen(),
       const AccountsScreen(embedded: true),
       const CategoriesScreen(embedded: true),
@@ -1198,7 +1197,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final pages = [
       _buildMobileHome(userId, now),
       const TransactionsScreen(),
-      const StatisticsScreen(),
+      StatisticsScreen(key: ValueKey(userId), today: _day),
       const GoalsScreen(),
       AboutScreen(
         memberSince: _currentUser?.createdAt,
