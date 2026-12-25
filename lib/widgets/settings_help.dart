@@ -17,10 +17,8 @@ Uri supportDraft({String? id, String? version}) {
   return Uri(
       scheme: 'mailto',
       path: _email,
-      query: 'subject=' +
-          Uri.encodeComponent('Ayuda con Monedo') +
-          '&body=' +
-          Uri.encodeComponent(lines.join('\n')));
+      query:
+          'subject=${Uri.encodeComponent('Ayuda con Monedo')}&body=${Uri.encodeComponent(lines.join('\n'))}');
 }
 
 class SettingsHelp extends StatefulWidget {
@@ -39,8 +37,9 @@ class _SettingsHelpState extends State<SettingsHelp> {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) showAppToast(context, message: message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         showAppToast(context, message: 'Selecciona el texto para copiarlo.');
+      }
     }
   }
 
@@ -48,11 +47,12 @@ class _SettingsHelpState extends State<SettingsHelp> {
     try {
       if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
-    if (mounted)
+    if (mounted) {
       showAppToast(context,
           message: url.scheme == 'mailto'
               ? 'No se pudo abrir el correo. Copia la dirección de soporte.'
               : 'No se pudo abrir el enlace.');
+    }
   }
 
   @override

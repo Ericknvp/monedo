@@ -95,26 +95,29 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     setState(() => _loadingReminder = true);
     try {
       if (request && !await NotificationService().requestPermission()) {
-        if (mounted)
+        if (mounted) {
           showAppToast(context,
               message:
                   'Permite las notificaciones de Monedo en Android para activar el recordatorio.');
+        }
         return;
       }
       if (!mounted) return;
       final service = ExpenseReminderService();
       final id = FirebaseAuth.instance.currentUser?.uid ?? '';
       await service.setPreference(enabled: enabled, time: time);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _reminderEnabled = enabled;
           _reminderTime = time;
         });
+      }
       await service.evaluate(id);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         showAppToast(context,
             message: 'No se pudo guardar el recordatorio. Inténtalo de nuevo.');
+      }
     } finally {
       if (mounted) setState(() => _loadingReminder = false);
     }
@@ -125,8 +128,9 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   Future<void> _pickReminderTime() async {
     final picked =
         await showTimePicker(context: context, initialTime: _reminderTime);
-    if (picked != null && mounted)
+    if (picked != null && mounted) {
       await _saveReminder(_reminderEnabled, picked);
+    }
   }
 
   Future<void> _loadUsername() async {
@@ -257,15 +261,17 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       if (!mounted) return;
       setState(() => _currency = currency);
       CurrencyFormatter.setCurrency(currency.code);
-      if (mounted)
+      if (mounted) {
         showAppToast(context,
-            message: 'Moneda actualizada a ' + currency.code,
+            message: 'Moneda actualizada a ${currency.code}',
             icon: Icons.check_circle_rounded,
             accentColor: AppTheme.secondary);
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         showAppToast(context,
             message: 'No se pudo cambiar la moneda. Inténtalo de nuevo.');
+      }
     } finally {
       if (mounted) setState(() => _savingCurrency = false);
     }
@@ -449,17 +455,12 @@ class _PreferencesSectionState extends State<PreferencesSection> {
     final link = _group('Conexiones', Icons.link_rounded, [widget.connection]);
     final terms = searchKey(_query.text).split(RegExp(r'\s+'));
     final groups = <Widget, String>{
-      profile: 'cuenta seguridad usuario perfil nombre editar ' +
-          (_authService.hasPasswordProvider ? 'cambiar contraseña clave' : ''),
-      finance: 'organización movimientos recurrentes repetir automáticos ' +
-          (widget.showQuickLinks
-              ? 'mis bolsillos mis categorías presupuestos límites'
-              : ''),
+      profile:
+          'cuenta seguridad usuario perfil nombre editar ${_authService.hasPasswordProvider ? 'cambiar contraseña clave' : ''}',
+      finance:
+          'organización movimientos recurrentes repetir automáticos ${widget.showQuickLinks ? 'mis bolsillos mis categorías presupuestos límites' : ''}',
       personal:
-          'personalización apariencia tema claro oscuro sistema moneda divisa formato ' +
-              (widget.showReminders
-                  ? 'recordarme registrar gastos recordatorios hora notificaciones'
-                  : ''),
+          'personalización apariencia tema claro oscuro sistema moneda divisa formato ${widget.showReminders ? 'recordarme registrar gastos recordatorios hora notificaciones' : ''}',
       data:
           'datos privacidad ocultar saldos revisar auditoría exportar excel csv',
       link: 'conexiones telegram vincular bot',
@@ -499,9 +500,10 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                       icon: const Icon(Icons.close_rounded)))),
       gap,
       LayoutBuilder(builder: (context, box) {
-        if (results.isEmpty)
+        if (results.isEmpty) {
           return const NoMatches(
               'No hay ajustes con ese nombre. Prueba con «tema» o «saldo».');
+        }
         if (box.maxWidth < 810 || results.length == 1) return stack(results);
         final left = results.length == groups.length
             ? [profile, personal, if (widget.help != null) widget.help!]
@@ -660,8 +662,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                     const SizedBox(width: 8),
                     Flexible(
                         child: Text(
-                            'Si aún no registraste gastos a las ' +
-                                _reminderTime.format(context),
+                            'Si aún no registraste gastos a las ${_reminderTime.format(context)}',
                             style: GoogleFonts.beVietnamPro(
                                 color: AppTheme.secondary,
                                 fontSize: 13,
