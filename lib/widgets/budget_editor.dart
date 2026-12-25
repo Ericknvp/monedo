@@ -1,3 +1,4 @@
+import '../utils/money.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -90,8 +91,12 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   Future<void> _save() async {
     if (_isLoading) return;
     final amount = CurrencyFormatter.parse(_ctrl.text.trim());
-    if (amount == null || amount <= 0) {
-      setState(() => _error = 'Escribe un límite mayor que cero.');
+    if (amount == null ||
+        !amount.isFinite ||
+        amount <= 0 ||
+        amount > 45035996273704 ||
+        cents(amount) == 0) {
+      setState(() => _error = 'Escribe un límite válido mayor que cero.');
       _amountFocus.requestFocus();
       return;
     }

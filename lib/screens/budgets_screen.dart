@@ -167,8 +167,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
             return StreamBuilder<List<BudgetModel>>(
               stream: _limits,
               builder: (context, budgetSnap) {
-                final budgets = {
-                  for (final b in (budgetSnap.data ?? [])) b.category: b,
+                final budgets = <String, BudgetModel>{
+                  for (final b in (budgetSnap.data ?? const <BudgetModel>[]))
+                    b.category: b,
                 };
 
                 final content = StreamBuilder<List<TransactionModel>>(
