@@ -560,8 +560,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   const Icon(Icons.chevron_right_rounded, size: 17)
               ])));
   void movement(BuildContext host, TransactionModel item) {
-    showTransactionDetail(host, transaction: item, onEdit: () {},
-        onDelete: () async {
+    showTransactionDetail(host,
+        service: service, transaction: item, onEdit: () {}, onDelete: () async {
       final confirmed = await showDialog<bool>(
           context: host,
           animationStyle: modalMotion(host),
