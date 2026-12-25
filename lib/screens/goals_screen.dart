@@ -884,9 +884,13 @@ class _GoalSheetState extends State<_GoalSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return widget.isDialog
-        ? _buildDialogBody(context)
-        : _buildSheetBody(context);
+    return PopScope(
+        canPop: !_isLoading,
+        child: AbsorbPointer(
+            absorbing: _isLoading,
+            child: widget.isDialog
+                ? _buildDialogBody(context)
+                : _buildSheetBody(context)));
   }
 
   /// Campos compartidos entre la hoja de móvil y el diálogo de escritorio —
@@ -985,56 +989,45 @@ class _GoalSheetState extends State<_GoalSheet> {
     ];
   }
 
-  Widget _buildSheetBody(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 28,
-        right: 28,
-        top: 28,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 28,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              _isEditing ? 'Editar meta' : 'Nueva meta de ahorro',
-              style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.primary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 24),
-            ..._buildFields(),
-            const SizedBox(height: 28),
-            FullWidthPrimaryButton(
-              label: _isEditing ? 'Guardar cambios' : 'Crear meta',
-              isLoading: _isLoading,
-              onTap: _save,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Ventana modal centrada (escritorio) — mismo patrón que
-  /// [AddTransactionScreen._buildDialog]: header con ícono + título +
-  /// subtítulo + botón de cierre, cuerpo scrolleable, footer con un solo
-  /// botón flotante fuera del scroll.
+  Widget _buildSheetBody(BuildContext context) => SafeArea(
+      top: false,
+      child: Padding(
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(
+                child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Expanded(
+                                child: Text(
+                                    _isEditing ? 'Editar meta' : 'Nueva meta',
+                                    style: GoogleFonts.plusJakartaSans(
+                                        color: AppTheme.primary,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700))),
+                            IconButton(
+                                tooltip: 'Cerrar',
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => Navigator.pop(context),
+                                icon: const Icon(Icons.close_rounded))
+                          ]),
+                          const SizedBox(height: 14),
+                          ..._buildFields()
+                        ]))),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                child: FullWidthPrimaryButton(
+                    label: _isEditing ? 'Guardar cambios' : 'Crear meta',
+                    isLoading: _isLoading,
+                    onTap: _save))
+          ])));
   Widget _buildDialogBody(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1079,7 +1072,7 @@ class _GoalSheetState extends State<_GoalSheet> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Completa los datos de tu meta',
+                            'Solo el nombre y el monto son obligatorios.',
                             style: GoogleFonts.beVietnamPro(
                                 color: AppTheme.onSurfaceVariant,
                                 fontSize: 12.5),
