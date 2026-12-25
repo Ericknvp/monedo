@@ -6,8 +6,11 @@ import 'goal_milestone_service.dart';
 import 'transaction_service.dart';
 
 class GoalService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final TransactionService _transactionService = TransactionService();
+  GoalService({FirebaseFirestore? db})
+      : _firestore = db ?? FirebaseFirestore.instance,
+        _transactionService = TransactionService(db: db);
+  final FirebaseFirestore _firestore;
+  final TransactionService _transactionService;
   final GoalMilestoneService _milestoneService = GoalMilestoneService();
 
   CollectionReference get _goals => _firestore.collection('goals');
@@ -22,13 +25,15 @@ class GoalService {
   }
 
   // ---- Obtiene todas las metas del usuario en tiempo real ----
-  Stream<List<GoalModel>> getGoals(String userId) {
+  Stream<List<GoalModel>> getGoals(String userId,
+      {bool includeArchived = false}) {
     return _goals
         .where('userId', isEqualTo: userId)
         .snapshots()
         .map((snapshot) {
       final list = snapshot.docs
-          .where((doc) => (doc.data() as Map)['archived'] != true)
+          .where((doc) =>
+              includeArchived || (doc.data() as Map)['archived'] != true)
           .map((doc) {
         return GoalModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
@@ -74,6 +79,13 @@ class GoalService {
               'Retira o utiliza el ahorro antes de archivar la meta.');
         tr.update(ref, {'archived': true});
       });
+  Future<void> restore(GoalModel goal) => _firestore.runTransaction((tr) async {
+        final ref = _goals.doc(goal.id);
+        final data = (await tr.get(ref)).data() as Map?;
+        if (data == null || data['userId'] != goal.userId)
+          throw const LedgerError('Meta no disponible.');
+        tr.update(ref, {'archived': false});
+      });
   Future<void> updateGoal(GoalModel goal) =>
       _firestore.runTransaction((tr) async {
         final ref = _goals.doc(goal.id);
@@ -83,6 +95,7 @@ class GoalService {
           throw const LedgerError('El objetivo debe cubrir el ahorro actual.');
         tr.update(ref, {
           'title': goal.title,
+          'deadline': goal.deadline?.toIso8601String(),
           'targetAmount': goal.targetAmount,
           'imageUrl': goal.imageUrl,
           'note': goal.note
