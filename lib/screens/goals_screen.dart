@@ -134,8 +134,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
           Widget metric(String label, double value) =>
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label,
-                    style: const TextStyle(
-                        color: AppTheme.secondaryFixed,
+                    style: TextStyle(
+                        color: AppTheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w500)),
                 const SizedBox(height: 5),
@@ -145,7 +145,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                         style: GoogleFonts.plusJakartaSans(
                             fontSize: wide ? 30 : 23,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white)))
+                            color: AppTheme.primary)))
               ]);
           return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(edge, wide ? 22 : 14, edge, 32),
@@ -158,12 +158,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                             Container(
                                 padding: EdgeInsets.fromLTRB(
                                     wide ? 24 : 16, 16, wide ? 24 : 16, 12),
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(22),
-                                    gradient: const LinearGradient(colors: [
-                                      AppTheme.navyFixed,
-                                      Color(0xff104654)
-                                    ], end: Alignment.bottomRight)),
+                                decoration: AppTheme.summarySurface,
                                 child: Column(children: [
                                   Row(children: [
                                     Expanded(child: metric('En metas', saved)),
@@ -171,17 +166,18 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                     Expanded(
                                         child: metric('Falta ahorrar', pending))
                                   ]),
-                                  const Divider(
-                                      height: 22, color: Colors.white24),
+                                  Divider(
+                                      height: 22,
+                                      color: AppTheme.surfaceVariant),
                                   Row(children: [
                                     Expanded(
                                         child: Text(
                                             '${active.length} en curso   ·   $finished ${finished == 1 ? 'completada' : 'completadas'}',
-                                            style: const TextStyle(
-                                                color: Colors.white,
+                                            style: TextStyle(
+                                                color: AppTheme.primary,
                                                 fontSize: 13))),
-                                    const BalanceVisibilityToggle(
-                                        color: AppTheme.secondaryFixed)
+                                    BalanceVisibilityToggle(
+                                        color: AppTheme.onSurfaceVariant)
                                   ])
                                 ])),
                             const SizedBox(height: 18),
