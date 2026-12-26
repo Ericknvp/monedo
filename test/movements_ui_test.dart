@@ -104,7 +104,8 @@ void main() {
     sessions.add('id');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
-    expect(find.text('Monedo'), findsOneWidget);
+    expect(find.text('Monedo'), findsNothing);
+    expect(find.byType(Image), findsNothing);
     await tester.pumpAndSettle();
     sessions.add('id');
     await tester.pump();

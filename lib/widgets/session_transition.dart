@@ -18,21 +18,18 @@ class _SessionTransitionState extends State<SessionTransition>
   late final controller = AnimationController(vsync: this, value: 1);
   late final StreamSubscription<String?> subscription;
   bool ready = false;
-  String? uid;
+
   @override
   void initState() {
     super.initState();
     subscription = widget.sessions.distinct().listen((value) {
       if (!mounted) return;
-      uid = value;
-      if (ready) {
+
+      if (value != null) {
+        controller.value = 1;
+      } else if (ready) {
         final reduced = MediaQuery.disableAnimationsOf(context);
-        controller.duration = Duration(
-            milliseconds: reduced
-                ? 140
-                : value == null
-                    ? 620
-                    : 820);
+        controller.duration = Duration(milliseconds: reduced ? 140 : 620);
         controller.forward(from: 0);
       }
       ready = true;
@@ -54,7 +51,7 @@ class _SessionTransitionState extends State<SessionTransition>
         child: widget.child,
         builder: (context, child) {
           final t = controller.value;
-          final leaving = uid == null;
+
           final reveal =
               Interval(reduced ? 0 : .61, 1, curve: Curves.easeInOutCubic)
                   .transform(t);
@@ -88,9 +85,7 @@ class _SessionTransitionState extends State<SessionTransition>
                                                       if (!reduced)
                                                         for (final i in [0, 1])
                                                           Transform.rotate(
-                                                              angle: (leaving
-                                                                      ? -1
-                                                                      : 1) *
+                                                              angle: -1 *
                                                                   (t * 3.2 +
                                                                       i *
                                                                           math
@@ -114,13 +109,7 @@ class _SessionTransitionState extends State<SessionTransition>
                                                       Transform.scale(
                                                           scale: reduced
                                                               ? 1
-                                                              : leaving
-                                                                  ? 1 - .22 * t
-                                                                  : .64 +
-                                                                      .36 *
-                                                                          arrive +
-                                                                      .12 *
-                                                                          reveal,
+                                                              : 1 - .22 * t,
                                                           child: Image.asset(
                                                               'assets/images/logomonedo_new.png',
                                                               width: 80,
@@ -136,10 +125,7 @@ class _SessionTransitionState extends State<SessionTransition>
                                                             ? 0
                                                             : 12 *
                                                                 (1 - arrive)),
-                                                    child: Text(
-                                                        leaving
-                                                            ? 'Hasta pronto'
-                                                            : 'Monedo',
+                                                    child: Text('Hasta pronto',
                                                         style: const TextStyle(
                                                             fontFamily:
                                                                 'sans-serif',
