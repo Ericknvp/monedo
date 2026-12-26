@@ -59,6 +59,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final mini = compact ?? MediaQuery.sizeOf(context).width < 1080;
     final short = MediaQuery.sizeOf(context).height < 840;
     final still = MediaQuery.disableAnimationsOf(context);

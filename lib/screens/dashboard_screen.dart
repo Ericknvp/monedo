@@ -403,6 +403,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     final now = DateTime.now();
     final isDesktop = MediaQuery.of(context).size.width >= 900;

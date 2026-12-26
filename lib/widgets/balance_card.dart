@@ -27,6 +27,7 @@ class BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final net = income == null || expenses == null ? null : income! - expenses!;
     return LayoutBuilder(builder: (context, box) {
       final wide = box.maxWidth >= 690 &&

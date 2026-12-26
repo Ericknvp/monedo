@@ -311,6 +311,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           ])));
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     const gap = SizedBox(height: 16);
     final profile = _group('Cuenta y seguridad', Icons.person_outline_rounded, [
       Container(

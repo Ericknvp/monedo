@@ -149,6 +149,7 @@ class _TelegramLinkSectionState extends State<TelegramLinkSection> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final state = _state;
     final linked = state?.linked ?? false;
 
@@ -200,6 +201,7 @@ class _TelegramLinkCardState extends State<TelegramLinkCard> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final card = AnimatedContainer(
       duration: Duration(
           milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
@@ -384,6 +386,7 @@ class _AiTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return Row(
       children: [
         Icon(
