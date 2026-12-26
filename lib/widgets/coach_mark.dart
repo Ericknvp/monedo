@@ -12,23 +12,13 @@ class CoachStep {
     required this.description,
     this.shape = ShapeLightFocus.RRect,
     this.radius = 16,
-    this.align = ContentAlign.bottom,
-    this.customPosition,
-  }) : assert(align != ContentAlign.custom || customPosition != null);
+  });
 
   final GlobalKey key;
   final String title;
   final String description;
   final ShapeLightFocus shape;
   final double radius;
-  final ContentAlign align;
-
-  /// Requerido cuando [align] es [ContentAlign.custom]: posición fija en
-  /// pantalla, independiente del tamaño del widget señalado. Se usa para
-  /// objetivos muy grandes (p. ej. toda la barra lateral de escritorio),
-  /// donde el cálculo automático arriba/abajo relativo al "halo" del
-  /// objetivo termina empujando la burbuja fuera de la pantalla.
-  final CustomTargetContentPosition? customPosition;
 }
 
 bool _tourActive = false;
@@ -65,16 +55,20 @@ void showCoachMarkTour({
         radius: steps[i].radius,
         contents: [
           TargetContent(
-            align: steps[i].align,
-            customPosition: steps[i].customPosition,
-            padding: const EdgeInsets.all(16),
-            builder: (context, controller) => _CoachBubble(
-              step: steps[i],
-              index: i,
-              total: steps.length,
-              onSkip: controller.skip,
-              onNext: controller.next,
-              onBack: controller.previous,
+            align: ContentAlign.custom,
+            customPosition: CustomTargetContentPosition(top: 0, left: 0),
+            padding: EdgeInsets.zero,
+            builder: (context, controller) => _placeCard(
+              context,
+              steps[i],
+              _CoachBubble(
+                step: steps[i],
+                index: i,
+                total: steps.length,
+                onSkip: controller.skip,
+                onNext: controller.next,
+                onBack: controller.previous,
+              ),
             ),
           ),
         ],
@@ -121,7 +115,9 @@ class _CoachBubble extends StatelessWidget {
     final accent = dark ? const Color(0xff81e6bc) : AppTheme.successFixed;
     final ink = dark ? Colors.white : AppTheme.navyFixed;
     final muted = dark ? const Color(0xffc4d6db) : const Color(0xff47616a);
-    return Center(
+    return Align(
+        widthFactor: 1,
+        heightFactor: 1,
         child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 364),
             child: Material(
@@ -207,4 +203,48 @@ class _CoachBubble extends StatelessWidget {
                               ])
                         ])))));
   }
+}
+
+Widget _placeCard(BuildContext context, CoachStep step, Widget card) {
+  final media = MediaQuery.of(context);
+  final box = step.key.currentContext?.findRenderObject();
+  final bounds = (Offset.zero & media.size).deflate(14);
+  final area = media.padding.deflateRect(bounds);
+  final target = box is RenderBox && box.hasSize
+      ? box.localToGlobal(Offset.zero) & box.size
+      : Rect.zero;
+  final right = area.right - target.right;
+  final left = target.left - area.left;
+  final side = right >= 390 || left >= 390;
+  final below = area.bottom - target.bottom >= target.top - area.top;
+  final space = side
+      ? area.height
+      : (below ? area.bottom - target.bottom : target.top - area.top) - 22;
+  final fallback = space < 180;
+  final width = area.width.clamp(0.0, 364.0);
+  final x = (side
+          ? (right >= 390 ? target.right + 22 : target.left - width - 22)
+          : target.center.dx - width / 2)
+      .clamp(area.left, area.right - width + 0.001);
+  final y = side || fallback
+      ? area.top
+      : below
+          ? target.bottom + 22
+          : area.top;
+  return SizedBox.fromSize(
+      size: media.size,
+      child: Stack(children: [
+        Positioned(
+            left: x,
+            top: y,
+            width: width,
+            height: fallback ? area.height : space,
+            child: Align(
+                alignment: side || fallback
+                    ? Alignment.center
+                    : below
+                        ? Alignment.topCenter
+                        : Alignment.bottomCenter,
+                child: card))
+      ]));
 }

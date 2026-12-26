@@ -243,15 +243,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     'Añade un gasto o un ingreso y elige el bolsillo que usaste.',
                 shape:
                     isDesktop ? ShapeLightFocus.RRect : ShapeLightFocus.Circle,
-                // En móvil el FAB vive pegado a la esquina inferior, muy
-                // cerca de la barra de navegación: alinear la burbuja
-                // "arriba del objetivo" con el cálculo automático la deja
-                // solapando el propio botón en vez de señalarlo. Una
-                // posición fija, lejos del borde inferior, evita el choque
-                // sin importar el tamaño real de la burbuja.
-                align: isDesktop ? ContentAlign.bottom : ContentAlign.custom,
-                customPosition:
-                    isDesktop ? null : CustomTargetContentPosition(bottom: 170),
+
               ),
               CoachStep(
                 key: _tourPrivacyToggleKey,
@@ -259,14 +251,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                 description:
                     'Oculta tus saldos con un toque. Vuelve a tocar para mostrarlos.',
                 shape: ShapeLightFocus.Circle,
-                align: ContentAlign.bottom,
               ),
               CoachStep(
                 key: _tourAccountsCardKey,
                 title: 'Mis bolsillos',
                 description:
                     'Toca un bolsillo para editar su nombre o actualizar el saldo. En Administrar puedes verlos todos.',
-                align: isDesktop ? ContentAlign.top : ContentAlign.bottom,
               ),
               if (isDesktop)
                 CoachStep(
@@ -275,17 +265,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                   description:
                       'Tus últimos movimientos del mes, siempre a la vista '
                       'sin salir del inicio.',
-                  align: ContentAlign.top,
                 ),
               CoachStep(
                 key: _tourNavKey,
                 title: 'Explora Monedo',
                 description:
                     'Consulta movimientos y estadísticas, revisa tus metas o abre Ajustes.',
-                align: ContentAlign.custom,
-                customPosition: CustomTargetContentPosition(
-                    top: isDesktop ? 140 : null,
-                    bottom: isDesktop ? null : 170),
+
               ),
             ];
         break;
@@ -297,14 +283,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                 title: 'Busca cualquier movimiento',
                 description: 'Escribe una palabra de la descripción o nota y '
                     'aparecerá al instante.',
-                align: ContentAlign.bottom,
               ),
               CoachStep(
                 key: OnboardingTargets.filters,
                 title: 'Filtra tus movimientos',
                 description: 'Combina tipo, fecha, categoría o bolsillo para '
                     'encontrar justo lo que buscas.',
-                align: ContentAlign.bottom,
               ),
               CoachStep(
                 key: OnboardingTargets.exportButton,
@@ -312,7 +296,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                 description:
                     'Descarga tus movimientos en Excel o PDF cuando los '
                     'necesites fuera de la app.',
-                align: ContentAlign.bottom,
               ),
             ];
         break;
@@ -324,14 +307,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                 title: 'Cambia de periodo',
                 description:
                     'Elige mes, semana o día. Toca la fecha para saltar a otro periodo.',
-                align: ContentAlign.bottom,
               ),
               CoachStep(
                 key: OnboardingTargets.categoryBreakdown,
                 title: 'Tus gastos por categoría',
                 description:
                     'Toca una categoría para ver los gastos del periodo elegido.',
-                align: ContentAlign.top,
               ),
             ];
         break;
@@ -343,7 +324,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                 title: 'Crea tu primera meta',
                 description:
                     'Elige el monto y, si quieres, una fecha para ver cuánto ahorrar cada mes.',
-                align: ContentAlign.top,
               ),
             ];
         break;
