@@ -1,3 +1,4 @@
+import 'package:monedo/widgets/app_text_field.dart';
 import 'package:monedo/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,16 @@ void main() {
                 balance: 500,
                 createdAt: DateTime(2026))
         ];
+        void checkAlignment() {
+          if (width < 900) return;
+          Rect field(IconData icon) => tester.getRect(find
+              .byWidgetPredicate((w) => w is AppFieldShell && w.icon == icon));
+          final date = field(Icons.calendar_today_outlined);
+          final account = field(Icons.account_balance_wallet_outlined);
+          expect(date.top, closeTo(account.top, .01));
+          expect(date.bottom, closeTo(account.bottom, .01));
+        }
+
         Future<void> open() async {
           final form = AddTransactionScreen(
               key: UniqueKey(),
@@ -48,8 +59,16 @@ void main() {
         }
 
         await open();
+        checkAlignment();
         if (width >= 900) {
           expect(find.byType(MovementKeypad), findsOneWidget);
+          await tester.tap(find.text('Ingreso'));
+          await tester.pumpAndSettle();
+          expect(find.text('Bolsillo de destino'), findsOneWidget);
+          checkAlignment();
+          await tester.tap(find.text('Gasto'));
+          await tester.pumpAndSettle();
+          checkAlignment();
           await tester.tap(find.text('5'));
           await tester.pumpAndSettle();
           expect(
@@ -69,6 +88,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Nequi').last);
         await tester.pumpAndSettle();
+        checkAlignment();
         await tester.ensureVisible(find.text('Fijar bolsillo'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Fijar bolsillo'));
@@ -76,6 +96,7 @@ void main() {
         await tester.pump(const Duration(seconds: 4));
         await tester.pumpAndSettle();
         await open();
+        checkAlignment();
         expect(tester.widget<DropdownButton<String>>(picker).value, 'Nequi');
         expect(find.text('Predeterminado'), findsOneWidget);
         expect(tester.takeException(), isNull);
