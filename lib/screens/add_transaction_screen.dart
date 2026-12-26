@@ -1,3 +1,4 @@
+import '../widgets/movement_calculator.dart';
 import '../widgets/masked_balance.dart';
 import '../utils/money.dart';
 import '../utils/movement_preferences.dart';
@@ -613,7 +614,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         color: Colors.white, strokeWidth: 2.4),
                   )
                 : Text(
-                    isEditing ? 'Guardar cambios' : 'Agregar movimiento',
+                    isEditing
+                        ? 'Guardar cambios'
+                        : _showRecurring
+                            ? 'Programar movimiento'
+                            : _isIncome
+                                ? 'Registrar ingreso'
+                                : 'Registrar gasto',
                     style: GoogleFonts.plusJakartaSans(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -754,7 +761,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           FullWidthPrimaryButton(
-            label: isEditing ? 'Guardar cambios' : 'Agregar movimiento',
+            label: isEditing
+                ? 'Guardar cambios'
+                : _showRecurring
+                    ? 'Programar movimiento'
+                    : _isIncome
+                        ? 'Registrar ingreso'
+                        : 'Registrar gasto',
             isLoading: _isLoading,
             onTap: _save,
           ),
@@ -775,6 +788,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// formulario. En escritorio se usa [_buildDesktopAmountField] en su
   /// lugar: un "hero" táctil de pantalla completa no encaja en un diálogo
   /// pensado para mouse y teclado.
+  Future<void> _calculate() async {
+    final result = await showMovementCalculator(context, _amountCtrl.text);
+    if (!mounted || result == null) return;
+    _amountCtrl.text = CurrencyFormatter.formatNumber(result);
+    setState(() => _amountError = null);
+    if (_titleCtrl.text.isEmpty) _titleFocus.requestFocus();
+  }
+
   Widget _buildAmountHero() {
     final color = _isIncome ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
     const amountSize = 52.0;
@@ -835,6 +856,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         IntrinsicWidth(
                           child: TextField(
                             controller: _amountCtrl,
+                            autofocus: widget.transaction == null &&
+                                widget.template == null,
                             focusNode: _amountFocus,
                             textInputAction: TextInputAction.next,
                             onSubmitted: (_) => _titleFocus.requestFocus(),
@@ -872,15 +895,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                   ))),
           const SizedBox(height: 6),
-          Text(
-            'Monto en ${CurrencyFormatter.current.code}',
-            style: GoogleFonts.beVietnamPro(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Colors.white70,
-              letterSpacing: 0.6,
-            ),
-          ),
+          TextButton.icon(
+              onPressed: _calculate,
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.calculate_outlined, size: 18),
+              label: Text('Calcular en ${CurrencyFormatter.current.code}')),
         ],
       ),
     );
@@ -895,7 +914,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FormFieldLabel('Monto', dense: true),
+        Row(children: [
+          const Expanded(child: FormFieldLabel('Monto', dense: true)),
+          IconButton(
+              tooltip: 'Calcular monto',
+              onPressed: _calculate,
+              icon: const Icon(Icons.calculate_outlined))
+        ]),
         AnimatedContainer(
           duration: Duration(
               milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
@@ -941,6 +966,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               IntrinsicWidth(
                 child: TextField(
                   controller: _amountCtrl,
+                  autofocus:
+                      widget.transaction == null && widget.template == null,
                   focusNode: _amountFocus,
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => _titleFocus.requestFocus(),
