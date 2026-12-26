@@ -1089,6 +1089,30 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           startDate: _selectedDate,
           endDate: _endDate);
 
+  final _scheduleKey = GlobalKey();
+  void _toggleSchedule(bool active) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _showRecurring = active;
+      if (!active &&
+          calendarDate(_selectedDate).isAfter(calendarDate(DateTime.now()))) {
+        _setDate(DateTime.now());
+      }
+    });
+    if (active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _scheduleKey.currentContext;
+        if (target == null || !mounted) return;
+        Scrollable.ensureVisible(target,
+            alignment: .08,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 230),
+            curve: Curves.easeOutCubic);
+      });
+    }
+  }
+
   Widget _buildRecurringSection() {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SwitchListTile.adaptive(
@@ -1105,15 +1129,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   'Monedo lo registra en tu historial. No realiza pagos bancarios.')
               : null,
           value: _showRecurring,
-          onChanged: (v) => setState(() {
-                _showRecurring = v;
-                if (!v &&
-                    calendarDate(_selectedDate)
-                        .isAfter(calendarDate(DateTime.now())))
-                  _setDate(DateTime.now());
-              })),
+          onChanged: _toggleSchedule),
       if (_showRecurring)
         RecurrenceFields(
+            key: _scheduleKey,
             rule: _schedule(),
             onChanged: (rule) => setState(() {
                   _frequency = rule.frequency;
