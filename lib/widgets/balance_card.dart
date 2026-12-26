@@ -90,6 +90,14 @@ class BalanceCard extends StatelessWidget {
               const SizedBox(height: 18),
               Divider(height: 1, color: AppTheme.surfaceVariant),
               ExpansionTile(
+                  expansionAnimationStyle:
+                      MediaQuery.disableAnimationsOf(context)
+                          ? AnimationStyle.noAnimation
+                          : const AnimationStyle(
+                              curve: Curves.easeOutCubic,
+                              reverseCurve: Curves.easeInCubic,
+                              duration: Duration(milliseconds: 220),
+                              reverseDuration: Duration(milliseconds: 160)),
                   tilePadding: EdgeInsets.zero,
                   dense: true,
                   shape: const Border(),
