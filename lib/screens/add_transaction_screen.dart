@@ -1,3 +1,4 @@
+import '../utils/movement_hints.dart';
 import '../widgets/movement_calculator.dart';
 import '../widgets/masked_balance.dart';
 import '../utils/money.dart';
@@ -106,6 +107,23 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   late final _preferences = MovementPreferences.load(_uid);
   MovementPreferences? _settings;
   List<AccountModel> _activeAccounts = const [];
+  final _hints = <bool, MovementHints>{};
+  bool _manualCategory = false;
+
+  Future<void> _loadHints() async {
+    try {
+      final history = await _txService.getTransactions(_uid).first;
+      if (!mounted) return;
+      setState(() {
+        for (final income in [true, false]) {
+          _hints[income] = MovementHints(history, income);
+        }
+      });
+    } catch (_) {
+      // Las sugerencias son opcionales al registrar un movimiento.
+    }
+  }
+
   bool _pickedAccount = false;
   late final _accounts =
       _accountService.getAccounts(_uid).asyncMap((accounts) async {
@@ -146,6 +164,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.transaction == null) _loadHints();
     _amountFocus.addListener(() => setState(() {}));
     if (widget.transaction != null) {
       final t = widget.transaction!;
@@ -1533,7 +1552,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget _buildCategoryDropdown({bool compact = false}) {
     return CategoryPickerField(
       selectedCategory: _selectedCategory,
-      onChanged: (v) => setState(() => _selectedCategory = v),
+      frequent: _hints[_isIncome]?.frequent ?? const [],
+      onChanged: (v) => setState(() {
+        _manualCategory = true;
+        _selectedCategory = v;
+      }),
       compact: compact,
     );
   }

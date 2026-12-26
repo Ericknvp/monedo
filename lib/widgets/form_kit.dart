@@ -561,6 +561,7 @@ class CategoryPickerField extends StatefulWidget {
     required this.onChanged,
     this.compact = false,
     this.showQuickLinks = true,
+    this.frequent = const [],
   });
 
   final String selectedCategory;
@@ -569,6 +570,7 @@ class CategoryPickerField extends StatefulWidget {
 
   /// Muestra "Agregar categoría" / "Mis categorías" bajo la grilla.
   final bool showQuickLinks;
+  final List<String> frequent;
 
   @override
   State<CategoryPickerField> createState() => _CategoryPickerFieldState();
@@ -599,10 +601,11 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
               ...customNames,
               widget.selectedCategory,
             }.toList();
-            final orderedNames = [
+            final orderedNames = {
               widget.selectedCategory,
-              ...allNames.where((c) => c != widget.selectedCategory),
-            ];
+              ...widget.frequent.where(allNames.contains),
+              ...allNames
+            }.toList();
             final collapsedCount = compact ? 8 : 5;
             final hasMore = orderedNames.length > collapsedCount;
             final visibleNames = _showAll
