@@ -1,3 +1,4 @@
+import 'package:monedo/widgets/expense_donut.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,31 @@ import 'package:monedo/widgets/report_chart.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  testWidgets(
+      'La dona distingue categorías, fija una porción y vuelve al total',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: Center(
+                child: SizedBox(
+                    width: 220,
+                    child: ExpenseDonut(
+                        categories: {'Transporte': 75, 'Hogar': 25},
+                        total: 100))))));
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(find.byType(ExpenseDonut));
+    expect(find.text('Total gastado'), findsOneWidget);
+    await tester.tapAt(center + const Offset(90, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('75.0 %'), findsOneWidget);
+    await tester.tapAt(center + const Offset(-64, -64));
+    await tester.pumpAndSettle();
+    expect(find.text('Hogar'), findsOneWidget);
+    expect(find.text('25.0 %'), findsOneWidget);
+    await tester.tapAt(center);
+    await tester.pumpAndSettle();
+    expect(find.text('Total gastado'), findsOneWidget);
+  });
   final now = DateTime(2026, 12, 24);
   TransactionModel item(int day, double amount,
           {bool income = false, String? operation, String? goal}) =>
@@ -84,6 +110,7 @@ void main() {
                     today: now))
           ]))));
       await tester.pumpAndSettle();
+      expect(find.byType(ExpenseDonut), findsOneWidget);
       expect(find.widgetWithText(TextButton, 'Diciembre 2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.text('Acumulado'));
@@ -115,6 +142,7 @@ void main() {
       }
       BalanceVisibility.hiddenNotifier.value = true;
       await tester.pumpAndSettle();
+      expect(find.byType(ExpenseDonut), findsNothing);
       expect(find.byType(ReportChart), findsNothing);
       expect(find.text(BalanceVisibility.mask), findsWidgets);
       expect(tester.takeException(), isNull);
