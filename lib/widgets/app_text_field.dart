@@ -1,3 +1,4 @@
+import 'responsive_size.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -213,10 +214,8 @@ class _AppTextFieldState extends State<AppTextField> {
             ],
           ),
         ),
-        AnimatedSize(
-          duration: Duration(
-              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
-          curve: Curves.easeOutCubic,
+        ResponsiveSize(
+          duration: const Duration(milliseconds: 160),
           alignment: Alignment.topLeft,
           child: _hasError
               ? Padding(

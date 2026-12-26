@@ -1,3 +1,4 @@
+import 'responsive_size.dart';
 import '../utils/money.dart';
 import 'masked_balance.dart';
 import '../utils/modal_motion.dart';
@@ -748,11 +749,8 @@ class _CategoryPickerFieldState extends State<CategoryPickerField> {
                               color: AppTheme.onSurfaceVariant, fontSize: 13),
                         ),
                       ),
-                AnimatedSize(
-                  duration: Duration(
-                      milliseconds:
-                          MediaQuery.disableAnimationsOf(context) ? 0 : 210),
-                  curve: Curves.easeOutCubic,
+                ResponsiveSize(
+                  duration: const Duration(milliseconds: 210),
                   alignment: Alignment.topLeft,
                   child: _AnimatedCategoryWrap(
                     spacing: compact ? 8 : 12,
