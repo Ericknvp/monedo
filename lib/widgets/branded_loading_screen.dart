@@ -107,18 +107,18 @@ class _BrandedInlineLoaderState extends State<BrandedInlineLoader>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _pulse,
-      builder: (context, _) {
+      child: Image.asset('assets/images/logomonedo_new.png',
+          width: widget.size,
+          height: widget.size,
+          fit: BoxFit.contain,
+          semanticLabel: 'Cargando'),
+      builder: (context, logo) {
         final t = Curves.easeInOut.transform(_pulse.value);
         return Opacity(
           opacity: 0.45 + 0.55 * t,
           child: Transform.scale(
             scale: 0.9 + 0.1 * t,
-            child: Image.asset(
-              'assets/images/logomonedo_new.png',
-              width: widget.size,
-              height: widget.size,
-              fit: BoxFit.contain,
-            ),
+            child: logo,
           ),
         );
       },
