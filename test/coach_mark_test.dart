@@ -13,6 +13,7 @@ void main() {
       child: BrandedLoadingScreen(),
     )));
     await tester.pumpAndSettle();
+    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
     expect(find.bySemanticsLabel('Cargando Monedo'), findsOneWidget);
   });
 
