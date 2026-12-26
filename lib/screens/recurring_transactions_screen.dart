@@ -93,7 +93,7 @@ void _history(BuildContext context, RecurringTransactionModel rule) {
       showDragHandle: true,
       builder: (context) => SafeArea(
               child: Column(children: [
-            Text('Historial de la regla',
+            Text('Historial de movimientos',
                 style: Theme.of(context).textTheme.titleLarge),
             Expanded(
                 child: StreamBuilder<List<TransactionModel>>(
@@ -164,6 +164,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
         ),
       ),
       body: _buildList(context),
+      bottomNavigationBar: _createAction(context),
     );
   }
 
@@ -218,6 +219,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
                   ),
                 ),
                 Expanded(child: _buildList(context)),
+                _createAction(context),
               ],
             ),
           ),
@@ -226,11 +228,33 @@ class RecurringTransactionsScreen extends StatelessWidget {
     );
   }
 
+  Widget _createAction(BuildContext context) => SafeArea(
+      top: false,
+      child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+          child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.successFixed,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 50),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15))),
+                  icon: const Icon(Icons.add_rounded),
+                  onPressed: () => showRecurringEditor(context,
+                      userId: FirebaseAuth.instance.currentUser!.uid),
+                  label: const Text('Programar movimiento')))));
+
   Widget _buildList(BuildContext context) {
     final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     return StreamBuilder<List<RecurringTransactionModel>>(
       stream: RecurringTransactionService().getRules(userId),
       builder: (context, snap) {
+        if (snap.hasError)
+          return const Center(
+              child:
+                  Text('No se pudieron cargar los movimientos recurrentes.'));
         if (!snap.hasData) {
           return const Center(child: BrandedInlineLoader());
         }
@@ -255,7 +279,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Activa "Repetir este movimiento" al agregar un gasto o ingreso.',
+                    'Programa un gasto fijo o un ingreso habitual, como el arriendo o tu sueldo.',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.beVietnamPro(
                         color: AppTheme.onSurfaceVariant, fontSize: 12.5),
