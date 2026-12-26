@@ -886,6 +886,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
     return StreamBuilder<List<TransactionModel>>(

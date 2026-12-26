@@ -188,6 +188,7 @@ class _ExportScreenState extends State<ExportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (widget.isDialog) return _buildDialog();
 
     return Scaffold(

@@ -594,6 +594,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Widget build(BuildContext context) => StreamBuilder<List<TransactionModel>>(
       stream: movements,
       builder: (context, snap) {
+        AppTheme.watch(context);
         if (snap.hasError)
           return Center(
               child: OutlinedButton.icon(

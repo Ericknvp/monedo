@@ -142,6 +142,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (isDialog) return _buildDialog(context);
 
     return Scaffold(

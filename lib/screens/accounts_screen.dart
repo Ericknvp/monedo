@@ -405,6 +405,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (widget.isDialog) return _buildDialog();
     if (widget.embedded) return _buildBody();
 
@@ -942,6 +943,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: widget.isDialog
@@ -1265,6 +1267,7 @@ class _TransferSheetState extends State<_TransferSheet> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: widget.isDialog

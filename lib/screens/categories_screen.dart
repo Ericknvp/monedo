@@ -195,6 +195,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (widget.isDialog) return _buildDialog();
     if (widget.embedded) return _buildBody();
 
@@ -423,6 +424,7 @@ class _CategoryTileState extends State<_CategoryTile> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return Opacity(
       opacity: widget.disabled ? 0.85 : 1,
       child: MouseRegion(
@@ -737,6 +739,7 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return widget.isDialog ? _buildDialog() : _buildBottomSheet();
   }
 

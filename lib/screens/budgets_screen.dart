@@ -66,6 +66,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (widget.isDialog) return _buildDialog();
     if (widget.embedded) return _buildBody();
 

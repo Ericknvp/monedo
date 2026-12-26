@@ -70,6 +70,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
   Widget build(BuildContext context) => StreamBuilder<List<GoalModel>>(
       stream: source,
       builder: (context, snap) {
+        AppTheme.watch(context);
         if (snap.hasError)
           return Center(
               child: OutlinedButton.icon(
@@ -885,6 +886,7 @@ class _GoalSheetState extends State<_GoalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return PopScope(
         canPop: !_isLoading,
         child: AbsorbPointer(

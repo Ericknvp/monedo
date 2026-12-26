@@ -221,6 +221,7 @@ class _TransactionsDetailScreenState extends State<TransactionsDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (widget.isDialog) return _buildDialog(context);
 
     return Scaffold(
