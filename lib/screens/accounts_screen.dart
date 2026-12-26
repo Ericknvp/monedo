@@ -1,3 +1,4 @@
+import '../utils/movement_preferences.dart';
 import '../widgets/interactive_surface.dart';
 import '../utils/modal_motion.dart';
 import '../utils/money.dart';
@@ -334,6 +335,25 @@ class _AccountsScreenState extends State<AccountsScreen> {
   late final _records =
       _accountService.getAccounts(_userId, includeArchived: true);
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  Future<void> _toggleDefault(AccountModel account) async {
+    try {
+      final prefs = await MovementPreferences.load(_userId);
+      final remove = prefs.preferred == account.id;
+      if (!await prefs.choose(remove ? null : account.id))
+        throw StateError('prefs');
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(remove
+              ? 'Quitaste el bolsillo predeterminado.'
+              : '${account.name} se usará en nuevos movimientos en este dispositivo.')));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo guardar la preferencia.')));
+    }
+  }
 
   Future<void> _confirmDelete(AccountModel account) async {
     if (cents(account.balance) != 0) {
@@ -679,6 +699,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 onSelected: (v) {
                                   if (v == 'color')
                                     showAccountColorPicker(context, account: a);
+                                  if (v == 'default') _toggleDefault(a);
                                   if (v == 'archive') _confirmDelete(a);
                                   if (v == 'transfer')
                                     showTransferSheet(context, accounts: [
@@ -689,6 +710,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                   if (v == 'edit') _editAccount(a);
                                 },
                                 itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                      value: 'default',
+                                      child: FutureBuilder(
+                                        future:
+                                            MovementPreferences.load(_userId),
+                                        builder: (_, snapshot) => Text(
+                                            snapshot.data?.preferred == a.id
+                                                ? 'Quitar como predeterminado'
+                                                : 'Usar como predeterminado'),
+                                      )),
                                   const PopupMenuItem(
                                       value: 'edit',
                                       child: Text('Editar bolsillo')),
