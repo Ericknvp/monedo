@@ -81,7 +81,7 @@ class _AppTextFieldState extends State<AppTextField> {
   Color get _accentColor {
     if (_hasError) return AppTheme.errorRed;
     if (_focused) return AppTheme.secondary;
-    return AppTheme.outlineVariant;
+    return AppTheme.onSurfaceVariant;
   }
 
   @override
@@ -101,22 +101,21 @@ class _AppTextFieldState extends State<AppTextField> {
           decoration: BoxDecoration(
             color: _focused
                 ? AppTheme.surfaceContainerLowest
-                : AppTheme.surfaceContainerLow,
+                : Color.lerp(AppTheme.surfaceContainerLowest,
+                    AppTheme.surfaceContainerLow, .55),
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(
-              color:
-                  (_focused || _hasError) ? _accentColor : Colors.transparent,
-              width: 1.6,
+              color: (_focused || _hasError)
+                  ? _accentColor
+                  : AppTheme.outlineVariant,
+              width: 1.2,
             ),
-            boxShadow: (_focused || _hasError)
-                ? [
-                    BoxShadow(
-                      color: _accentColor.withOpacity(0.16),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : null,
+            boxShadow: [
+              BoxShadow(
+                color: _accentColor.withValues(alpha: _focused ? .09 : 0),
+                spreadRadius: _focused ? 3 : 0,
+              )
+            ],
           ),
           child: Row(
             crossAxisAlignment: widget.maxLines > 1
@@ -125,7 +124,7 @@ class _AppTextFieldState extends State<AppTextField> {
             children: [
               Padding(
                 padding: EdgeInsets.only(
-                    left: 18, top: widget.maxLines > 1 ? 16 : 0),
+                    left: 14, top: widget.maxLines > 1 ? 16 : 0),
                 child: TweenAnimationBuilder<Color?>(
                   tween: ColorTween(end: _accentColor),
                   duration: Duration(
@@ -165,7 +164,7 @@ class _AppTextFieldState extends State<AppTextField> {
                       fontSize: 14,
                     ),
                     floatingLabelStyle: GoogleFonts.beVietnamPro(
-                      color: _hasError ? AppTheme.errorRed : AppTheme.secondary,
+                      color: _accentColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -174,7 +173,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     focusedBorder: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(
-                        vertical: widget.dense ? 11 : 16, horizontal: 14),
+                        vertical: widget.dense ? 11 : 14, horizontal: 10),
                   ),
                 ),
               ),
@@ -182,6 +181,8 @@ class _AppTextFieldState extends State<AppTextField> {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: IconButton(
+                    tooltip:
+                        _obscured ? 'Mostrar contraseña' : 'Ocultar contraseña',
                     onPressed: () => setState(() => _obscured = !_obscured),
                     icon: AnimatedSwitcher(
                       duration: Duration(
@@ -207,7 +208,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   ),
                 )
               else
-                const SizedBox(width: 18),
+                const SizedBox(width: 12),
             ],
           ),
         ),
@@ -273,8 +274,11 @@ class AppFieldShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = dense ? 10.0 : 14.0;
     final content = Container(
+      constraints: BoxConstraints(minHeight: dense ? 46 : 52),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLow,
+        border: Border.all(color: AppTheme.outlineVariant, width: 1.2),
+        color: Color.lerp(
+            AppTheme.surfaceContainerLowest, AppTheme.surfaceContainerLow, .55),
         borderRadius: BorderRadius.circular(radius),
       ),
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: dense ? 9.5 : 13),
@@ -283,7 +287,12 @@ class AppFieldShell extends StatelessWidget {
           Icon(icon, size: 19, color: AppTheme.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(child: child),
-          if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+          if (trailing != null) ...[
+            const SizedBox(width: 6),
+            trailing!
+          ] else if (onTap != null)
+            Icon(Icons.expand_more_rounded,
+                color: AppTheme.onSurfaceVariant, size: 19),
         ],
       ),
     );
