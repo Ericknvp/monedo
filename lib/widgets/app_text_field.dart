@@ -86,6 +86,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     // Radio más chico en escritorio (dense): las píldoras muy redondeadas
     // leen como un control táctil; un radio más cerrado se siente hecho
     // para mouse, no una versión encogida de móvil.
@@ -272,6 +273,7 @@ class AppFieldShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final radius = dense ? 10.0 : 14.0;
     final content = Container(
       constraints: BoxConstraints(minHeight: dense ? 46 : 52),
@@ -327,6 +329,7 @@ class _HoverBuilderState extends State<HoverBuilder> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),

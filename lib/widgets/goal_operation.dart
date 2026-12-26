@@ -127,6 +127,7 @@ class _GoalOperationState extends State<GoalOperation> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final g = widget.goal;
 
     final valid =

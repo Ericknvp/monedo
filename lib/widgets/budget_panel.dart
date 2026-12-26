@@ -22,6 +22,7 @@ class BudgetPanel extends StatelessWidget {
       required this.edit});
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final names = {...categories, ...budgets.keys}.toList();
     double ratio(String n) {
       final limit = budgets[n]?.monthlyLimit ?? 0;

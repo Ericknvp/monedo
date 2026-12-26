@@ -88,6 +88,7 @@ class _AppDatePickerDialogState extends State<_AppDatePickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final daysInMonth =
         DateTime(_displayedMonth.year, _displayedMonth.month + 1, 0).day;
     final firstWeekday = _displayedMonth.weekday; // 1 = lunes ... 7 = domingo

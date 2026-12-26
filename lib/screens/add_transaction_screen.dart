@@ -544,6 +544,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     final isEditing = widget.transaction != null;
 
     if (widget.isDialog) {

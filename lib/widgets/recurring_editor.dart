@@ -579,6 +579,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     return widget.isDialog ? _buildDialog() : _buildSheet();
   }
 

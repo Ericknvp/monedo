@@ -167,6 +167,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.watch(context);
     if (widget.isDesktop) return _buildDialog();
     return _buildSheet();
   }
