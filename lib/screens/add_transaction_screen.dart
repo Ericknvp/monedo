@@ -29,7 +29,8 @@ import '../widgets/undo_toast.dart';
 import '../widgets/app_date_picker.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/form_kit.dart';
-import '../widgets/pressable_scale.dart';
+import '../widgets/recurrence_fields.dart';
+import '../utils/recurrence_calendar.dart';
 
 /// Abre el formulario de movimiento: como una ventana modal centrada (con
 /// fondo oscurecido) en escritorio, o a pantalla completa en móvil.
@@ -184,7 +185,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   int _interval = 1;
   int? _dayOfWeek;
   int? _dayOfMonth;
-  bool _noEndDate = true;
+
   DateTime? _endDate;
 
   @override
@@ -220,23 +221,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      lastDate: _showRecurring
+          ? DateTime(DateTime.now().year + 20, 12, 31)
+          : DateTime.now(),
     );
-    if (picked != null && mounted)
-      setState(() {
-        _selectedDate = picked;
-        if (_endDate?.isBefore(picked) == true) _endDate = picked;
-      });
-  }
-
-  Future<void> _selectEndDate() async {
-    final picked = await showAppDatePicker(
-      context,
-      initialDate: _endDate ?? _selectedDate,
-      firstDate: _selectedDate,
-      lastDate: DateTime(_selectedDate.year + 20),
-    );
-    if (picked != null) setState(() => _endDate = picked);
+    if (picked != null && mounted) setState(() => _setDate(picked));
   }
 
   void _showError(String message) {
@@ -285,12 +274,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _save({bool another = false}) async {
     if (_isLoading) return;
-    if (_showRecurring &&
-        !_noEndDate &&
-        (_endDate == null ||
-            _endDate!.isBefore(DateTime(
-                _selectedDate.year, _selectedDate.month, _selectedDate.day)))) {
-      _showError('Revisa la fecha de fin.');
+    if (_showRecurring && nextOccurrence(_schedule()) == null) {
+      _showError('La fecha de fin es anterior al primer registro.');
       return;
     }
     final amount = CurrencyFormatter.parse(_amountCtrl.text.trim());
@@ -331,7 +316,29 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() => _isLoading = true);
     TransactionModel? saved;
     try {
-      if (!_isIncome) {
+      final pending = _showRecurring
+          ? dueDates(_schedule(), DateTime.now(), limit: 101)
+          : <DateTime>[];
+      if (_showRecurring &&
+          pending.isNotEmpty &&
+          pending.first.isBefore(calendarDate(DateTime.now()))) {
+        final accepted = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+                    title: const Text('Inicio en el pasado'),
+                    content: Text(
+                        'Al guardar se registrarán los movimientos desde el ${scheduleDate(pending.first)} hasta hoy. Cantidad de registros: ${pending.length > 100 ? "más de 100" : pending.length}.'),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Revisar fecha')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Continuar'))
+                    ]));
+        if (!mounted || accepted != true) return;
+      }
+      if (!_isIncome && (!_showRecurring || pending.isNotEmpty)) {
         final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
         final accounts = await _accountService.getAccounts(userId).first;
         if (!mounted) return;
@@ -352,7 +359,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   : widget.transaction!.amount)
               : 0.0;
           final availableBalance = account.balance + alreadyDeducted;
-          if (amount > availableBalance) {
+          if (amount * (pending.isEmpty ? 1 : pending.length) >
+              availableBalance) {
             final proceed =
                 await _confirmInsufficientFunds(account.name, availableBalance);
             if (!mounted || !proceed) return;
@@ -422,28 +430,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     required String? note,
   }) async {
     if (widget.transaction == null && _showRecurring) {
-      final rule = RecurringTransactionModel(
-        id: '',
-        userId: userId,
-        title: _titleCtrl.text.trim(),
-        amount: amount,
-        category: _selectedCategory,
-        isIncome: _isIncome,
-        accountId: _selectedAccountId,
-        note: note,
-        frequency: _frequency,
-        interval: _interval,
-        dayOfWeek: _frequency == RecurrenceFrequency.weekly
-            ? (_dayOfWeek ?? _selectedDate.weekday)
-            : null,
-        dayOfMonth: (_frequency == RecurrenceFrequency.monthly ||
-                _frequency == RecurrenceFrequency.yearly)
-            ? (_dayOfMonth ?? _selectedDate.day)
-            : null,
-        startDate: _selectedDate,
-        endDate: _noEndDate ? null : _endDate,
-      );
-      await _recurringService.addRule(rule);
+      await _recurringService.addRule(_schedule(amount: amount, note: note));
       if (!kIsWeb) {
         try {
           await ExpenseReminderService().evaluate(userId);
@@ -782,7 +769,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         const SizedBox(height: 14),
         // Las etiquetas comparten la altura incluso si una ocupa dos líneas.
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          const Expanded(child: FormFieldLabel('Fecha', dense: true)),
+          Expanded(
+              child: FormFieldLabel(
+                  _showRecurring ? 'Fecha de inicio' : 'Fecha',
+                  dense: true)),
           const SizedBox(width: 16),
           Expanded(child: FormFieldLabel(_accountLabel, dense: true)),
         ]),
@@ -801,7 +791,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _buildNoteField(dense: true, compact: true),
         if (!isEditing) ...[
           const SizedBox(height: 8),
-          _buildRecurringSection(compact: true),
+          _buildRecurringSection(),
         ],
       ],
     );
@@ -844,7 +834,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _buildNoteField(compact: true),
         if (widget.transaction == null) ...[
           const SizedBox(height: 16),
-          _buildRecurringSection(compact: true),
+          _buildRecurringSection(),
         ],
       ],
     );
@@ -1070,358 +1060,69 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             ])));
   }
 
-  static const _weekdayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
-  String _frequencyLabel(RecurrenceFrequency f) {
-    switch (f) {
-      case RecurrenceFrequency.daily:
-        return 'Diario';
-      case RecurrenceFrequency.weekly:
-        return 'Semanal';
-      case RecurrenceFrequency.monthly:
-        return 'Mensual';
-      case RecurrenceFrequency.yearly:
-        return 'Anual';
-    }
+  void _setDate(DateTime date) {
+    _selectedDate = date;
+    _dayOfMonth = null;
+    _dayOfWeek = null;
+    if (_endDate?.isBefore(date) == true) _endDate = null;
   }
 
-  String _intervalUnitLabel(RecurrenceFrequency f, int n) {
-    final plural = n != 1;
-    switch (f) {
-      case RecurrenceFrequency.daily:
-        return plural ? 'días' : 'día';
-      case RecurrenceFrequency.weekly:
-        return plural ? 'semanas' : 'semana';
-      case RecurrenceFrequency.monthly:
-        return plural ? 'meses' : 'mes';
-      case RecurrenceFrequency.yearly:
-        return plural ? 'años' : 'año';
-    }
-  }
+  RecurringTransactionModel _schedule({double amount = 1, String? note}) =>
+      RecurringTransactionModel(
+          id: '',
+          userId: _uid,
+          title: _titleCtrl.text.trim(),
+          amount: amount,
+          category: _selectedCategory,
+          isIncome: _isIncome,
+          accountId: _selectedAccountId,
+          note: note,
+          frequency: _frequency,
+          interval: _interval,
+          dayOfWeek: _frequency == RecurrenceFrequency.weekly
+              ? (_dayOfWeek ?? _selectedDate.weekday)
+              : null,
+          dayOfMonth: (_frequency == RecurrenceFrequency.monthly ||
+                  _frequency == RecurrenceFrequency.yearly)
+              ? (_dayOfMonth ?? _selectedDate.day)
+              : null,
+          startDate: _selectedDate,
+          endDate: _endDate);
 
-  /// Sección "Hacer movimiento recurrente" (escritorio) / "Hacer recurrente"
-  /// (móvil), colapsada por defecto igual que
-  /// [_buildNoteField]: solo se muestra al crear un movimiento nuevo (no
-  /// al editar uno ya existente, que edita esa transacción puntual y no la
-  /// regla recurrente que la generó).
-  Widget _buildRecurringSection({bool compact = false}) {
-    void expand() => setState(() {
-          _showRecurring = true;
-          _dayOfWeek ??= _selectedDate.weekday;
-          _dayOfMonth ??= _selectedDate.day;
-        });
-
-    if (!_showRecurring) {
-      if (compact) {
-        return InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: expand,
-          hoverColor: AppTheme.surfaceContainerHigh,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.repeat_rounded,
-                    size: 15, color: AppTheme.onSurfaceVariant),
-                const SizedBox(width: 7),
-                Flexible(
-                    child: Text(
-                  'Repetir movimiento',
-                  style: GoogleFonts.beVietnamPro(
-                    color: AppTheme.onSurfaceVariant,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                )),
-              ],
-            ),
-          ),
-        );
-      }
-      return InkWell(
-        borderRadius: BorderRadius.circular(100),
-        onTap: expand,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(100),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.repeat_rounded,
-                  size: 18, color: AppTheme.onSurfaceVariant),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Hacer recurrente',
-                  style: GoogleFonts.beVietnamPro(
-                    color: AppTheme.onSurfaceVariant,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.repeat_rounded, size: 16, color: AppTheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  compact ? 'Hacer movimiento recurrente' : 'Hacer recurrente',
-                  style: GoogleFonts.beVietnamPro(
-                    color: AppTheme.primary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Text(
-                'Activado',
-                style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.successFixed,
-                  fontSize: 12,
+  Widget _buildRecurringSection() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          secondary:
+              Icon(Icons.repeat_rounded, color: AppTheme.onSurfaceVariant),
+          title: Text(_isIncome ? 'Repetir ingreso' : 'Repetir gasto',
+              style: TextStyle(
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
-                ),
-              ),
-              Switch(
-                value: _showRecurring,
-                activeThumbColor: AppTheme.successFixed,
-                onChanged: (v) => setState(() => _showRecurring = v),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const FormFieldLabel('Frecuencia'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: RecurrenceFrequency.values
-                .map((f) => _frequencyPill(f))
-                .toList(),
-          ),
-          const SizedBox(height: 14),
-          const FormFieldLabel('Cada cuánto'),
-          _intervalStepper(),
-          if (_frequency == RecurrenceFrequency.weekly) ...[
-            const SizedBox(height: 14),
-            const FormFieldLabel('Día de la semana'),
-            _dayOfWeekPicker(),
-          ],
-          if (_frequency == RecurrenceFrequency.monthly ||
-              _frequency == RecurrenceFrequency.yearly) ...[
-            const SizedBox(height: 14),
-            const FormFieldLabel('Día del mes'),
-            _dayOfMonthField(),
-          ],
-          const SizedBox(height: 14),
-          _endDateControl(),
-        ],
-      ),
-    );
-  }
-
-  Widget _frequencyPill(RecurrenceFrequency f) {
-    final selected = _frequency == f;
-    return PressableScale(
-      onTap: () => setState(() => _frequency = f),
-      child: AnimatedContainer(
-        duration: Duration(
-            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color:
-              selected ? AppTheme.navyFixed : AppTheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(100),
-        ),
-        child: Text(
-          _frequencyLabel(f),
-          style: GoogleFonts.beVietnamPro(
-            color: selected ? Colors.white : AppTheme.onSurfaceVariant,
-            fontSize: 12.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stepperButton(IconData icon, {VoidCallback? onTap}) {
-    final enabled = onTap != null;
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        width: 30,
-        height: 30,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(icon,
-            size: 16,
-            color: enabled ? AppTheme.primary : AppTheme.outlineVariant),
-      ),
-    );
-  }
-
-  Widget _intervalStepper() {
-    return Row(
-      children: [
-        Text('Cada',
-            style: GoogleFonts.beVietnamPro(
-                color: AppTheme.onSurfaceVariant, fontSize: 13.5)),
-        const SizedBox(width: 10),
-        _stepperButton(Icons.remove_rounded,
-            onTap: _interval > 1 ? () => setState(() => _interval--) : null),
-        SizedBox(
-          width: 36,
-          child: Text(
-            '$_interval',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.beVietnamPro(
-                color: AppTheme.primary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700),
-          ),
-        ),
-        _stepperButton(Icons.add_rounded,
-            onTap: _interval < 99 ? () => setState(() => _interval++) : null),
-        const SizedBox(width: 8),
-        Text(_intervalUnitLabel(_frequency, _interval),
-            style: GoogleFonts.beVietnamPro(
-                color: AppTheme.onSurfaceVariant, fontSize: 13.5)),
-      ],
-    );
-  }
-
-  Widget _dayOfWeekPicker() {
-    return Row(
-      children: List.generate(7, (i) {
-        final dow = i + 1; // 1=lunes .. 7=domingo (DateTime.weekday)
-        final selected = _dayOfWeek == dow;
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(right: i < 6 ? 6 : 0),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(100),
-              onTap: () => setState(() => _dayOfWeek = dow),
-              child: AnimatedContainer(
-                duration: Duration(
-                    milliseconds:
-                        MediaQuery.disableAnimationsOf(context) ? 0 : 140),
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppTheme.navyFixed
-                      : AppTheme.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  _weekdayLetters[i],
-                  style: GoogleFonts.beVietnamPro(
-                    color: selected ? Colors.white : AppTheme.onSurfaceVariant,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _dayOfMonthField() {
-    return AppFieldShell(
-      icon: Icons.event_note_outlined,
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: _dayOfMonth,
-          isExpanded: true,
-          isDense: true,
-          icon: Icon(Icons.expand_more_rounded,
-              color: AppTheme.onSurfaceVariant, size: 18),
-          dropdownColor: AppTheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(14),
-          items: List.generate(31, (i) => i + 1)
-              .map((d) => DropdownMenuItem(
-                    value: d,
-                    child: Text('Día $d',
-                        style: GoogleFonts.beVietnamPro(
-                            color: AppTheme.primary, fontSize: 14)),
-                  ))
-              .toList(),
-          onChanged: (v) => setState(() => _dayOfMonth = v),
-        ),
-      ),
-    );
-  }
-
-  Widget _endDateControl() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Sin fecha de fin',
-                style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Switch(
-              value: _noEndDate,
-              activeThumbColor: AppTheme.successFixed,
-              onChanged: (v) => setState(() {
-                _noEndDate = v;
-                _endDate ??= DateTime(_selectedDate.year,
-                    _selectedDate.month + 1, _selectedDate.day);
-              }),
-            ),
-          ],
-        ),
-        if (!_noEndDate)
-          AppFieldShell(
-            icon: Icons.event_busy_outlined,
-            onTap: _selectEndDate,
-            child: Text(
-              _endDate == null
-                  ? 'Selecciona una fecha'
-                  : '${_endDate!.day}/${_endDate!.month}/${_endDate!.year}',
-              style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500),
-            ),
-          ),
-      ],
-    );
+                  color: AppTheme.primary)),
+          subtitle: _showRecurring
+              ? const Text(
+                  'Monedo lo registra en tu historial. No realiza pagos bancarios.')
+              : null,
+          value: _showRecurring,
+          onChanged: (v) => setState(() {
+                _showRecurring = v;
+                if (!v &&
+                    calendarDate(_selectedDate)
+                        .isAfter(calendarDate(DateTime.now())))
+                  _setDate(DateTime.now());
+              })),
+      if (_showRecurring)
+        RecurrenceFields(
+            rule: _schedule(),
+            onChanged: (rule) => setState(() {
+                  _frequency = rule.frequency;
+                  _interval = rule.interval;
+                  _dayOfWeek = rule.dayOfWeek ?? _dayOfWeek;
+                  _dayOfMonth = rule.dayOfMonth ?? _dayOfMonth;
+                  _endDate = rule.endDate;
+                })),
+    ]);
   }
 
   /// Campo de nota colapsado por defecto: muestra un botón compacto que,
@@ -1696,9 +1397,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}';
     final shortcut = TextButton(
         onPressed: () => setState(() {
-              _selectedDate = isToday ? yesterday : today;
-              if (_endDate?.isBefore(_selectedDate) == true)
-                _endDate = _selectedDate;
+              _setDate(isToday ? yesterday : today);
             }),
         child: Text(isToday ? 'Usar ayer' : 'Usar hoy'));
     return Column(
@@ -1706,7 +1405,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         if (!widget.isDialog)
           Row(children: [
-            Expanded(child: FormFieldLabel('Fecha', dense: dense)),
+            Expanded(
+                child: FormFieldLabel(
+                    _showRecurring ? 'Fecha de inicio' : 'Fecha',
+                    dense: dense)),
             shortcut,
           ]),
         AppFieldShell(
