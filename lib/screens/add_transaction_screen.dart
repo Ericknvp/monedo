@@ -1,4 +1,5 @@
 import '../utils/movement_hints.dart';
+import 'dart:ui' show FontFeature;
 import '../widgets/movement_calculator.dart';
 import '../widgets/masked_balance.dart';
 import '../utils/money.dart';
@@ -493,7 +494,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               child: AbsorbPointer(
                   absorbing: _isLoading, child: _buildMobileFields()),
             ),
@@ -751,8 +752,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         if (widget.template != null)
           const Padding(
               padding: EdgeInsets.only(top: 12),
-              child: Text(
-                  'Nuevo borrador para hoy. Revisa la categoría y elige un bolsillo.')),
+              child:
+                  Text('Borrador de hoy. Revisa el bolsillo y la categoría.')),
         if (_amountError != null) _fieldError(_amountError!),
         const SizedBox(height: 20),
         AppTextField(
@@ -768,26 +769,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
         _suggestions(),
         const SizedBox(height: 16),
-        LayoutBuilder(builder: (context, constraints) {
-          final largeText = MediaQuery.textScalerOf(context).scale(14) > 16;
-          if (constraints.maxWidth < 420 || largeText) {
-            return Column(children: [
-              _buildDatePicker(),
-              const SizedBox(height: 16),
-              _buildAccountDropdown(),
-            ]);
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _buildDatePicker()),
-              const SizedBox(width: 16),
-              Expanded(child: _buildAccountDropdown()),
-            ],
-          );
-        }),
-        const SizedBox(height: 16),
+        _buildAccountDropdown(),
+        const SizedBox(height: 14),
         _buildCategoryDropdown(),
+        const SizedBox(height: 12),
+        _buildDatePicker(),
         const SizedBox(height: 16),
         _buildNoteField(),
         if (widget.transaction == null) ...[
@@ -864,7 +850,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           : const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -932,6 +918,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             cursorColor: color,
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: amountSize,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
                               fontWeight: FontWeight.w800,
                               letterSpacing: -amountSize * 0.023,
                               color: color,
@@ -1695,16 +1684,35 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   Widget _buildDatePicker({bool dense = false}) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final yesterday = DateUtils.addDaysToDate(today, -1);
+    final isToday = DateUtils.isSameDay(today, _selectedDate);
+    final label = isToday
+        ? 'Hoy'
+        : DateUtils.isSameDay(yesterday, _selectedDate)
+            ? 'Ayer'
+            : null;
+    final date =
+        '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FormFieldLabel('Fecha', dense: dense),
+        Row(children: [
+          Expanded(child: FormFieldLabel('Fecha', dense: dense)),
+          TextButton(
+              onPressed: () => setState(() {
+                    _selectedDate = isToday ? yesterday : today;
+                    if (_endDate?.isBefore(_selectedDate) == true)
+                      _endDate = _selectedDate;
+                  }),
+              child: Text(isToday ? 'Usar ayer' : 'Usar hoy')),
+        ]),
         AppFieldShell(
           icon: Icons.calendar_today_outlined,
           onTap: _selectDate,
           dense: dense,
           child: Text(
-            '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+            label == null ? date : '$label · $date',
             style: GoogleFonts.beVietnamPro(
                 color: AppTheme.primary,
                 fontSize: 14.5,
