@@ -1599,11 +1599,23 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         minimumSize: const Size(0, 34)),
                     onPressed: () =>
                         _setDefault(preferred ? null : _selectedAccountId),
-                    icon: Icon(
-                        preferred
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        size: 18),
+                    icon: AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 170),
+                        switchInCurve: Curves.easeOutCubic,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(
+                                scale: Tween<double>(begin: .78, end: 1)
+                                    .animate(animation),
+                                child: child)),
+                        child: Icon(
+                            preferred
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            key: ValueKey(preferred),
+                            size: 18)),
                     label: Text(preferred ? 'Predeterminado' : 'Fijar bolsillo',
                         style: const TextStyle(fontSize: 12)),
                   )),
