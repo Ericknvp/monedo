@@ -780,6 +780,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
         _suggestions(),
         const SizedBox(height: 14),
+        // Las etiquetas comparten la altura incluso si una ocupa dos líneas.
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          const Expanded(child: FormFieldLabel('Fecha', dense: true)),
+          const SizedBox(width: 16),
+          Expanded(child: FormFieldLabel(_accountLabel, dense: true)),
+        ]),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1575,6 +1581,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
+  String get _accountLabel =>
+      _isIncome ? 'Bolsillo de destino' : 'Bolsillo de origen';
+
   Widget _buildAccountDropdown({bool dense = false}) {
     final preferred = _settings?.preferred == _selectedAccountId;
     return Column(
@@ -1583,6 +1592,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         AccountPickerField(
           source: _accounts,
+          externalLabel: widget.isDialog,
           owner: _uid,
           accountAction: _settings == null || widget.transaction != null
               ? null
@@ -1629,7 +1639,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               _accountError = null;
             });
           },
-          label: _isIncome ? 'Bolsillo de destino' : 'Bolsillo de origen',
+          label: _accountLabel,
           dense: dense,
         ),
         if (!_showRecurring && _selectedAccountId != null)
@@ -1684,31 +1694,38 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             : null;
     final date =
         '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}';
+    final shortcut = TextButton(
+        onPressed: () => setState(() {
+              _selectedDate = isToday ? yesterday : today;
+              if (_endDate?.isBefore(_selectedDate) == true)
+                _endDate = _selectedDate;
+            }),
+        child: Text(isToday ? 'Usar ayer' : 'Usar hoy'));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          Expanded(child: FormFieldLabel('Fecha', dense: dense)),
-          TextButton(
-              onPressed: () => setState(() {
-                    _selectedDate = isToday ? yesterday : today;
-                    if (_endDate?.isBefore(_selectedDate) == true)
-                      _endDate = _selectedDate;
-                  }),
-              child: Text(isToday ? 'Usar ayer' : 'Usar hoy')),
-        ]),
+        if (!widget.isDialog)
+          Row(children: [
+            Expanded(child: FormFieldLabel('Fecha', dense: dense)),
+            shortcut,
+          ]),
         AppFieldShell(
           icon: Icons.calendar_today_outlined,
+          alignWithPeer: widget.isDialog,
           onTap: _selectDate,
           dense: dense,
-          child: Text(
-            label == null ? date : '$label · $date',
-            style: GoogleFonts.beVietnamPro(
-                color: AppTheme.primary,
-                fontSize: 14.5,
-                fontWeight: FontWeight.w500),
-          ),
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label == null ? date : '$label · $date',
+                style: GoogleFonts.beVietnamPro(
+                    color: AppTheme.primary,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w500),
+              )),
         ),
+        if (widget.isDialog) shortcut,
       ],
     );
   }
