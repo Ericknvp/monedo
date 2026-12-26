@@ -273,6 +273,7 @@ class AccountPickerField extends StatelessWidget {
     this.showAddAccount = true,
     this.source,
     this.balanceDelta,
+    this.accountAction,
     this.owner,
   });
 
@@ -284,6 +285,7 @@ class AccountPickerField extends StatelessWidget {
   final String? owner;
   final Stream<List<AccountModel>>? source;
   final double? balanceDelta;
+  final Widget? accountAction;
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +305,13 @@ class AccountPickerField extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FormFieldLabel(label, dense: dense),
+            if (hasSelection && accountAction != null)
+              Row(children: [
+                Expanded(child: FormFieldLabel(label, dense: dense)),
+                accountAction!
+              ])
+            else
+              FormFieldLabel(label, dense: dense),
             if (snap.hasError)
               Text('No pudimos cargar los bolsillos.',
                   style: TextStyle(color: AppTheme.errorRed))

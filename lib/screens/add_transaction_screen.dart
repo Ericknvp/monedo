@@ -1,3 +1,4 @@
+import '../utils/movement_preferences.dart';
 import '../utils/category_visibility.dart';
 import '../utils/category_icons.dart';
 import '../utils/modal_motion.dart';
@@ -98,6 +99,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   DateTime _selectedDate = DateTime.now();
   String _selectedCategory = 'Otros';
   String? _selectedAccountId;
+  final _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final _preferences = MovementPreferences.load(_uid);
+  MovementPreferences? _settings;
+  bool _pickedAccount = false;
+  late final _accounts =
+      _accountService.getAccounts(_uid).asyncMap((accounts) async {
+    MovementPreferences? prefs;
+    try {
+      prefs = await _preferences;
+    } catch (_) {
+      // El almacenamiento local puede estar desactivado.
+    }
+    if (mounted) {
+      setState(() {
+        _settings = prefs;
+        if (widget.transaction == null &&
+            !_pickedAccount &&
+            _selectedAccountId == null) {
+          final ids = accounts.map((a) => a.id).toList();
+          _selectedAccountId =
+              ids.length == 1 ? ids.single : prefs?.initialAccount(ids);
+          if (_selectedAccountId != null) _accountError = null;
+        }
+      });
+    }
+    return accounts;
+  });
+
   bool _showNoteField = false;
 
   // Movimiento recurrente (solo aplica al crear uno nuevo, no al editar).
@@ -1486,16 +1515,41 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
       );
 
+  Future<void> _setDefault(String? id) async {
+    try {
+      if (!await _settings!.choose(id)) throw StateError('prefs');
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) _showError('No se pudo guardar la preferencia.');
+    }
+  }
+
   Widget _buildAccountDropdown({bool dense = false}) {
+    final preferred = _settings?.preferred == _selectedAccountId;
     return Column(
       key: _accountKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AccountPickerField(
+          source: _accounts,
+          accountAction: _settings == null || widget.transaction != null
+              ? null
+              : TextButton.icon(
+                  onPressed: () =>
+                      _setDefault(preferred ? null : _selectedAccountId),
+                  icon: Icon(
+                      preferred
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 18),
+                  label: Text(preferred ? 'Predeterminado' : 'Usar por defecto',
+                      style: const TextStyle(fontSize: 12)),
+                ),
           selectedAccountId: _selectedAccountId,
           onChanged: (v) {
             if (!mounted) return;
             setState(() {
+              _pickedAccount = true;
               _selectedAccountId = v;
               _accountError = null;
             });
