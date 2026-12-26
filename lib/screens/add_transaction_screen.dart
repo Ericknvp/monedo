@@ -1,3 +1,5 @@
+import '../widgets/masked_balance.dart';
+import '../utils/money.dart';
 import '../utils/movement_preferences.dart';
 import '../utils/category_visibility.dart';
 import '../utils/category_icons.dart';
@@ -102,6 +104,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
   late final _preferences = MovementPreferences.load(_uid);
   MovementPreferences? _settings;
+  List<AccountModel> _activeAccounts = const [];
   bool _pickedAccount = false;
   late final _accounts =
       _accountService.getAccounts(_uid).asyncMap((accounts) async {
@@ -114,6 +117,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     if (mounted) {
       setState(() {
         _settings = prefs;
+        _activeAccounts = accounts;
         if (widget.transaction == null &&
             !_pickedAccount &&
             _selectedAccountId == null) {
@@ -250,8 +254,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           : null;
       _titleError =
           _titleCtrl.text.trim().isEmpty ? 'Escribe una descripción' : null;
-      _accountError =
-          _selectedAccountId == null ? 'Selecciona un bolsillo' : null;
+      _accountError = _activeAccounts.any((a) => a.id == _selectedAccountId)
+          ? null
+          : 'Selecciona un bolsillo';
     });
     if (_amountError != null || amount == null) {
       _amountFocus.requestFocus();
@@ -294,9 +299,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           // Si se está editando el mismo movimiento sin cambiar de bolsillo,
           // el monto anterior ya estaba descontado: se repone antes de comparar.
           final alreadyDeducted = (widget.transaction != null &&
-                  !widget.transaction!.isIncome &&
                   widget.transaction!.accountId == _selectedAccountId)
-              ? widget.transaction!.amount
+              ? (widget.transaction!.isIncome
+                  ? -widget.transaction!.amount
+                  : widget.transaction!.amount)
               : 0.0;
           final availableBalance = account.balance + alreadyDeducted;
           if (amount > availableBalance) {
@@ -1557,6 +1563,42 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           label: _isIncome ? 'Recibido en' : 'Pagado con',
           dense: dense,
         ),
+        if (!_showRecurring && _selectedAccountId != null)
+          ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _amountCtrl,
+              builder: (context, value, _) {
+                final account = _activeAccounts
+                    .where((a) => a.id == _selectedAccountId)
+                    .firstOrNull;
+                final amount = CurrencyFormatter.parse(value.text);
+                if (account == null || amount == null || amount <= 0)
+                  return const SizedBox.shrink();
+                final old = widget.transaction;
+                final double after;
+                try {
+                  after = moneyTotal([
+                    account.balance,
+                    if (old != null && old.accountId == account.id)
+                      old.isIncome ? -old.amount : old.amount,
+                    _isIncome ? amount : -amount
+                  ]);
+                } on FormatException {
+                  return const SizedBox.shrink();
+                }
+                final style = GoogleFonts.beVietnamPro(
+                    fontSize: 13, color: AppTheme.onSurfaceVariant);
+                return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Wrap(spacing: 6, children: [
+                      Text('Saldo después', style: style),
+                      MaskedAmount(after,
+                          style: style.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: after < 0
+                                  ? AppTheme.errorRed
+                                  : AppTheme.primary))
+                    ]));
+              }),
         if (_accountError != null) _fieldError(_accountError!),
       ],
     );
