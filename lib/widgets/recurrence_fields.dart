@@ -68,6 +68,7 @@ class RecurrenceFields extends StatelessWidget {
   Widget _choice<T>(T value, Map<T, String> options, ValueChanged<T> select) {
     return DropdownButtonFormField<T>(
         key: ValueKey(value),
+        menuMaxHeight: 280,
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(

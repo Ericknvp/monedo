@@ -1,3 +1,4 @@
+import '../models/account.dart';
 import '../utils/recurrence_calendar.dart';
 import '../utils/modal_motion.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ Future<void> showRecurringEditor(
   BuildContext context, {
   required String userId,
   RecurringTransactionModel? current,
+  Stream<List<AccountModel>>? accounts,
 }) {
   final isDesktop = MediaQuery.of(context).size.width >= 900;
 
@@ -37,6 +39,7 @@ Future<void> showRecurringEditor(
       pageBuilder: (_, __, ___) => _RecurringEditorBody(
         userId: userId,
         current: current,
+        accounts: accounts,
         isDialog: true,
       ),
       transitionBuilder: revealDialog,
@@ -55,6 +58,7 @@ Future<void> showRecurringEditor(
     builder: (_) => _RecurringEditorBody(
       userId: userId,
       current: current,
+      accounts: accounts,
       isDialog: false,
     ),
   );
@@ -62,11 +66,13 @@ Future<void> showRecurringEditor(
 
 class _RecurringEditorBody extends StatefulWidget {
   const _RecurringEditorBody({
+    this.accounts,
     required this.userId,
     required this.current,
     required this.isDialog,
   });
 
+  final Stream<List<AccountModel>>? accounts;
   final String userId;
   final RecurringTransactionModel? current;
   final bool isDialog;
@@ -76,7 +82,7 @@ class _RecurringEditorBody extends StatefulWidget {
 }
 
 class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
-  final _service = RecurringTransactionService();
+  late final _service = RecurringTransactionService();
   late final TextEditingController _titleCtrl;
   late final TextEditingController _amountCtrl;
 
@@ -89,7 +95,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
   late int _dayOfMonth;
   late DateTime _startDate;
   late final _accounts =
-      AccountService().getAccounts(widget.userId).asyncMap((accounts) async {
+      (widget.accounts ?? AccountService().getAccounts(widget.userId))
+          .asyncMap((accounts) async {
     if (!_isEditing && _accountId == null) {
       final ids = accounts.map((a) => a.id).toList();
       String? id;
@@ -101,8 +108,9 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
               .initialAccount(ids);
         } catch (_) {/* Se puede elegir manualmente. */}
       }
-      if (mounted && id != null && _accountId == null)
+      if (mounted && id != null && _accountId == null) {
         setState(() => _accountId = id);
+      }
     }
     return accounts;
   });
@@ -223,7 +231,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
       context,
       title: '¿Eliminar programación?',
       message:
-          '"${current.title}" (${CurrencyFormatter.format(current.amount)}) dejará de generarse. Los movimientos ya creados no se eliminan.',
+          'Se dejará de registrar "${current.title}". Los movimientos ya creados no se eliminan.',
     );
     if (!confirm || !mounted) return;
     setState(() => _isLoading = true);
@@ -455,7 +463,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
             ),
           const Spacer(),
           FloatingPillButton(
-            color: AppTheme.secondary,
+            color: AppTheme.successFixed,
             width: 220,
             onTap: _isLoading ? null : _save,
             child: _isLoading
@@ -490,6 +498,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
         bottom: MediaQuery.of(context).viewInsets.bottom + 28,
       ),
       child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
