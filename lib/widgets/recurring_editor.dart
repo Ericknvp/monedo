@@ -7,40 +7,12 @@ import '../services/recurring_transaction_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/amount_input_formatter.dart';
 import '../utils/currency_formatter.dart';
-import 'app_date_picker.dart';
+import '../services/account_service.dart';
+import '../utils/movement_preferences.dart';
+import 'recurrence_fields.dart';
 import 'app_text_field.dart';
 import 'app_toast.dart';
 import 'form_kit.dart';
-import 'pressable_scale.dart';
-
-const _weekdayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
-String _frequencyLabel(RecurrenceFrequency f) {
-  switch (f) {
-    case RecurrenceFrequency.daily:
-      return 'Diario';
-    case RecurrenceFrequency.weekly:
-      return 'Semanal';
-    case RecurrenceFrequency.monthly:
-      return 'Mensual';
-    case RecurrenceFrequency.yearly:
-      return 'Anual';
-  }
-}
-
-String _intervalUnitLabel(RecurrenceFrequency f, int n) {
-  final plural = n != 1;
-  switch (f) {
-    case RecurrenceFrequency.daily:
-      return plural ? 'días' : 'día';
-    case RecurrenceFrequency.weekly:
-      return plural ? 'semanas' : 'semana';
-    case RecurrenceFrequency.monthly:
-      return plural ? 'meses' : 'mes';
-    case RecurrenceFrequency.yearly:
-      return plural ? 'años' : 'año';
-  }
-}
 
 /// Abre el formulario para crear o editar una regla de movimiento
 /// recurrente: ventana modal centrada en escritorio (mismo patrón que
@@ -115,7 +87,25 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
   late int _interval;
   late int _dayOfWeek;
   late int _dayOfMonth;
-  late bool _noEndDate;
+  late DateTime _startDate;
+  late final _accounts =
+      AccountService().getAccounts(widget.userId).asyncMap((accounts) async {
+    if (!_isEditing && _accountId == null) {
+      final ids = accounts.map((a) => a.id).toList();
+      String? id;
+      if (ids.length == 1) {
+        id = ids.single;
+      } else {
+        try {
+          id = (await MovementPreferences.load(widget.userId))
+              .initialAccount(ids);
+        } catch (_) {/* Se puede elegir manualmente. */}
+      }
+      if (mounted && id != null && _accountId == null)
+        setState(() => _accountId = id);
+    }
+    return accounts;
+  });
   DateTime? _endDate;
   bool _isLoading = false;
   late bool _paused;
@@ -137,9 +127,10 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     _accountId = current?.accountId;
     _frequency = current?.frequency ?? RecurrenceFrequency.monthly;
     _interval = current?.interval ?? 1;
-    _dayOfWeek = current?.dayOfWeek ?? current?.startDate.weekday ?? 1;
-    _dayOfMonth = current?.dayOfMonth ?? current?.startDate.day ?? 1;
-    _noEndDate = current?.endDate == null;
+    _startDate = current?.startDate ?? calendarDate(DateTime.now());
+    _dayOfWeek = current?.dayOfWeek ?? _startDate.weekday;
+    _dayOfMonth = current?.dayOfMonth ?? _startDate.day;
+
     _endDate = current?.endDate;
   }
 
@@ -150,17 +141,6 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     _titleCtrl.dispose();
     _amountCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickEndDate() async {
-    final base = widget.current?.startDate ?? DateTime.now();
-    final picked = await showAppDatePicker(
-      context,
-      initialDate: _endDate ?? base,
-      firstDate: base,
-      lastDate: DateTime(base.year + 20),
-    );
-    if (picked != null) setState(() => _endDate = picked);
   }
 
   final _titleFocus = FocusNode(), _amountFocus = FocusNode();
@@ -184,37 +164,10 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
               _frequency == RecurrenceFrequency.yearly)
           ? _dayOfMonth
           : null,
-      startDate: current?.startDate ?? DateTime.now(),
-      endDate: _noEndDate ? null : _endDate,
+      startDate: _startDate,
+      endDate: _endDate,
       lastGeneratedDate: current?.lastGeneratedDate,
     );
-  }
-
-  Widget _preview() {
-    final rule = _draft(1);
-    final next = nextOccurrence(widget.current?.paused == true && !_paused
-        ? rule.copyWith(lastGeneratedDate: DateTime.now())
-        : rule);
-    final text = _paused
-        ? 'Regla en pausa'
-        : !_noEndDate && _endDate == null
-            ? 'Falta la fecha de fin'
-            : next == null
-                ? 'Sin próximas fechas'
-                : (next.isAfter(calendarDate(DateTime.now()))
-                        ? 'Próximo movimiento · '
-                        : 'Pendiente · ') +
-                    MaterialLocalizations.of(context).formatShortDate(next);
-    return Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: AnimatedSwitcher(
-            duration: Duration(
-                milliseconds:
-                    MediaQuery.disableAnimationsOf(context) ? 0 : 180),
-            child: Text(text,
-                key: ValueKey(text),
-                style: TextStyle(
-                    fontWeight: FontWeight.w600, color: AppTheme.secondary))));
   }
 
   Future<void> _save() async {
@@ -230,11 +183,12 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
       return;
     }
     FocusScope.of(context).unfocus();
-    if (_accountId == null || (!_noEndDate && _endDate == null)) {
+    if (_accountId == null ||
+        (!_isEditing && nextOccurrence(_draft(amount)) == null)) {
       showAppToast(context,
           message: _accountId == null
               ? 'Selecciona un bolsillo.'
-              : 'Selecciona una fecha de fin.',
+              : 'La fecha de fin es anterior al primer registro.',
           icon: Icons.error_outline_rounded);
       return;
     }
@@ -267,7 +221,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     if (current == null || _isLoading) return;
     final confirm = await confirmDestructiveAction(
       context,
-      title: '¿Eliminar recurrente?',
+      title: '¿Eliminar programación?',
       message:
           '"${current.title}" (${CurrencyFormatter.format(current.amount)}) dejará de generarse. Los movimientos ya creados no se eliminan.',
     );
@@ -290,64 +244,27 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
     if (mounted) Navigator.pop(context);
   }
 
-  Widget _frequencyPill(RecurrenceFrequency f) {
-    final selected = _frequency == f;
-    return PressableScale(
-      onTap: () => setState(() => _frequency = f),
-      child: AnimatedContainer(
-        duration: Duration(
-            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppTheme.navyFixed : AppTheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(100),
-        ),
-        child: Text(
-          _frequencyLabel(f),
-          style: GoogleFonts.beVietnamPro(
-            color: selected ? Colors.white : AppTheme.onSurfaceVariant,
-            fontSize: 12.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stepperButton(IconData icon, {VoidCallback? onTap}) {
-    final enabled = onTap != null;
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        width: 30,
-        height: 30,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(icon,
-            size: 16,
-            color: enabled ? AppTheme.primary : AppTheme.outlineVariant),
-      ),
-    );
-  }
-
   Widget _buildFields({required bool compact}) {
-    final gap = compact ? 12.0 : 14.0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_isEditing)
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Pausar recurrencia'),
-              subtitle: const Text(
-                  'Al reanudar se omitirán las fechas de la pausa. La próxima ejecución será después de hoy.'),
-              value: _paused,
-              onChanged: (v) => setState(() => _paused = v)),
-        AppTextField(
+    final gap = SizedBox(height: compact ? 14 : 16);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(
+                value: false,
+                label: Text('Gasto'),
+                icon: Icon(Icons.north_east_rounded)),
+            ButtonSegment(
+                value: true,
+                label: Text('Ingreso'),
+                icon: Icon(Icons.south_west_rounded)),
+          ],
+          selected: {
+            _isIncome
+          },
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => _isIncome = v.single)),
+      gap,
+      AppTextField(
           controller: _titleCtrl,
           focusNode: _titleFocus,
           textInputAction: TextInputAction.next,
@@ -358,223 +275,77 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
           onChanged: (_) {
             if (_attempted) setState(() {});
           },
-          label: 'Descripción',
+          label:
+              _isIncome ? 'Descripción del ingreso' : 'Descripción del gasto',
           icon: Icons.edit_note_rounded,
           textCapitalization: TextCapitalization.sentences,
-          dense: compact,
-        ),
-        SizedBox(height: gap),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: AppTextField(
-                controller: _amountCtrl,
-                focusNode: _amountFocus,
-                errorText: _attempted &&
-                        (CurrencyFormatter.parse(_amountCtrl.text) ?? 0) <= 0
-                    ? 'Monto mayor que cero'
-                    : null,
-                onChanged: (_) {
-                  if (_attempted) setState(() {});
-                },
-                label: 'Monto',
-                icon: Icons.payments_outlined,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [AmountInputFormatter()],
-                dense: compact,
-              ),
-            ),
-            const SizedBox(width: 10),
-            PressableScale(
-              onTap: () => setState(() => _isIncome = !_isIncome),
-              child: AnimatedContainer(
-                duration: Duration(
-                    milliseconds:
-                        MediaQuery.disableAnimationsOf(context) ? 0 : 160),
-                height: compact ? 46 : 52,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color:
-                      _isIncome ? AppTheme.successFixed : AppTheme.dangerFixed,
-                  borderRadius: BorderRadius.circular(compact ? 10 : 14),
-                ),
-                child: Text(
-                  _isIncome ? 'Ingreso' : 'Gasto',
-                  style: GoogleFonts.beVietnamPro(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: gap),
-        CategoryPickerField(
+          dense: compact),
+      gap,
+      AppTextField(
+          controller: _amountCtrl,
+          focusNode: _amountFocus,
+          errorText: _attempted &&
+                  (CurrencyFormatter.parse(_amountCtrl.text) ?? 0) <= 0
+              ? 'Ingresa un monto mayor que cero'
+              : null,
+          onChanged: (_) {
+            if (_attempted) setState(() {});
+          },
+          label: 'Monto por registro (${CurrencyFormatter.current.code})',
+          icon: Icons.payments_outlined,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [AmountInputFormatter()],
+          dense: compact),
+      gap,
+      AccountPickerField(
+          source: _accounts,
+          owner: widget.userId,
+          label: _isIncome ? 'Bolsillo de destino' : 'Bolsillo de origen',
+          selectedAccountId: _accountId,
+          onChanged: (id) => setState(() => _accountId = id),
+          dense: compact),
+      gap,
+      CategoryPickerField(
           selectedCategory: _category,
           onChanged: (v) => setState(() => _category = v),
-          compact: compact,
-          showQuickLinks: true,
-        ),
-        SizedBox(height: gap),
-        AccountPickerField(
-          selectedAccountId: _accountId,
-          onChanged: (v) => setState(() => _accountId = v),
-          dense: compact,
-        ),
-        SizedBox(height: compact ? 14 : 18),
-        FormFieldLabel('Frecuencia', dense: compact),
-        _preview(),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: RecurrenceFrequency.values.map(_frequencyPill).toList(),
-        ),
-        SizedBox(height: gap + 2),
-        FormFieldLabel('Cada cuánto', dense: compact),
-        Row(
-          children: [
-            _stepperButton(Icons.remove_rounded,
-                onTap:
-                    _interval > 1 ? () => setState(() => _interval--) : null),
-            SizedBox(
-              width: 36,
-              child: Text(
-                '$_interval',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.beVietnamPro(
-                    color: AppTheme.primary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700),
-              ),
-            ),
-            _stepperButton(Icons.add_rounded,
-                onTap:
-                    _interval < 99 ? () => setState(() => _interval++) : null),
-            const SizedBox(width: 8),
-            Text(_intervalUnitLabel(_frequency, _interval),
-                style: GoogleFonts.beVietnamPro(
-                    color: AppTheme.onSurfaceVariant, fontSize: 13.5)),
-          ],
-        ),
-        if (_frequency == RecurrenceFrequency.weekly) ...[
-          SizedBox(height: gap + 2),
-          FormFieldLabel('Día de la semana', dense: compact),
-          Row(
-            children: List.generate(7, (i) {
-              final dow = i + 1;
-              final selected = _dayOfWeek == dow;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i < 6 ? 6 : 0),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(100),
-                    onTap: () => setState(() => _dayOfWeek = dow),
-                    child: AnimatedContainer(
-                      duration: Duration(
-                          milliseconds: MediaQuery.disableAnimationsOf(context)
-                              ? 0
-                              : 140),
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppTheme.navyFixed
-                            : AppTheme.surfaceContainerLow,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        _weekdayLetters[i],
-                        style: GoogleFonts.beVietnamPro(
-                          color: selected
-                              ? Colors.white
-                              : AppTheme.onSurfaceVariant,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ],
-        if (_frequency == RecurrenceFrequency.monthly ||
-            _frequency == RecurrenceFrequency.yearly) ...[
-          SizedBox(height: gap + 2),
-          FormFieldLabel('Día del mes', dense: compact),
-          DropdownButtonFormField<int>(
-            value: _dayOfMonth,
-            isExpanded: true,
-            dropdownColor: AppTheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(14),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppTheme.surfaceContainerLow,
-              contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16, vertical: compact ? 9 : 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-            ),
-            items: List.generate(31, (i) => i + 1)
-                .map((d) => DropdownMenuItem(
-                      value: d,
-                      child: Text('Día $d',
-                          style: GoogleFonts.beVietnamPro(
-                              color: AppTheme.primary, fontSize: 14)),
-                    ))
-                .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => _dayOfMonth = v);
-            },
-          ),
-        ],
-        SizedBox(height: compact ? 14 : 16),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Sin fecha de fin',
-                style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Switch(
-              value: _noEndDate,
-              activeThumbColor: AppTheme.successFixed,
-              onChanged: (v) => setState(() => _noEndDate = v),
-            ),
-          ],
-        ),
-        if (!_noEndDate) ...[
-          const SizedBox(height: 4),
-          AppFieldShell(
-            icon: Icons.event_busy_outlined,
-            onTap: _pickEndDate,
-            dense: compact,
-            child: Text(
-              _endDate == null
-                  ? 'Selecciona una fecha'
-                  : '${_endDate!.day}/${_endDate!.month}/${_endDate!.year}',
-              style: GoogleFonts.beVietnamPro(
-                  color: AppTheme.primary,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ],
-    );
+          compact: compact),
+      Divider(height: 32, color: AppTheme.surfaceVariant),
+      Text('Programación',
+          style: GoogleFonts.plusJakartaSans(
+              color: AppTheme.primary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      Text(
+          'Monedo registra los movimientos en tu historial. No hace pagos ni transferencias bancarias.',
+          style: TextStyle(
+              fontSize: 13, height: 1.4, color: AppTheme.onSurfaceVariant)),
+      gap,
+      if (_isEditing)
+        SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Pausar registros automáticos'),
+            value: _paused,
+            onChanged: (v) => setState(() => _paused = v)),
+      RecurrenceFields(
+          rule: _draft(1),
+          resuming: widget.current?.paused == true && !_paused,
+          onStart: _isEditing
+              ? null
+              : (date) => setState(() {
+                    _startDate = date;
+                    _dayOfWeek = date.weekday;
+                    _dayOfMonth = date.day;
+                    if (_endDate?.isBefore(date) == true) _endDate = null;
+                  }),
+          onChanged: (rule) => setState(() {
+                _frequency = rule.frequency;
+                _interval = rule.interval;
+                _dayOfWeek = rule.dayOfWeek ?? _dayOfWeek;
+                _dayOfMonth = rule.dayOfMonth ?? _dayOfMonth;
+                _endDate = rule.endDate;
+              })),
+    ]);
   }
 
   @override
@@ -631,8 +402,8 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                                 children: [
                                   Text(
                                     _isEditing
-                                        ? 'Editar recurrente'
-                                        : 'Nuevo recurrente',
+                                        ? 'Editar programación'
+                                        : 'Movimiento recurrente',
                                     style: GoogleFonts.plusJakartaSans(
                                       color: AppTheme.primary,
                                       fontSize: 18,
@@ -641,7 +412,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Se repite automáticamente según la frecuencia',
+                                    'Configura el monto y las fechas de registro.',
                                     style: GoogleFonts.beVietnamPro(
                                         color: AppTheme.onSurfaceVariant,
                                         fontSize: 12.5),
@@ -678,7 +449,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
         children: [
           if (_isEditing)
             DangerTextAction(
-              label: 'Eliminar recurrente',
+              label: 'Eliminar programación',
               dense: true,
               onTap: _isLoading ? null : _delete,
             ),
@@ -695,7 +466,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
                         color: Colors.white, strokeWidth: 2.4),
                   )
                 : Text(
-                    _isEditing ? 'Guardar cambios' : 'Crear recurrente',
+                    _isEditing ? 'Guardar cambios' : 'Programar',
                     style: GoogleFonts.plusJakartaSans(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -735,7 +506,7 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
             ),
             const SizedBox(height: 20),
             Text(
-              _isEditing ? 'Editar recurrente' : 'Nuevo recurrente',
+              _isEditing ? 'Editar programación' : 'Movimiento recurrente',
               style: GoogleFonts.plusJakartaSans(
                 color: AppTheme.primary,
                 fontSize: 18,
@@ -749,13 +520,13 @@ class _RecurringEditorBodyState extends State<_RecurringEditorBody> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 FullWidthPrimaryButton(
-                  label: _isEditing ? 'Guardar cambios' : 'Crear recurrente',
+                  label: _isEditing ? 'Guardar cambios' : 'Programar',
                   isLoading: _isLoading,
                   onTap: _save,
                 ),
                 if (_isEditing)
                   DangerTextAction(
-                    label: 'Eliminar recurrente',
+                    label: 'Eliminar programación',
                     onTap: _isLoading ? null : _delete,
                   ),
               ],
