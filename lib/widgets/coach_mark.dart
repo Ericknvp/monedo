@@ -75,14 +75,15 @@ void showCoachMarkTour({
       ),
   ];
 
+  final reduced = MediaQuery.disableAnimationsOf(context);
   TutorialCoachMark(
     targets: targets,
     colorShadow: AppTheme.navyFixed,
-    opacityShadow: 0.78,
+    opacityShadow: 0.66,
     hideSkip: true,
     pulseEnable: false,
-    focusAnimationDuration: const Duration(milliseconds: 420),
-    unFocusAnimationDuration: const Duration(milliseconds: 280),
+    focusAnimationDuration: Duration(milliseconds: reduced ? 0 : 220),
+    unFocusAnimationDuration: Duration(milliseconds: reduced ? 0 : 140),
     onFinish: finishOnce,
     onSkip: () {
       finishOnce();
