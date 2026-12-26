@@ -1,3 +1,5 @@
+import 'package:monedo/widgets/app_text_field.dart';
+import 'package:monedo/widgets/balance_card.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:monedo/widgets/settings_help.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +29,73 @@ void main() {
         isNot(contains('ID de usuario')));
     expect(
         supportDraft(id: 'a+b&c').queryParameters['body'], contains('a+b&c'));
+  });
+  testWidgets(
+      'Claro, oscuro y sistema actualizan paneles conservados sin perder texto',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final platform = tester.binding.platformDispatcher;
+    platform.platformBrightnessTestValue = Brightness.light;
+    addTearDown(() {
+      platform.clearPlatformBrightnessTestValue();
+      AppTheme.themeModeNotifier.value = ThemeMode.system;
+      AppTheme.isDarkNotifier.value = false;
+    });
+    await AppTheme.initThemeMode();
+    final text = TextEditingController(text: 'Mercado');
+    addTearDown(text.dispose);
+    final saved = Scaffold(
+        body: SingleChildScrollView(
+            child: Column(children: [
+      const BalanceCard(balance: 300, income: 500, expenses: 200),
+      AppTextField(
+          controller: text, label: 'Descripción', icon: Icons.edit_outlined),
+      PreferencesSection(
+          auth: _Auth(),
+          showReminders: false,
+          showQuickLinks: false,
+          connection: const SizedBox(),
+          help: const SizedBox()),
+    ])));
+    await tester.pumpWidget(ValueListenableBuilder<bool>(
+        valueListenable: AppTheme.isDarkNotifier,
+        child: saved,
+        builder: (_, dark, child) => MaterialApp(
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+            themeAnimationDuration: Duration.zero,
+            home: child)));
+    await tester.pumpAndSettle();
+    void check(bool dark) {
+      expect(AppTheme.isDarkNotifier.value, dark);
+      final label = tester.widget<Text>(find.textContaining('Disponible ·'));
+      expect(label.style!.color, AppTheme.onSurfaceVariant);
+      expect(
+          tester.widget<TextField>(find.byType(TextField).first).style!.color,
+          AppTheme.primary);
+      expect(text.text, 'Mercado');
+      expect(Theme.of(tester.element(find.byType(BalanceCard))).brightness,
+          dark ? Brightness.dark : Brightness.light);
+      expect(tester.takeException(), isNull);
+    }
+
+    check(false);
+    for (final label in ['Oscuro', 'Claro', 'Oscuro', 'Sistema']) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      check(label == 'Oscuro');
+    }
+    platform.platformBrightnessTestValue = Brightness.dark;
+    AppTheme.refreshResolvedBrightness();
+    await tester.pumpAndSettle();
+    check(true);
+    await AppTheme.setThemeMode(ThemeMode.light);
+    await AppTheme.initThemeMode();
+    await tester.pumpAndSettle();
+    check(false);
   });
   for (final width in [320, 390, 900, 1440]) {
     testWidgets('Ajustes y menú sin barra visible a $width', (tester) async {
