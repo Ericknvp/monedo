@@ -254,6 +254,7 @@ class AccountPickerField extends StatelessWidget {
     this.source,
     this.balanceDelta,
     this.accountAction,
+    this.externalLabel = false,
     this.owner,
   });
 
@@ -266,6 +267,7 @@ class AccountPickerField extends StatelessWidget {
   final Stream<List<AccountModel>>? source;
   final double? balanceDelta;
   final Widget? accountAction;
+  final bool externalLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -285,7 +287,7 @@ class AccountPickerField extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (hasSelection && accountAction != null)
+            if (!externalLabel && hasSelection && accountAction != null)
               SizedBox(
                   width: double.infinity,
                   child: Wrap(
@@ -295,21 +297,12 @@ class AccountPickerField extends StatelessWidget {
                         FormFieldLabel(label, dense: dense),
                         accountAction!
                       ]))
-            else
+            else if (!externalLabel)
               FormFieldLabel(label, dense: dense),
-            if (snap.hasError)
-              Text('No pudimos cargar los bolsillos.',
-                  style: TextStyle(color: AppTheme.errorRed))
-            else if (!snap.hasData)
-              const LinearProgressIndicator(minHeight: 2)
-            else if (!hasSelection && selectedAccountId != null)
-              Text('Elige otro bolsillo. El anterior ya no está disponible.',
-                  style: TextStyle(color: AppTheme.errorRed))
-            else if (accounts.isEmpty)
-              const Text('Crea un bolsillo para continuar.'),
             AppFieldShell(
               icon: Icons.account_balance_wallet_outlined,
               dense: dense,
+              alignWithPeer: externalLabel,
               trailing: Icon(Icons.expand_more_rounded,
                   color: AppTheme.onSurfaceVariant, size: 18),
               child: DropdownButtonHideUnderline(
@@ -321,6 +314,8 @@ class AccountPickerField extends StatelessWidget {
                   dropdownColor: AppTheme.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(14),
                   hint: Text('Selecciona un bolsillo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.beVietnamPro(
                           color: AppTheme.outline, fontSize: 14)),
                   selectedItemBuilder: (context) => accounts
@@ -338,6 +333,18 @@ class AccountPickerField extends StatelessWidget {
                 ),
               ),
             ),
+            if (snap.hasError)
+              Text('No pudimos cargar los bolsillos.',
+                  style: TextStyle(color: AppTheme.errorRed))
+            else if (!snap.hasData)
+              const LinearProgressIndicator(minHeight: 2)
+            else if (!hasSelection && selectedAccountId != null)
+              Text('Elige otro bolsillo. El anterior ya no está disponible.',
+                  style: TextStyle(color: AppTheme.errorRed))
+            else if (accounts.isEmpty)
+              const Text('Crea un bolsillo para continuar.'),
+            if (externalLabel && hasSelection && accountAction != null)
+              accountAction!,
             if (balance != null && balanceDelta != null)
               Padding(
                   padding: const EdgeInsets.only(top: 8),

@@ -259,6 +259,7 @@ class AppFieldShell extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.dense = false,
+    this.alignWithPeer = false,
   });
 
   final IconData icon;
@@ -269,12 +270,16 @@ class AppFieldShell extends StatelessWidget {
   /// Versión más compacta (menos padding vertical), para el diálogo de
   /// escritorio donde hay que aprovechar mejor el alto disponible.
   final bool dense;
+  final bool alignWithPeer;
 
   @override
   Widget build(BuildContext context) {
     AppTheme.watch(context);
     final radius = dense ? 10.0 : 14.0;
     final content = Container(
+      height: alignWithPeer
+          ? 32 + MediaQuery.textScalerOf(context).scale(16)
+          : null,
       constraints: BoxConstraints(minHeight: dense ? 46 : 52),
       decoration: BoxDecoration(
         border: Border.all(color: AppTheme.outlineVariant, width: 1.2),
