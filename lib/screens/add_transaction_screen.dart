@@ -655,6 +655,44 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// Versión de escritorio: más densa que móvil (héroe más chico, menos
   /// aire entre secciones) para que todo el formulario quepa en el diálogo
   /// sin scroll — hay ancho de sobra, pero el alto es limitado.
+  Widget _suggestions() {
+    final hints = _hints[_isIncome];
+    if (hints == null) return const SizedBox.shrink();
+    return ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _titleCtrl,
+        builder: (context, value, _) {
+          final title = hints.complete(value.text);
+          final category = hints.suggest(value.text, _isIncome);
+          final allowed = category != null &&
+              category != 'Transferencia' &&
+              category != _selectedCategory &&
+              !CategoryVisibilityRegistry.disabled.value.contains(category) &&
+              (kDefaultCategoryIcons.containsKey(category) ||
+                  CategoryIconRegistry.customIcons.value.containsKey(category));
+          return Wrap(spacing: 8, children: [
+            if (title != null)
+              ActionChip(
+                  avatar: const Icon(Icons.history_rounded, size: 17),
+                  label: Text(title, overflow: TextOverflow.ellipsis),
+                  onPressed: () {
+                    _titleCtrl.value = TextEditingValue(
+                        text: title,
+                        selection:
+                            TextSelection.collapsed(offset: title.length));
+                    setState(() => _titleError = null);
+                  }),
+            if (!_manualCategory && allowed)
+              ActionChip(
+                  avatar: const Icon(Icons.sell_outlined, size: 17),
+                  label: Text(category, overflow: TextOverflow.ellipsis),
+                  onPressed: () => setState(() {
+                        _manualCategory = true;
+                        _selectedCategory = category;
+                      })),
+          ]);
+        });
+  }
+
   Widget _buildFormFields(bool isEditing) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -681,6 +719,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           textCapitalization: TextCapitalization.sentences,
           dense: true,
         ),
+        _suggestions(),
         const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -727,6 +766,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           icon: Icons.edit_note_rounded,
           textCapitalization: TextCapitalization.sentences,
         ),
+        _suggestions(),
         const SizedBox(height: 16),
         LayoutBuilder(builder: (context, constraints) {
           final largeText = MediaQuery.textScalerOf(context).scale(14) > 16;
