@@ -94,6 +94,7 @@ class _SetupGateState extends State<SetupGate> {
     if (_needsCurrency == null || _needsAccounts == null) {
       return const BrandedLoadingScreen();
     }
+    WebStartup.finish();
     if (_needsCurrency == true || _needsAccounts == true) {
       final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
       final isNewAccount = _confirmedNewAccounts.contains(uid);

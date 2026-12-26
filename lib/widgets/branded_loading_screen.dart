@@ -1,6 +1,25 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
+
+/// Mantiene el arranque HTML hasta que Flutter tenga una pantalla lista.
+class WebStartup {
+  static Timer? _fallback;
+
+  static void begin() {
+    WidgetsBinding.instance.deferFirstFrame();
+    // Si el arranque falla, permite mostrar errores de Flutter.
+    _fallback = Timer(const Duration(seconds: 15), finish);
+  }
+
+  static void finish() {
+    if (_fallback == null) return;
+    _fallback!.cancel();
+    _fallback = null;
+    WidgetsBinding.instance.allowFirstFrame();
+  }
+}
 
 class BrandedLoadingScreen extends StatelessWidget {
   const BrandedLoadingScreen({super.key});

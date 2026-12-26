@@ -44,6 +44,7 @@ void main() async {
   await MotionPreferences.init();
   await NotificationService().initSafely();
 
+  if (kIsWeb) WebStartup.begin();
   runApp(const MonedoApp());
 }
 
@@ -122,6 +123,7 @@ class AuthWrapper extends StatelessWidget {
         if (kIsWeb &&
             (getViewParam() == 'reset-password' ||
                 getUrlParam('mode') == 'resetPassword')) {
+          WebStartup.finish();
           return const ResetPasswordScreen();
         }
 
@@ -176,6 +178,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
 
   Future<void> _checkOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
     });
@@ -186,6 +189,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
     if (_hasSeenOnboarding == null) {
       return const BrandedLoadingScreen();
     }
+    WebStartup.finish();
     if (_hasSeenOnboarding == false) {
       return OnboardingScreen(
         onFinish: () => setState(() => _hasSeenOnboarding = true),
