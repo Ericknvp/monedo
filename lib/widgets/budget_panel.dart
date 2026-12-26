@@ -40,43 +40,41 @@ class BudgetPanel extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                      gradient: AppTheme.heroGradient,
-                      borderRadius: BorderRadius.circular(20)),
+                  decoration: AppTheme.summarySurface,
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(children: [
-                          const Expanded(
+                          Expanded(
                               child: Text('Límites mensuales',
                                   style: TextStyle(
-                                      color: Colors.white,
+                                      color: AppTheme.primary,
                                       fontWeight: FontWeight.w600))),
-                          const BalanceVisibilityToggle(color: Colors.white)
+                          BalanceVisibilityToggle(color: AppTheme.primary)
                         ]),
                         if (budgets.isEmpty)
-                          const Text(
+                          Text(
                               'Elige una categoría para fijar tu primer límite.',
-                              style: TextStyle(color: Colors.white))
+                              style: TextStyle(color: AppTheme.primary))
                         else ...[
                           FittedBox(
                               fit: BoxFit.scaleDown,
                               child: MaskedAmount(
                                   moneyTotal(budgets.values
                                       .map((e) => e.monthlyLimit)),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 28,
-                                      color: Colors.white,
+                                      color: AppTheme.primary,
                                       fontWeight: FontWeight.w700))),
                           const SizedBox(height: 8),
                           Wrap(children: [
-                            const Text('Gastado este mes con límite  ',
-                                style: TextStyle(color: Colors.white)),
+                            Text('Gastado este mes con límite  ',
+                                style: TextStyle(color: AppTheme.primary)),
                             MaskedAmount(
                                 moneyTotal(
                                     budgets.keys.map((n) => spent[n] ?? 0)),
-                                style: const TextStyle(
-                                    color: Colors.white,
+                                style: TextStyle(
+                                    color: AppTheme.primary,
                                     fontWeight: FontWeight.bold))
                           ])
                         ]
