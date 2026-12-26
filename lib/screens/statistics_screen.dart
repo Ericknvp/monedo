@@ -1,3 +1,4 @@
+import '../widgets/responsive_size.dart';
 import '../widgets/expense_donut.dart';
 import '../utils/money.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -280,9 +281,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final entries = data.categories.entries.toList();
     final details =
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      AnimatedSize(
-          duration: speed(210),
-          curve: Curves.easeOutCubic,
+      ResponsiveSize(
+          duration: const Duration(milliseconds: 210),
           alignment: Alignment.topCenter,
           child: Column(children: [
             for (final e in entries.take(expanded ? entries.length : 5))

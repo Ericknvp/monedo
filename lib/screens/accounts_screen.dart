@@ -1,3 +1,4 @@
+import '../widgets/responsive_size.dart';
 import '../utils/movement_preferences.dart';
 import '../widgets/interactive_surface.dart';
 import '../utils/modal_motion.dart';
@@ -1328,11 +1329,8 @@ class _TransferSheetState extends State<_TransferSheet> {
               final from = _account(_fromId);
               final to = _account(_toId);
               if (from == null || to == null) return const SizedBox.shrink();
-              return AnimatedSize(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 190),
-                curve: Curves.easeOutCubic,
+              return ResponsiveSize(
+                duration: const Duration(milliseconds: 190),
                 alignment: Alignment.topCenter,
                 child: TransferPreview(
                   from: from,

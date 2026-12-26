@@ -1,3 +1,4 @@
+import '../widgets/responsive_size.dart';
 import '../widgets/organizer_filters.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '../utils/modal_motion.dart';
@@ -967,9 +968,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ];
           final showFilters = _expanded;
           final rows = <Widget>[
-            AnimatedSize(
-                duration: Duration(milliseconds: reduced ? 0 : 190),
-                curve: Curves.easeOutCubic,
+            ResponsiveSize(
+                duration: const Duration(milliseconds: 190),
                 alignment: Alignment.topCenter,
                 child: !showFilters
                     ? const SizedBox(width: double.infinity)
