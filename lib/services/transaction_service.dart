@@ -10,13 +10,17 @@ class TransactionService {
   CollectionReference<Map<String, dynamic>> get _transactions =>
       _firestore.collection('transactions');
 
-  Future<void> addTransaction(TransactionModel item) async {
-    await _firestore.runTransaction((tr) => stage(tr, after: item));
+  Future<TransactionModel> addTransaction(TransactionModel item) async {
+    late String id;
+    await _firestore.runTransaction(
+        (tr) => stage(tr, after: item, onCreated: (value) => id = value));
+    return TransactionModel.fromMap(item.toMap(), id);
   }
 
   // Las lecturas preceden a todas las escrituras, incluido el cursor recurrente.
   Future<void> stage(Transaction tr,
-      {TransactionModel? before,
+      {void Function(String)? onCreated,
+      TransactionModel? before,
       TransactionModel? after,
       GoalModel? expectedGoal}) async {
     final item = after ?? before!;
@@ -131,6 +135,7 @@ class TransactionService {
       tr.delete(ref);
     } else if (before == null) {
       tr.set(ref, after.toMap());
+      onCreated?.call(ref.id);
     } else {
       tr.update(ref, after.toMap());
     }

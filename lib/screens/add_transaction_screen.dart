@@ -1,7 +1,6 @@
 import '../services/budget_service.dart';
 import '../utils/balance_visibility.dart';
 import '../utils/movement_hints.dart';
-import 'dart:ui' show FontFeature;
 import '../widgets/movement_calculator.dart';
 import '../widgets/masked_balance.dart';
 import '../utils/money.dart';
@@ -353,7 +352,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       }
       final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
       final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
-      await _saveTransaction(userId: userId, amount: amount, note: note);
+      final saved =
+          await _saveTransaction(userId: userId, amount: amount, note: note);
+      if (mounted && saved != null) _offerUndo(saved);
     } catch (_) {
       if (mounted) {
         _showError('No se pudo guardar el movimiento. Intenta de nuevo.');
@@ -365,7 +366,29 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     if (mounted) Navigator.pop(context);
   }
 
-  Future<void> _saveTransaction({
+  void _offerUndo(TransactionModel saved) {
+    final messenger = ScaffoldMessenger.of(context);
+    final service = _txService;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+        content:
+            Text(saved.isIncome ? 'Ingreso registrado' : 'Gasto registrado'),
+        action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () async {
+              try {
+                await service.deleteTransaction(saved);
+                if (mounted) _loadHints();
+              } catch (_) {
+                if (messenger.mounted)
+                  messenger.showSnackBar(const SnackBar(
+                      content: Text(
+                          'No se pudo deshacer. Revisa tus movimientos.')));
+              }
+            })));
+  }
+
+  Future<TransactionModel?> _saveTransaction({
     required String userId,
     required double amount,
     required String? note,
@@ -394,8 +417,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       );
       await _recurringService.addRule(rule);
       if (!kIsWeb) {
-        await ExpenseReminderService().evaluate(userId);
+        try {
+          await ExpenseReminderService().evaluate(userId);
+        } catch (_) {/* Regla guardada. */}
       }
+      return null;
     } else {
       final tx = TransactionModel(
         id: widget.transaction?.id ?? '',
@@ -410,21 +436,27 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         goalId: widget.transaction?.goalId,
         recurringId: widget.transaction?.recurringId,
       );
+      TransactionModel? receipt;
       if (widget.transaction != null) {
         await _txService.updateTransaction(widget.transaction!, tx);
       } else {
-        await _txService.addTransaction(tx);
+        receipt = await _txService.addTransaction(tx);
       }
       if (!kIsWeb) {
-        await ExpenseReminderService().evaluate(userId);
-        if (!_isIncome) {
-          await BudgetAlertService().checkAfterExpense(
-            userId: userId,
-            category: tx.category,
-            date: tx.date,
-          );
+        try {
+          await ExpenseReminderService().evaluate(userId);
+          if (!_isIncome) {
+            await BudgetAlertService().checkAfterExpense(
+              userId: userId,
+              category: tx.category,
+              date: tx.date,
+            );
+          }
+        } catch (_) {
+          // El registro ya se confirmó aunque falle una alerta local.
         }
       }
+      return receipt;
     }
   }
 
