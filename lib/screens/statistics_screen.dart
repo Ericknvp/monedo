@@ -217,18 +217,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       final change = percentChange(value, old);
       final positive = change != null && (expense ? change < 0 : change > 0);
       final tone = change == null || change == 0
-          ? Colors.white70
+          ? AppTheme.onSurfaceVariant
           : positive
-              ? AppTheme.secondaryFixed
-              : const Color(0xffffb4a5);
+              ? AppTheme.incomeInk
+              : AppTheme.expenseInk;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label,
             style: GoogleFonts.beVietnamPro(
-                color: main ? AppTheme.secondaryFixed : Colors.white70,
+                color: AppTheme.onSurfaceVariant,
                 fontSize: 13,
                 fontWeight: FontWeight.w500)),
         const SizedBox(height: 5),
-        amount(value, size: main ? 34 : 22, color: Colors.white),
+        amount(value, size: main ? 34 : 22, color: AppTheme.primary),
         const SizedBox(height: 4),
         if (!hidden)
           Text(
@@ -253,30 +253,26 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     ]);
     return Container(
         padding: EdgeInsets.all(wide ? 24 : 18),
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(
-                colors: [AppTheme.navyFixed, Color(0xff104654)],
-                end: Alignment.bottomRight)),
+        decoration: AppTheme.summarySurface,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (wide)
             Row(children: [
               Expanded(flex: 4, child: result),
               const SizedBox(width: 24),
               Expanded(flex: 6, child: flows),
-              const BalanceVisibilityToggle(color: AppTheme.secondaryFixed)
+              BalanceVisibilityToggle(color: AppTheme.onSurfaceVariant)
             ])
           else ...[
             Row(children: [
               Expanded(child: result),
-              const BalanceVisibilityToggle(color: AppTheme.secondaryFixed)
+              BalanceVisibilityToggle(color: AppTheme.onSurfaceVariant)
             ]),
             const SizedBox(height: 17),
             flows
           ],
-          const Divider(height: 28, color: Colors.white24),
+          Divider(height: 28, color: AppTheme.surfaceVariant),
           Text('Comparado con ${dates(p.previousStart, p.previousEnd)}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 12)),
         ]));
   }
 
