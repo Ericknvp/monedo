@@ -1559,7 +1559,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Future<void> _setDefault(String? id) async {
     try {
       if (!await _settings!.choose(id)) throw StateError('prefs');
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      final name = _activeAccounts.where((a) => a.id == id).firstOrNull?.name;
+      showAppToast(context,
+          message: name == null
+              ? 'Quitaste el bolsillo predeterminado'
+              : '$name se seleccionará en tus próximos movimientos');
     } catch (_) {
       if (mounted) _showError('No se pudo guardar la preferencia.');
     }
@@ -1573,6 +1579,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         AccountPickerField(
           source: _accounts,
+          owner: _uid,
           accountAction: _settings == null || widget.transaction != null
               ? null
               : Tooltip(
@@ -1581,7 +1588,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       : 'Usar en nuevos movimientos de este dispositivo',
                   child: TextButton.icon(
                     style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 4)),
+                        backgroundColor: preferred
+                            ? AppTheme.successFixed.withValues(alpha: .12)
+                            : AppTheme.surfaceContainerLow,
+                        foregroundColor: AppTheme.primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 34)),
                     onPressed: () =>
                         _setDefault(preferred ? null : _selectedAccountId),
                     icon: Icon(
@@ -1589,8 +1601,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
                         size: 18),
-                    label: Text(
-                        preferred ? 'Predeterminado' : 'Usar por defecto',
+                    label: Text(preferred ? 'Predeterminado' : 'Fijar bolsillo',
                         style: const TextStyle(fontSize: 12)),
                   )),
           selectedAccountId: _selectedAccountId,
@@ -1602,7 +1613,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               _accountError = null;
             });
           },
-          label: _isIncome ? 'Recibido en' : 'Pagado con',
+          label: _isIncome ? 'Bolsillo de destino' : 'Bolsillo de origen',
           dense: dense,
         ),
         if (!_showRecurring && _selectedAccountId != null)
