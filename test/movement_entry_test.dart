@@ -1,3 +1,7 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:monedo/models/account.dart';
+import 'package:monedo/widgets/form_kit.dart';
 import 'package:monedo/widgets/movement_calculator.dart';
 import 'package:monedo/utils/currency_formatter.dart';
 import 'package:monedo/models/transaction.dart';
@@ -7,6 +11,41 @@ import 'package:monedo/utils/movement_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('El bolsillo admite texto ampliado en un formulario estrecho',
+      (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    var tapped = false;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+                child: SizedBox(
+                    width: 245,
+                    child: AccountPickerField(
+                      owner: 'a',
+                      selectedAccountId: '1',
+                      showAddAccount: false,
+                      source: Stream.value([
+                        AccountModel(
+                            id: '1',
+                            userId: 'a',
+                            name: 'Mi bolsillo de gastos cotidianos',
+                            balance: 500,
+                            createdAt: DateTime(2026))
+                      ]),
+                      label: 'Pagado con',
+                      onChanged: (_) {},
+                      accountAction: TextButton.icon(
+                          onPressed: () => tapped = true,
+                          icon: const Icon(Icons.star_rounded),
+                          label: const Text('Predeterminado')),
+                    ))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Predeterminado'));
+    expect(tapped, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   test('Operar en centésimas con agrupadores locales', () {
     final original = CurrencyFormatter.current.code;
     addTearDown(() => CurrencyFormatter.setCurrency(original));
