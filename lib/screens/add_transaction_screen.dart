@@ -1,3 +1,5 @@
+import '../services/budget_service.dart';
+import '../utils/balance_visibility.dart';
 import '../utils/movement_hints.dart';
 import 'dart:ui' show FontFeature;
 import '../widgets/movement_calculator.dart';
@@ -111,15 +113,31 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _hints = <bool, MovementHints>{};
   bool _manualCategory = false;
 
+  final _spent = <(int, int, String), int>{};
+  final _limits = <String, double>{};
+
   Future<void> _loadHints() async {
     try {
       final history = await _txService.getTransactions(_uid).first;
+      if (!mounted) return;
+      for (final t in history.where((t) => t.countsAsExpense)) {
+        final key = (t.date.year, t.date.month, t.category);
+        _spent[key] = (_spent[key] ?? 0) + cents(t.amount);
+      }
       if (!mounted) return;
       setState(() {
         for (final income in [true, false]) {
           _hints[income] = MovementHints(history, income);
         }
       });
+      final budgets = await BudgetService().getBudgets(_uid).first;
+      if (mounted)
+        setState(() {
+          for (final budget in budgets) {
+            if (budget.monthlyLimit > 0)
+              _limits[budget.category] = budget.monthlyLimit;
+          }
+        });
     } catch (_) {
       // Las sugerencias son opcionales al registrar un movimiento.
     }
@@ -732,6 +750,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
         const SizedBox(height: 14),
         _buildCategoryDropdown(compact: true),
+        _budgetHint(),
         const SizedBox(height: 8),
         _buildNoteField(dense: true, compact: true),
         if (!isEditing) ...[
@@ -772,6 +791,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _buildAccountDropdown(),
         const SizedBox(height: 14),
         _buildCategoryDropdown(),
+        _budgetHint(),
         const SizedBox(height: 12),
         _buildDatePicker(),
         const SizedBox(height: 16),
@@ -1576,6 +1596,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
       ],
     );
+  }
+
+  Widget _budgetHint() {
+    final limit = _limits[_selectedCategory];
+    if (limit == null ||
+        _isIncome ||
+        _showRecurring ||
+        BalanceVisibility.hidden) return const SizedBox.shrink();
+    final spent =
+        _spent[(_selectedDate.year, _selectedDate.month, _selectedCategory)] ??
+            0;
+    return ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _amountCtrl,
+        builder: (context, value, _) {
+          final amount = CurrencyFormatter.parse(value.text);
+          if (amount == null || amount <= 0) return const SizedBox.shrink();
+          final ratio = (spent + cents(amount)) / (limit * 100);
+          if (ratio < .8 || !ratio.isFinite) return const SizedBox.shrink();
+          return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                  'Con este gasto usarías el ${(ratio * 100).round()} % del presupuesto mensual de $_selectedCategory.',
+                  style: GoogleFonts.beVietnamPro(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color:
+                          ratio > 1 ? AppTheme.errorRed : AppTheme.primary)));
+        });
   }
 
   Widget _buildCategoryDropdown({bool compact = false}) {
