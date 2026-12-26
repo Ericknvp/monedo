@@ -1,3 +1,4 @@
+import '../widgets/movement_keypad.dart';
 import '../services/budget_service.dart';
 import '../utils/balance_visibility.dart';
 import '../utils/movement_hints.dart';
@@ -577,115 +578,89 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  /// Ventana modal centrada (escritorio): misma tarjeta de formulario que
-  /// antes ocupaba toda la pantalla, ahora flotando sobre el fondo
-  /// oscurecido, con un botón de cierre en vez de una AppBar completa.
   Widget _buildDialog(bool isEditing) {
     return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(24),
-      child: Center(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+        backgroundColor: AppTheme.surfaceContainerLowest,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
-          child: Material(
-            color: AppTheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(28),
-            clipBehavior: Clip.antiAlias,
-            elevation: 4,
-            shadowColor: Colors.black.withValues(alpha: 0.12),
-            // Column con altura mínima: el cuerpo scrollea internamente al
-            // llegar al maxHeight de arriba, mientras el footer de botones
-            // queda fijo fuera del scroll (no se pierde al hacer scroll).
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(36, 26, 36, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color:
-                                    AppTheme.secondary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                isEditing
-                                    ? Icons.edit_note_rounded
-                                    : Icons.receipt_long_rounded,
-                                color: AppTheme.secondary,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    isEditing
-                                        ? 'Editar movimiento'
-                                        : 'Registrar movimiento',
-                                    style: GoogleFonts.plusJakartaSans(
+            constraints: const BoxConstraints(maxWidth: 948, maxHeight: 688),
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                  flex: 4,
+                  child: ColoredBox(
+                      color: AppTheme.navyFixed,
+                      child: AbsorbPointer(
+                          absorbing: _isLoading,
+                          child: LayoutBuilder(
+                              builder: (context, box) => SingleChildScrollView(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 26, vertical: 28),
+                                  child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                          minHeight: (box.maxHeight - 56)
+                                              .clamp(0.0, double.infinity)),
+                                      child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            _buildAmountHero(),
+                                            if (_amountError != null)
+                                              Text(_amountError!,
+                                                  style: const TextStyle(
+                                                      color:
+                                                          Color(0xffffb9a6))),
+                                            const SizedBox(height: 18),
+                                            MovementKeypad(
+                                                controller: _amountCtrl,
+                                                onChanged: () {
+                                                  if (_amountError != null)
+                                                    setState(() =>
+                                                        _amountError = null);
+                                                }),
+                                          ]))))))),
+              Expanded(
+                  flex: 6,
+                  child: Column(children: [
+                    Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 18, 16, 10),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(
+                                  isEditing
+                                      ? 'Editar movimiento'
+                                      : 'Nuevo movimiento',
+                                  style: GoogleFonts.plusJakartaSans(
                                       color: AppTheme.primary,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    widget.template != null
-                                        ? 'Revisa los datos y elige un bolsillo para guardar una copia.'
-                                        : 'Completa los datos del movimiento',
-                                    style: GoogleFonts.beVietnamPro(
-                                        color: AppTheme.onSurfaceVariant,
-                                        fontSize: 12.5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.close_rounded,
-                                  color: AppTheme.onSurfaceVariant),
-                              onPressed: () => Navigator.pop(context),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        AbsorbPointer(
-                            absorbing: _isLoading,
-                            child: _buildFormFields(isEditing)),
-                      ],
-                    ),
-                  ),
-                ),
-                _buildDialogFooter(isEditing),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+                                      fontSize: 23,
+                                      letterSpacing: -.7,
+                                      fontWeight: FontWeight.w800))),
+                          IconButton.filledTonal(
+                              tooltip: 'Cerrar',
+                              onPressed: _isLoading
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              icon: const Icon(Icons.close_rounded, size: 20)),
+                        ])),
+                    Expanded(
+                        child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(28, 4, 28, 20),
+                            child: AbsorbPointer(
+                                absorbing: _isLoading,
+                                child: _buildFormFields(isEditing)))),
+                    Divider(height: 1, color: AppTheme.surfaceVariant),
+                    _buildDialogFooter(isEditing),
+                  ]))
+            ])));
   }
 
-  /// Acciones flotantes del diálogo de escritorio: sin barra ni fondo
-  /// detrás, solo los botones con su propia sombra (como el FAB de "+" en
-  /// móvil), quedando fijos fuera del área scrolleable.
-  /// Un solo botón manda: el primario flota a la derecha, y "Eliminar"
-  /// (si se está editando) queda como texto discreto a la izquierda — sin
-  /// "Cancelar", ya que la "X" del encabezado cierra el diálogo.
   Widget _buildDialogFooter(bool isEditing) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(36, 0, 36, 22),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           if (isEditing)
             DangerTextAction(
@@ -694,7 +669,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               onTap: _isLoading ? null : _confirmDelete,
             ),
           if (!isEditing && !_showRecurring) Flexible(child: _saveAnother()),
-          const Spacer(),
+          const SizedBox(width: 12),
           FloatingPillButton(
             color: AppTheme.secondary,
             width: 220,
@@ -771,16 +746,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: _buildDesktopAmountField()),
-            const SizedBox(width: 14),
-            _buildTypeToggle(compact: true),
-          ],
-        ),
-        if (_amountError != null) _fieldError(_amountError!),
-        const SizedBox(height: 14),
         AppTextField(
           controller: _titleCtrl,
           focusNode: _titleFocus,
@@ -1032,109 +997,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  /// Monto para escritorio: campo normal (no "hero"), del mismo tamaño que
-  /// los demás controles del diálogo, con anillo de foco del color del tipo
-  /// — va en la misma fila que el selector Gasto/Ingreso compacto.
-  Widget _buildDesktopAmountField() {
-    final color = _isIncome ? AppTheme.secondary : AppTheme.primary;
-    final focused = _amountFocus.hasFocus;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [
-          const Expanded(child: FormFieldLabel('Monto', dense: true)),
-          IconButton(
-              tooltip: 'Calcular monto',
-              onPressed: _calculate,
-              icon: const Icon(Icons.calculate_outlined))
-        ]),
-        AnimatedContainer(
-          duration: Duration(
-              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: focused
-                ? AppTheme.surfaceContainerLowest
-                : AppTheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: focused ? color : Colors.transparent,
-              width: 1.5,
-            ),
-            boxShadow: focused
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.14),
-                      blurRadius: 0,
-                      spreadRadius: 3,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                _isIncome ? '+' : '−',
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 17, fontWeight: FontWeight.w700, color: color),
-              ),
-              const SizedBox(width: 2),
-              Text(
-                CurrencyFormatter.current.symbol,
-                style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.onSurfaceVariant),
-              ),
-              const SizedBox(width: 4),
-              IntrinsicWidth(
-                child: TextField(
-                  controller: _amountCtrl,
-                  autofocus:
-                      widget.transaction == null && widget.template == null,
-                  focusNode: _amountFocus,
-                  textInputAction: TextInputAction.next,
-                  onSubmitted: (_) => _titleFocus.requestFocus(),
-                  onChanged: (_) {
-                    if (_amountError != null) {
-                      setState(() => _amountError = null);
-                    }
-                  },
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [AmountInputFormatter()],
-                  cursorColor: color,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: color,
-                    height: 1,
-                  ),
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    isCollapsed: true,
-                    hintText: '0',
-                    hintStyle: GoogleFonts.plusJakartaSans(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: color.withValues(alpha: 0.3),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Segmentos iguales para mantener alineado el indicador al cambiar de tipo.
   Widget _buildTypeToggle({bool compact = false}) {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
