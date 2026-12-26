@@ -45,9 +45,7 @@ class FormFieldLabel extends StatelessWidget {
   }
 }
 
-/// Botón tipo píldora con sombra propia, para que "flote" sobre el
-/// contenido en vez de aparecer dentro de una barra sólida — usado en el
-/// footer de los diálogos de escritorio.
+/// Acción principal de los diálogos de escritorio.
 class FloatingPillButton extends StatelessWidget {
   const FloatingPillButton({
     super.key,
@@ -64,40 +62,20 @@ class FloatingPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDisabled = onTap == null;
-    return Container(
-      width: width,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(100),
-        boxShadow: isDisabled
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(100),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(100),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 24),
-            child: Center(widthFactor: 1, child: child),
-          ),
-        ),
-      ),
-    );
+    return SizedBox(
+        width: width,
+        child: FilledButton(
+          onPressed: onTap,
+          style: FilledButton.styleFrom(
+              backgroundColor: color,
+              disabledBackgroundColor: color.withValues(alpha: .65),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 20),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15))),
+          child: child,
+        ));
   }
 }
 
@@ -124,7 +102,8 @@ class FullWidthPrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.successFixed,
           foregroundColor: Colors.white,
-          shape: const StadiumBorder(),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           padding: const EdgeInsets.symmetric(vertical: 18),
           elevation: 0,
         ),
