@@ -1,8 +1,40 @@
+import 'package:monedo/widgets/movement_calculator.dart';
+import 'package:monedo/utils/currency_formatter.dart';
+import 'package:monedo/models/transaction.dart';
+import 'package:monedo/utils/movement_hints.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monedo/utils/movement_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('Operar en centésimas con agrupadores locales', () {
+    final original = CurrencyFormatter.current.code;
+    addTearDown(() => CurrencyFormatter.setCurrency(original));
+    CurrencyFormatter.setCurrency('COP');
+    expect(movementSum('12.500 + 8.000 + 4.500'), 25000);
+    expect(movementSum('1.200−200'), 1000);
+    expect(movementSum('100+'), isNull);
+    expect(movementSum('2++3'), isNull);
+    expect(movementSum('1.23'), isNull);
+    CurrencyFormatter.setCurrency('USD');
+    expect(movementSum('1,000.10+0.20-1,000'), .3);
+  });
+  test('Las sugerencias priorizan el historial del tipo elegido', () {
+    final tx = TransactionModel(
+        id: '1',
+        userId: 'u',
+        title: 'Uber',
+        amount: 1,
+        category: 'Trabajo',
+        isIncome: false,
+        date: DateTime(2026));
+    final hints = MovementHints([tx], false);
+    expect(hints.complete('ub'), 'Uber');
+    expect(hints.suggest('uber', false), 'Trabajo');
+    expect(hints.suggest('taxi al aeropuerto', false), 'Transporte');
+    expect(MovementHints([tx], true).frequent, isEmpty);
+  });
+
   test('El bolsillo se configura por usuario y se puede quitar', () async {
     SharedPreferences.setMockInitialValues({});
     final a = await MovementPreferences.load('a');
