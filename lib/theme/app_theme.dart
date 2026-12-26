@@ -254,16 +254,6 @@ class AppTheme {
   static Color get expenseInk =>
       _isDark ? const Color(0xffffb59e) : const Color(0xffa44228);
 
-  // Gradiente oscuro usado en las tarjetas "hero" (balance del dashboard,
-  // balance total de Mis bolsillos): un tono más profundo que primaryContainer
-  // para que el balance destaque como el dato más importante de la pantalla.
-  // Fijo en ambos modos (misma lógica que primaryGradient/backgroundGradient).
-  static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFF0C3547), Color(0xFF082D3C)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
   // ── Theme ────────────────────────────────────────────────────
   static ThemeData get lightTheme => _theme(dark: false);
   static ThemeData get darkTheme => _theme(dark: true);
