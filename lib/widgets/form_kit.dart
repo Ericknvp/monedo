@@ -385,14 +385,15 @@ class AccountPickerField extends StatelessWidget {
                       Icon(Icons.add_circle_outline_rounded,
                           size: 15, color: AppTheme.secondary),
                       const SizedBox(width: 6),
-                      Text(
+                      Flexible(
+                          child: Text(
                         'Agregar bolsillo',
                         style: GoogleFonts.beVietnamPro(
                           color: AppTheme.secondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),
