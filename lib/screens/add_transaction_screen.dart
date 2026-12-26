@@ -115,10 +115,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _spent = <(int, int, String), int>{};
   final _limits = <String, double>{};
 
+  int _hintVersion = 0;
   Future<void> _loadHints() async {
+    final version = ++_hintVersion;
     try {
       final history = await _txService.getTransactions(_uid).first;
-      if (!mounted) return;
+      if (!mounted || version != _hintVersion) return;
+      _spent.clear();
       for (final t in history.where((t) => t.countsAsExpense)) {
         final key = (t.date.year, t.date.month, t.category);
         _spent[key] = (_spent[key] ?? 0) + cents(t.amount);
@@ -130,6 +133,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         }
       });
       final budgets = await BudgetService().getBudgets(_uid).first;
+      if (version != _hintVersion) return;
+      _limits.clear();
       if (mounted)
         setState(() {
           for (final budget in budgets) {
@@ -275,7 +280,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return confirm == true;
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool another = false}) async {
     if (_isLoading) return;
     if (_showRecurring &&
         !_noEndDate &&
@@ -321,6 +326,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
+    TransactionModel? saved;
     try {
       if (!_isIncome) {
         final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -352,9 +358,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       }
       final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
       final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
-      final saved =
+      saved =
           await _saveTransaction(userId: userId, amount: amount, note: note);
-      if (mounted && saved != null) _offerUndo(saved);
     } catch (_) {
       if (mounted) {
         _showError('No se pudo guardar el movimiento. Intenta de nuevo.');
@@ -363,8 +368,28 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    if (saved != null) _offerUndo(saved);
+    if (another && saved != null) {
+      _amountCtrl.clear();
+      _titleCtrl.clear();
+      _noteCtrl.clear();
+      setState(() {
+        _showNoteField = false;
+        _manualCategory = false;
+        _selectedCategory = 'Otros';
+      });
+      _amountFocus.requestFocus();
+      _loadHints();
+      return;
+    }
+    Navigator.pop(context);
   }
+
+  Widget _saveAnother() => TextButton.icon(
+      onPressed: _isLoading ? null : () => _save(another: true),
+      icon: const Icon(Icons.add_rounded, size: 18),
+      label: const Text('Guardar y agregar otro'));
 
   void _offerUndo(TransactionModel saved) {
     final messenger = ScaffoldMessenger.of(context);
@@ -671,6 +696,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               dense: true,
               onTap: _isLoading ? null : _confirmDelete,
             ),
+          if (!isEditing && !_showRecurring) Flexible(child: _saveAnother()),
           const Spacer(),
           FloatingPillButton(
             color: AppTheme.secondary,
@@ -868,6 +894,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             isLoading: _isLoading,
             onTap: _save,
           ),
+          if (!isEditing &&
+              !_showRecurring &&
+              MediaQuery.viewInsetsOf(context).bottom == 0)
+            _saveAnother(),
           if (isEditing)
             DangerTextAction(
               label: 'Eliminar movimiento',
