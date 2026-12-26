@@ -33,16 +33,41 @@
 
   <title>Monedo</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #startup {
+      position: fixed; inset: 0; display: grid; place-content: center;
+      justify-items: center; color: white; font: 800 32px/40px system-ui, sans-serif;
+      letter-spacing: -1.2px; background: radial-gradient(circle closest-side at 50% 42%, #084c50, #001f2d 170%);
+    }
+    #startup img {
+      padding: 14px; background: white; border-radius: 25px;
+      box-shadow: 0 12px 28px #00112033; margin-bottom: 16px;
+    }
+    #startup span {
+      width: 116px; height: 3px; margin-top: 28px; border-radius: 4px;
+      background: #ffffff3d; overflow: hidden;
+    }
+    #startup span::after {
+      content: ""; display: block; height: 100%; background: #84edc1;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #startup span::after { animation: loading 1.5s ease-in-out infinite; }
+    }
+    @keyframes loading {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="startup" role="status" aria-label="Cargando Monedo">
+    <img src="assets/assets/images/logomonedo_new.png" width="56" height="56" alt="">
+    Monedo
+    <span></span>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('startup')?.remove(), { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
