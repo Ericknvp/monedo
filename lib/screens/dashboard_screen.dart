@@ -240,8 +240,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 key: _tourAddButtonKey,
                 title: 'Registra un movimiento',
                 description:
-                    'Toca aquí cada vez que gastes o recibas dinero. Es el '
-                    'atajo que más vas a usar.',
+                    'Añade un gasto o un ingreso y elige el bolsillo que usaste.',
                 shape:
                     isDesktop ? ShapeLightFocus.RRect : ShapeLightFocus.Circle,
                 // En móvil el FAB vive pegado a la esquina inferior, muy
@@ -258,8 +257,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 key: _tourPrivacyToggleKey,
                 title: 'Modo privado',
                 description:
-                    'Toca aquí para ocultar tus montos al instante, ideal si '
-                    'alguien más está mirando la pantalla.',
+                    'Oculta tus saldos con un toque. Vuelve a tocar para mostrarlos.',
                 shape: ShapeLightFocus.Circle,
                 align: ContentAlign.bottom,
               ),
@@ -281,10 +279,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
               CoachStep(
                 key: _tourNavKey,
-                title: 'Navega por la app',
+                title: 'Explora Monedo',
                 description:
-                    'Desde aquí saltas entre tus movimientos, estadísticas, '
-                    'metas y ajustes.',
+                    'Consulta movimientos y estadísticas, revisa tus metas o abre Ajustes.',
                 align: ContentAlign.custom,
                 customPosition: CustomTargetContentPosition(
                     top: isDesktop ? 140 : null,
@@ -304,7 +301,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
               CoachStep(
                 key: OnboardingTargets.filters,
-                title: 'Filtra a tu gusto',
+                title: 'Filtra tus movimientos',
                 description: 'Combina tipo, fecha, categoría o bolsillo para '
                     'encontrar justo lo que buscas.',
                 align: ContentAlign.bottom,
