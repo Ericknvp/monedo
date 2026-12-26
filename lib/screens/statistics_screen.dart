@@ -1,3 +1,4 @@
+import '../widgets/expense_donut.dart';
 import '../utils/money.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -281,6 +282,68 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Widget breakdown(ReportPeriod p, ReportTotals data) {
     final entries = data.categories.entries.toList();
+    final details =
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AnimatedSize(
+          duration: speed(210),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: Column(children: [
+            for (final e in entries.take(expanded ? entries.length : 5))
+              Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => openCategoryTransactionsScreen(context,
+                          category: e.key,
+                          transactions: data.items
+                              .where((t) =>
+                                  t.countsAsExpense && t.category == e.key)
+                              .toList(),
+                          periodLabel: dates(p.start, p.end)),
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(children: [
+                            CircleAvatar(
+                                radius: 17,
+                                backgroundColor:
+                                    CategoryColors.forCategory(e.key)
+                                        .withValues(alpha: .12),
+                                child: Icon(CategoryIconRegistry.iconFor(e.key),
+                                    size: 17,
+                                    color: CategoryColors.forCategory(e.key))),
+                            const SizedBox(width: 9),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(e.key,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: AppTheme.primary,
+                                          fontWeight: FontWeight.w600)),
+                                  if (!hidden && data.expenses > 0)
+                                    caption(
+                                        '${(100 * e.value / data.expenses).toStringAsFixed(1)} %')
+                                ])),
+                            const SizedBox(width: 6),
+                            Flexible(
+                                child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: amount(e.value))),
+                            Icon(Icons.chevron_right_rounded,
+                                size: 18, color: AppTheme.outline)
+                          ]))))
+          ])),
+      if (entries.length > 5)
+        TextButton(
+            onPressed: () => setState(() => expanded = !expanded),
+            child: Text(expanded
+                ? 'Ver menos'
+                : 'Ver las ${entries.length} categorías'))
+    ]);
     return KeyedSubtree(
         key: OnboardingTargets.categoryBreakdown,
         child: panel([
@@ -288,88 +351,35 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           const SizedBox(height: 5),
           caption(entries.isEmpty
               ? 'Sin gastos en este periodo'
-              : 'Selecciona una categoría para ver sus movimientos.'),
+              : hidden
+                  ? 'Selecciona una categoría para ver sus movimientos.'
+                  : 'Selecciona una porción para ver su porcentaje o una categoría de la lista para ver sus movimientos.'),
           if (entries.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            if (!hidden && data.expenses > 0)
-              ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox(
-                      height: 12,
-                      child: Row(children: [
-                        for (final e in entries)
-                          Expanded(
-                              flex: (10000 * e.value / data.expenses)
-                                  .round()
-                                  .clamp(1, 10000),
-                              child: ColoredBox(
-                                  color: CategoryColors.forCategory(e.key),
-                                  child: const SizedBox.expand()))
-                      ]))),
-            const SizedBox(height: 8),
-            AnimatedSize(
-                duration: speed(210),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: Column(children: [
-                  for (final e in entries.take(expanded ? entries.length : 5))
-                    Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () => openCategoryTransactionsScreen(context,
-                                category: e.key,
-                                transactions: data.items
-                                    .where((t) =>
-                                        t.countsAsExpense &&
-                                        t.category == e.key)
-                                    .toList(),
-                                periodLabel: dates(p.start, p.end)),
-                            child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                child: Row(children: [
-                                  CircleAvatar(
-                                      radius: 17,
-                                      backgroundColor:
-                                          CategoryColors.forCategory(e.key)
-                                              .withValues(alpha: .12),
-                                      child: Icon(
-                                          CategoryIconRegistry.iconFor(e.key),
-                                          size: 17,
-                                          color: CategoryColors.forCategory(
-                                              e.key))),
-                                  const SizedBox(width: 9),
-                                  Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                        Text(e.key,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                                color: AppTheme.primary,
-                                                fontWeight: FontWeight.w600)),
-                                        if (!hidden && data.expenses > 0)
-                                          caption(
-                                              '${(100 * e.value / data.expenses).toStringAsFixed(1)} %')
-                                      ])),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                      child: Align(
-                                          alignment: Alignment.centerRight,
-                                          child: amount(e.value))),
-                                  Icon(Icons.chevron_right_rounded,
-                                      size: 18, color: AppTheme.outline)
-                                ]))))
-                ])),
-            if (entries.length > 5)
-              TextButton(
-                  onPressed: () => setState(() => expanded = !expanded),
-                  child: Text(expanded
-                      ? 'Ver menos'
-                      : 'Ver las ${entries.length} categorías'))
+            const SizedBox(height: 14),
+            if (hidden || data.expenses <= 0)
+              details
+            else
+              LayoutBuilder(builder: (context, box) {
+                final side = box.maxWidth >= 440 &&
+                    MediaQuery.textScalerOf(context).scale(14) <= 17;
+                final ring = SizedBox(
+                    width:
+                        side ? (box.maxWidth * .42).clamp(176.0, 238.0) : 224.0,
+                    child: ExpenseDonut(
+                        key: ValueKey((range, p.start, p.end)),
+                        categories: data.categories,
+                        total: data.expenses));
+                if (side)
+                  return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ring,
+                        const SizedBox(width: 16),
+                        Expanded(child: details)
+                      ]);
+                return Column(
+                    children: [ring, const SizedBox(height: 10), details]);
+              }),
           ]
         ]));
   }
