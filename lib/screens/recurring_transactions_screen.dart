@@ -12,6 +12,7 @@ import '../services/recurring_transaction_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_colors.dart';
 import '../utils/category_icons.dart';
+import '../utils/balance_visibility.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/recurring_editor.dart';
 import '../widgets/branded_loading_screen.dart';
@@ -349,7 +350,7 @@ class RecurringTransactionsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${_summary(r)}\n$status${r.lastGeneratedDate == null ? "" : "\nÚltima fecha procesada · ${short(r.lastGeneratedDate!)}"}',
+                            '${_summary(r)}\n$status${r.lastGeneratedDate == null ? "" : "\nÚltima fecha revisada · ${short(r.lastGeneratedDate!)}"}',
                             style: GoogleFonts.beVietnamPro(
                               color: AppTheme.onSurfaceVariant,
                               fontSize: 12,
@@ -362,15 +363,23 @@ class RecurringTransactionsScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      CurrencyFormatter.formatWithSign(r.amount, r.isIncome),
-                      style: GoogleFonts.beVietnamPro(
-                        color:
-                            r.isIncome ? AppTheme.secondary : AppTheme.errorRed,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Flexible(
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: BalanceVisibility.hiddenNotifier,
+                              builder: (_, hidden, __) => Text(
+                                  hidden
+                                      ? BalanceVisibility.mask
+                                      : CurrencyFormatter.formatWithSign(
+                                          r.amount, r.isIncome),
+                                  style: GoogleFonts.beVietnamPro(
+                                      color: r.isIncome
+                                          ? AppTheme.incomeInk
+                                          : AppTheme.expenseInk,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700)),
+                            ))),
                   ],
                 ),
               ),
