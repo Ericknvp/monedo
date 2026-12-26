@@ -27,106 +27,124 @@ class BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
+    final net = income == null || expenses == null ? null : income! - expenses!;
     return LayoutBuilder(builder: (context, box) {
-      final wide = box.maxWidth >= 690;
-      final net =
-          income == null || expenses == null ? null : income! - expenses!;
+      final wide = box.maxWidth >= 690 &&
+          MediaQuery.textScalerOf(context).scale(14) < 19;
       final summary =
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
               child: Text('Disponible · ${CurrencyFormatter.current.code}',
                   style: GoogleFonts.beVietnamPro(
-                      color: AppTheme.secondaryFixed,
+                      color: AppTheme.onSurfaceVariant,
                       fontSize: 14,
                       fontWeight: FontWeight.w500))),
           BalanceVisibilityToggle(
-              key: privacyToggleKey, color: AppTheme.secondaryFixed)
+              key: privacyToggleKey, color: AppTheme.onSurfaceVariant)
         ]),
-        _money(balance, wide ? 42 : 34, animate: !still),
-        SizedBox(height: wide ? 20 : 12),
+        _money(balance, wide ? 48 : 38,
+            animate: !MediaQuery.disableAnimationsOf(context)),
+        const SizedBox(height: 10),
         Row(children: [
           Flexible(
               child: Text('Resultado del mes',
                   style: GoogleFonts.beVietnamPro(
-                      fontSize: 13, color: const Color(0xffc1d4db)))),
+                      fontSize: 13, color: AppTheme.onSurfaceVariant))),
           const SizedBox(width: 10),
-          Flexible(child: _money(net, 15, color: AppTheme.secondaryFixed))
+          Flexible(child: _money(net, 15))
         ]),
-        if (breakdown != null)
-          Theme(
-              data:
-                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  dense: true,
-                  iconColor: Colors.white,
-                  collapsedIconColor: Colors.white,
-                  title: const Text('Ver patrimonio y ahorro',
-                      style: TextStyle(color: Colors.white, fontSize: 14)),
-                  children: [breakdown!]))
       ]);
       final flows = Row(children: [
-        Expanded(child: _flow(true, income)),
-        const SizedBox(width: 12),
-        Expanded(child: _flow(false, expenses))
+        Expanded(child: _flow(true, income, wide)),
+        Container(
+            width: 1,
+            height: 52,
+            margin: EdgeInsets.symmetric(horizontal: wide ? 22 : 14),
+            color: AppTheme.surfaceVariant),
+        Expanded(child: _flow(false, expenses, wide))
       ]);
       return Container(
-          padding: EdgeInsets.fromLTRB(
-              wide ? 30 : 20, wide ? 18 : 10, wide ? 30 : 20, wide ? 26 : 18),
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppTheme.navyFixed, Color(0xff104654)])),
-          child: wide
-              ? Row(children: [
-                  Expanded(child: summary),
-                  const SizedBox(width: 36),
-                  Expanded(child: flows)
-                ])
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [summary, const SizedBox(height: 18), flows]));
+          decoration: AppTheme.summarySurface,
+          padding: EdgeInsets.fromLTRB(wide ? 28 : 18, wide ? 16 : 8,
+              wide ? 28 : 18, breakdown == null ? 22 : 6),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (wide)
+              Row(children: [
+                Expanded(flex: 5, child: summary),
+                Container(
+                    width: 1,
+                    height: 84,
+                    margin: const EdgeInsets.symmetric(horizontal: 28),
+                    color: AppTheme.surfaceVariant),
+                Expanded(flex: 6, child: flows)
+              ])
+            else ...[
+              summary,
+              Divider(height: 36, color: AppTheme.surfaceVariant),
+              flows
+            ],
+            if (breakdown != null) ...[
+              const SizedBox(height: 18),
+              Divider(height: 1, color: AppTheme.surfaceVariant),
+              ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  dense: true,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  iconColor: AppTheme.primary,
+                  collapsedIconColor: AppTheme.onSurfaceVariant,
+                  title: Text('Ver patrimonio y ahorro',
+                      style: GoogleFonts.beVietnamPro(
+                          color: AppTheme.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600)),
+                  children: [breakdown!])
+            ]
+          ]));
     });
   }
 
-  Widget _money(double? amount, double size,
-          {Color color = Colors.white, bool animate = false}) =>
+  Widget _money(double? amount, double size, {bool animate = false}) =>
       FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: amount == null
-              ? Text('—', style: TextStyle(color: color, fontSize: size))
+              ? Text('—',
+                  style: TextStyle(color: AppTheme.primary, fontSize: size))
               : MaskedAmount(amount,
                   animate: animate,
                   style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: size > 30 ? FontWeight.w800 : FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                       fontSize: size,
-                      letterSpacing: -size * .025,
-                      color: color)));
+                      letterSpacing: -size * .035,
+                      color: AppTheme.primary)));
 
-  Widget _flow(bool incoming, double? amount) {
-    final accent = incoming ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
-    return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: BoxDecoration(
-            color: const Color(0x13ffffff),
-            borderRadius: BorderRadius.circular(14)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(incoming ? Icons.south_west_rounded : Icons.north_east_rounded,
-                size: 16, color: accent),
-            const SizedBox(width: 6),
-            Flexible(
-                child: Text(incoming ? 'Ingresos' : 'Gastos',
-                    style: GoogleFonts.beVietnamPro(
-                        color: Colors.white, fontSize: 13)))
-          ]),
-          const SizedBox(height: 8),
-          _money(amount, 18)
-        ]));
+  Widget _flow(bool incoming, double? amount, bool wide) {
+    final accent = incoming ? AppTheme.incomeInk : AppTheme.expenseInk;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+                color: accent.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(8)),
+            child: Icon(
+                incoming ? Icons.south_west_rounded : Icons.north_east_rounded,
+                size: 15,
+                color: accent)),
+        const SizedBox(width: 7),
+        Flexible(
+            child: Text(incoming ? 'Ingresos' : 'Gastos',
+                style: GoogleFonts.beVietnamPro(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.onSurfaceVariant)))
+      ]),
+      const SizedBox(height: 9),
+      _money(amount, wide ? 24 : 20)
+    ]);
   }
 }

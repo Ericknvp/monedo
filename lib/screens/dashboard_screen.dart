@@ -689,7 +689,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _breakdown(String uid, double available, List<TransactionModel> month,
       double income, double expenses) {
-    const style = TextStyle(color: Colors.white, fontSize: 13);
+    final style = TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 13);
     Widget line(String label, Widget value) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
@@ -703,7 +703,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         stream: _goalService.getGoals(uid),
         builder: (context, snapshot) {
           if (snapshot.hasError)
-            return const Text('No se pudieron cargar las metas.', style: style);
+            return Text('No se pudieron cargar las metas.', style: style);
           if (!snapshot.hasData) return const LinearProgressIndicator();
           final saved = moneyTotal(snapshot.data!.map((g) => g.savedAmount));
           return Column(children: [

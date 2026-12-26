@@ -242,6 +242,18 @@ class AppTheme {
     end: Alignment.bottomCenter,
   );
 
+  static BoxDecoration get summarySurface => BoxDecoration(
+        color: surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: _isDark ? const Color(0xff344046) : const Color(0xffe9e7e3)),
+      );
+
+  static Color get incomeInk =>
+      _isDark ? const Color(0xff8de3bc) : successFixed;
+  static Color get expenseInk =>
+      _isDark ? const Color(0xffffb59e) : const Color(0xffa44228);
+
   // Gradiente oscuro usado en las tarjetas "hero" (balance del dashboard,
   // balance total de Mis bolsillos): un tono más profundo que primaryContainer
   // para que el balance destaque como el dato más importante de la pantalla.
