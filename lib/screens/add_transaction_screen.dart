@@ -656,54 +656,68 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             ])));
   }
 
-  Widget _buildDialogFooter(bool isEditing) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          if (isEditing)
-            DangerTextAction(
-              label: 'Eliminar movimiento',
-              dense: true,
-              onTap: _isLoading ? null : _confirmDelete,
-            ),
-          if (!isEditing && !_showRecurring) Flexible(child: _saveAnother()),
-          const SizedBox(width: 12),
-          FloatingPillButton(
-            color: AppTheme.secondary,
-            width: 220,
-            onTap: _isLoading ? null : _save,
-            child: _isLoading
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2.4),
-                  )
-                : Text(
-                    isEditing
-                        ? 'Guardar cambios'
-                        : _showRecurring
-                            ? 'Programar movimiento'
-                            : _isIncome
-                                ? 'Registrar ingreso'
-                                : 'Registrar gasto',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-          ),
-        ],
-      ),
-    );
+  Widget _submitButton(bool editing) {
+    final label = editing
+        ? 'Guardar cambios'
+        : _showRecurring
+            ? 'Programar movimiento'
+            : _isIncome
+                ? 'Registrar ingreso'
+                : 'Registrar gasto';
+    return FilledButton(
+        onPressed: _isLoading ? null : _save,
+        style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.successFixed,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            minimumSize: const Size(0, 54),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(17))),
+        child: _isLoading
+            ? const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, semanticsLabel: 'Guardando'))
+            : ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _amountCtrl,
+                builder: (context, value, _) {
+                  final amount = CurrencyFormatter.parse(value.text);
+                  return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(label,
+                            style: GoogleFonts.plusJakartaSans(
+                                fontSize: 15, fontWeight: FontWeight.w700)),
+                        if (amount != null &&
+                            amount > 0 &&
+                            !editing &&
+                            !_showRecurring) ...[
+                          const SizedBox(width: 10),
+                          Text(CurrencyFormatter.format(amount),
+                              style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 16, fontWeight: FontWeight.w800))
+                        ],
+                        const SizedBox(width: 12),
+                        const Icon(Icons.check_rounded, size: 19)
+                      ]));
+                }));
   }
 
-  /// Versión de escritorio: más densa que móvil (héroe más chico, menos
-  /// aire entre secciones) para que todo el formulario quepa en el diálogo
-  /// sin scroll — hay ancho de sobra, pero el alto es limitado.
+  Widget _buildDialogFooter(bool isEditing) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      child: Row(children: [
+        if (isEditing)
+          Flexible(
+              child: DangerTextAction(
+                  label: 'Eliminar movimiento',
+                  dense: true,
+                  onTap: _isLoading ? null : _confirmDelete))
+        else if (!_showRecurring)
+          Flexible(child: _saveAnother()),
+        const SizedBox(width: 12),
+        Expanded(flex: 2, child: _submitButton(isEditing))
+      ]));
+
   Widget _suggestions() {
     final hints = _hints[_isIncome];
     if (hints == null) return const SizedBox.shrink();
@@ -830,7 +844,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget _buildMobileFooter(bool isEditing) {
     return Container(
       padding: EdgeInsets.fromLTRB(
-          24, 14, 24, MediaQuery.of(context).padding.bottom + 18),
+          18, 10, 18, MediaQuery.of(context).padding.bottom + 8),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainerLowest,
         border: Border(top: BorderSide(color: AppTheme.surfaceContainerHigh)),
@@ -845,17 +859,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FullWidthPrimaryButton(
-            label: isEditing
-                ? 'Guardar cambios'
-                : _showRecurring
-                    ? 'Programar movimiento'
-                    : _isIncome
-                        ? 'Registrar ingreso'
-                        : 'Registrar gasto',
-            isLoading: _isLoading,
-            onTap: _save,
-          ),
+          SizedBox(width: double.infinity, child: _submitButton(isEditing)),
           if (!isEditing &&
               !_showRecurring &&
               MediaQuery.viewInsetsOf(context).bottom == 0)
