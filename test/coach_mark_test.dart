@@ -17,7 +17,11 @@ void main() {
     expect(find.bySemanticsLabel('Cargando Monedo'), findsOneWidget);
   });
 
-  for (final size in [const Size(320, 640), const Size(1280, 800)]) {
+  for (final size in [
+    const Size(320, 640),
+    const Size(1280, 800),
+    const Size(640, 320)
+  ]) {
     testWidgets('Avanzar, volver y cerrar en $size', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
@@ -51,7 +55,13 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('1 de 2'), findsOneWidget);
-      await tester.tap(find.byTooltip('Cerrar recorrido'));
+      if (size.width == 640) {
+        await tester.tap(find.text('Siguiente'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Entendido'));
+      } else {
+        await tester.tap(find.byTooltip('Cerrar recorrido'));
+      }
       await tester.pumpAndSettle();
       expect(done, 1);
     });
