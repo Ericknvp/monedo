@@ -1,5 +1,3 @@
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +13,12 @@ class AppTheme {
   static final ValueNotifier<ThemeMode> themeModeNotifier =
       ValueNotifier<ThemeMode>(ThemeMode.system);
   static final ValueNotifier<bool> isDarkNotifier = ValueNotifier<bool>(false);
+
+  // Los widgets que usan colores estáticos deben depender del tema de
+  // Material incluso si se conservan en un IndexedStack o una ruta modal.
+  static void watch(BuildContext context) {
+    Theme.of(context);
+  }
 
   static bool get _isDark => isDarkNotifier.value;
 
@@ -45,7 +49,8 @@ class AppTheme {
   /// "sistema" y el usuario cambia el tema de su SO en caliente.
   static void refreshResolvedBrightness() {
     final platformIsDark =
-        PlatformDispatcher.instance.platformBrightness == Brightness.dark;
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark;
     isDarkNotifier.value = switch (themeModeNotifier.value) {
       ThemeMode.light => false,
       ThemeMode.dark => true,

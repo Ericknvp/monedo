@@ -83,6 +83,8 @@ class _MonedoAppState extends State<MonedoApp> with WidgetsBindingObserver {
       builder: (context, isDark, _) {
         return MaterialApp(
           title: 'Monedo',
+          // Cambiar Material y la paleta de Monedo en el mismo fotograma.
+          themeAnimationDuration: Duration.zero,
           builder: (_, child) => MotionPreferences(
               child: SessionTransition(
                   sessions:
