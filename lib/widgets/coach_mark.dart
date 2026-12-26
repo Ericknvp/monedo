@@ -241,11 +241,16 @@ Widget _placeCard(BuildContext context, CoachStep step, Widget card) {
             width: width,
             height: fallback ? area.height : space,
             child: Align(
-                alignment: side || fallback
-                    ? Alignment.center
-                    : below
-                        ? Alignment.topCenter
-                        : Alignment.bottomCenter,
+                alignment: side
+                    ? Alignment(
+                        0,
+                        ((target.center.dy - area.center.dy) * 2 / area.height)
+                            .clamp(-1.0, 1.0))
+                    : fallback
+                        ? Alignment.center
+                        : below
+                            ? Alignment.topCenter
+                            : Alignment.bottomCenter,
                 child: card))
       ]));
 }
