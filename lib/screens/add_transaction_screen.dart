@@ -126,7 +126,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         final key = (t.date.year, t.date.month, t.category);
         _spent[key] = (_spent[key] ?? 0) + cents(t.amount);
       }
-      if (!mounted) return;
       setState(() {
         for (final income in [true, false]) {
           _hints[income] = MovementHints(history, income);
@@ -160,9 +159,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       setState(() {
         _settings = prefs;
         _activeAccounts = accounts;
-        if (widget.transaction == null &&
-            !_pickedAccount &&
-            _selectedAccountId == null) {
+        if (widget.transaction == null && !_pickedAccount && !_isLoading) {
           final ids = accounts.map((a) => a.id).toList();
           _selectedAccountId =
               ids.length == 1 ? ids.single : prefs?.initialAccount(ids);
@@ -1729,17 +1726,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           source: _accounts,
           accountAction: _settings == null || widget.transaction != null
               ? null
-              : TextButton.icon(
-                  onPressed: () =>
-                      _setDefault(preferred ? null : _selectedAccountId),
-                  icon: Icon(
-                      preferred
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      size: 18),
-                  label: Text(preferred ? 'Predeterminado' : 'Usar por defecto',
-                      style: const TextStyle(fontSize: 12)),
-                ),
+              : Tooltip(
+                  message: preferred
+                      ? 'Quitar como predeterminado'
+                      : 'Usar en nuevos movimientos de este dispositivo',
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4)),
+                    onPressed: () =>
+                        _setDefault(preferred ? null : _selectedAccountId),
+                    icon: Icon(
+                        preferred
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 18),
+                    label: Text(
+                        preferred ? 'Predeterminado' : 'Usar por defecto',
+                        style: const TextStyle(fontSize: 12)),
+                  )),
           selectedAccountId: _selectedAccountId,
           onChanged: (v) {
             if (!mounted) return;

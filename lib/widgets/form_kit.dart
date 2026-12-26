@@ -306,10 +306,15 @@ class AccountPickerField extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (hasSelection && accountAction != null)
-              Row(children: [
-                Expanded(child: FormFieldLabel(label, dense: dense)),
-                accountAction!
-              ])
+              SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FormFieldLabel(label, dense: dense),
+                        accountAction!
+                      ]))
             else
               FormFieldLabel(label, dense: dense),
             if (snap.hasError)
