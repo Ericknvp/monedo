@@ -72,12 +72,16 @@ Future<void> openAddTransaction(
 class AddTransactionScreen extends StatefulWidget {
   final TransactionModel? transaction;
   final bool isDialog;
+  final Stream<List<AccountModel>>? accounts;
+  final String? owner;
   final bool initialIncome;
   final ({String title, double amount, bool income, String category})? template;
 
   const AddTransactionScreen({
     super.key,
     this.transaction,
+    this.accounts,
+    this.owner,
     this.isDialog = false,
     this.initialIncome = false,
     this.template,
@@ -97,16 +101,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _titleError;
   String? _amountError;
   String? _accountError;
-  final _txService = TransactionService();
-  final _accountService = AccountService();
-  final _recurringService = RecurringTransactionService();
+  late final _txService = TransactionService();
+  late final _accountService = AccountService();
+  late final _recurringService = RecurringTransactionService();
 
   late bool _isIncome = widget.initialIncome;
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
   String _selectedCategory = 'Otros';
   String? _selectedAccountId;
-  final _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final _uid =
+      widget.owner ?? FirebaseAuth.instance.currentUser?.uid ?? '';
   late final _preferences = MovementPreferences.load(_uid);
   MovementPreferences? _settings;
   List<AccountModel> _activeAccounts = const [];
@@ -148,8 +153,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   bool _pickedAccount = false;
-  late final _accounts =
-      _accountService.getAccounts(_uid).asyncMap((accounts) async {
+  late final _accounts = (widget.accounts ?? _accountService.getAccounts(_uid))
+      .asyncMap((accounts) async {
     MovementPreferences? prefs;
     try {
       prefs = await _preferences;
@@ -1113,14 +1118,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 Icon(Icons.repeat_rounded,
                     size: 15, color: AppTheme.onSurfaceVariant),
                 const SizedBox(width: 7),
-                Text(
-                  'Hacer movimiento recurrente',
+                Flexible(
+                    child: Text(
+                  'Repetir movimiento',
                   style: GoogleFonts.beVietnamPro(
                     color: AppTheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
-                ),
+                )),
               ],
             ),
           ),
@@ -1431,17 +1437,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 Icon(Icons.note_add_outlined,
                     size: 15, color: AppTheme.onSurfaceVariant),
                 const SizedBox(width: 7),
-                Text(
-                  _noteCtrl.text.isEmpty
-                      ? 'Agregar nota (opcional)'
-                      : _noteCtrl.text,
+                Flexible(
+                    child: Text(
+                  _noteCtrl.text.isEmpty ? 'Añadir nota' : _noteCtrl.text,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.beVietnamPro(
                     color: AppTheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
-                ),
+                )),
               ],
             ),
           ),
@@ -1465,9 +1470,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  _noteCtrl.text.isEmpty
-                      ? 'Agregar nota (opcional)'
-                      : _noteCtrl.text,
+                  _noteCtrl.text.isEmpty ? 'Añadir nota' : _noteCtrl.text,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.beVietnamPro(
                     color: AppTheme.onSurfaceVariant,
