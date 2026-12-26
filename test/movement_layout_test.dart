@@ -99,6 +99,14 @@ void main() {
         checkAlignment();
         expect(tester.widget<DropdownButton<String>>(picker).value, 'Nequi');
         expect(find.text('Predeterminado'), findsOneWidget);
+        final repeat = find.text('Repetir gasto');
+        await tester.ensureVisible(repeat);
+        await tester.pumpAndSettle();
+        await tester.tap(repeat);
+        await tester.pumpAndSettle();
+        expect(find.text('Repetir cada'), findsOneWidget);
+        expect(find.text('Fecha de inicio'), findsOneWidget);
+        expect(find.text('Programar movimiento'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
