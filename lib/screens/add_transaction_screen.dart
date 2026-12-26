@@ -186,7 +186,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   void initState() {
     super.initState();
     if (widget.transaction == null) _loadHints();
-    _amountFocus.addListener(() => setState(() {}));
+
     if (widget.transaction != null) {
       final t = widget.transaction!;
       _titleCtrl.text = t.title;
@@ -546,7 +546,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.surfaceContainerLowest,
       appBar: AppBar(
         backgroundColor: AppTheme.surfaceContainerLowest,
         elevation: 0,
@@ -788,6 +788,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildAmountHero(),
+        Divider(height: 22, color: AppTheme.surfaceVariant),
+        _buildAccountDropdown(dense: true),
         if (widget.template != null)
           const Padding(
               padding: EdgeInsets.only(top: 12),
@@ -808,17 +810,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
         _suggestions(),
         const SizedBox(height: 16),
-        _buildAccountDropdown(),
-        const SizedBox(height: 14),
         _buildCategoryDropdown(),
         _budgetHint(),
         const SizedBox(height: 12),
         _buildDatePicker(),
         const SizedBox(height: 16),
-        _buildNoteField(),
+        _buildNoteField(compact: true),
         if (widget.transaction == null) ...[
           const SizedBox(height: 16),
-          _buildRecurringSection(),
+          _buildRecurringSection(compact: true),
         ],
       ],
     );
@@ -870,13 +870,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  /// Monto primero (solo móvil): número gigante que lleva el color/signo
-  /// del tipo (Gasto/Ingreso), con el selector de tipo como píldora
-  /// compacta encima — mismo campo de texto y `AmountInputFormatter` de
-  /// siempre, solo que se ve como un display en vez de una caja de
-  /// formulario. En escritorio se usa [_buildDesktopAmountField] en su
-  /// lugar: un "hero" táctil de pantalla completa no encaja en un diálogo
-  /// pensado para mouse y teclado.
   Future<void> _calculate() async {
     final result = await showMovementCalculator(context, _amountCtrl.text);
     if (!mounted || result == null) return;
@@ -886,29 +879,19 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   Widget _buildAmountHero() {
-    final color = _isIncome ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
-    const amountSize = 52.0;
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppTheme.navyFixed, Color(0xff104654)]),
-        border: Border.all(
-            color: _amountFocus.hasFocus ? color : Colors.transparent,
-            width: 2),
-        borderRadius: BorderRadius.circular(24),
-      ),
+    final dark =
+        widget.isDialog || Theme.of(context).brightness == Brightness.dark;
+    final color = dark ? Colors.white : AppTheme.navyFixed;
+    final accent = _isIncome
+        ? (dark ? const Color(0xff89e7bf) : AppTheme.successFixed)
+        : (dark ? const Color(0xffffbb9f) : const Color(0xffb13f22));
+    final amountSize = widget.isDialog ? 56.0 : 50.0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: [
           _buildTypeToggle(),
-          const SizedBox(height: 6),
+          SizedBox(height: widget.isDialog ? 32 : 18),
           GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _amountFocus.requestFocus,
@@ -927,7 +910,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 30,
                               fontWeight: FontWeight.w700,
-                              color: color,
+                              color: accent,
                             ),
                           ),
                         ),
@@ -938,7 +921,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 24,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white70,
+                              color: color.withValues(alpha: .7),
                             ),
                           ),
                         ),
@@ -989,7 +972,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           const SizedBox(height: 6),
           TextButton.icon(
               onPressed: _calculate,
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              style: TextButton.styleFrom(
+                  foregroundColor: color.withValues(alpha: .78)),
               icon: const Icon(Icons.calculate_outlined, size: 18),
               label: Text('Calcular en ${CurrencyFormatter.current.code}')),
         ],
@@ -997,12 +981,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  Widget _buildTypeToggle({bool compact = false}) {
+  Widget _buildTypeToggle() {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 200);
     final selectedColor =
-        _isIncome ? AppTheme.secondaryFixed : const Color(0xffffb9a6);
+        _isIncome ? const Color(0xff99edc7) : const Color(0xffffc5ac);
     Widget option(bool income, String label, IconData icon) {
       final active = income == _isIncome;
       return Expanded(
@@ -1014,18 +998,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       : () => setState(() => _isIncome = income),
                   style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      minimumSize: Size(0, compact ? 36 : 44),
+                      minimumSize: const Size(0, 44),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       foregroundColor: active
                           ? AppTheme.navyFixed
-                          : compact
+                          : !widget.isDialog
                               ? AppTheme.onSurfaceVariant
                               : Colors.white,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(40)),
                       textStyle: GoogleFonts.beVietnamPro(
-                          fontSize: compact ? 12 : 14,
-                          fontWeight: FontWeight.w600)),
+                          fontSize: 14, fontWeight: FontWeight.w600)),
                   child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -1040,14 +1023,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
 
     return ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: compact ? 184 : 320),
+        constraints: const BoxConstraints(maxWidth: 320),
         child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-                color: compact
-                    ? AppTheme.surfaceContainerLow
+                color: !widget.isDialog
+                    ? AppTheme.surfaceContainerHigh
                     : const Color(0x20ffffff),
-                borderRadius: BorderRadius.circular(14)),
+                borderRadius: BorderRadius.circular(40)),
             child: Stack(children: [
               Positioned.fill(
                   child: AnimatedAlign(
@@ -1063,7 +1046,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                               duration: duration,
                               decoration: BoxDecoration(
                                   color: selectedColor,
-                                  borderRadius: BorderRadius.circular(10)))))),
+                                  borderRadius: BorderRadius.circular(40)))))),
               Row(children: [
                 option(false, 'Gasto', Icons.north_east_rounded),
                 option(true, 'Ingreso', Icons.south_west_rounded)
