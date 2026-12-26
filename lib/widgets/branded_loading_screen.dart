@@ -27,7 +27,7 @@ class BrandedLoadingScreen extends StatelessWidget {
                           Container(
                               width: 84,
                               height: 84,
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(25),
@@ -38,7 +38,8 @@ class BrandedLoadingScreen extends StatelessWidget {
                                         offset: Offset(0, 12))
                                   ]),
                               child: Image.asset(
-                                  'assets/images/logomonedo_new.png')),
+                                  'assets/images/logomonedo_new.png',
+                                  fit: BoxFit.contain)),
                           const SizedBox(height: 16),
                           Text('Monedo',
                               style: GoogleFonts.plusJakartaSans(
