@@ -515,29 +515,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.heroGradient,
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                decoration: AppTheme.summarySurface,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.account_balance_wallet_rounded,
-                            color: AppTheme.secondaryFixed, size: 16),
+                        Icon(Icons.account_balance_wallet_rounded,
+                            color: AppTheme.onSurfaceVariant, size: 16),
                         const SizedBox(width: 8),
                         Text(
                           'Saldo total',
                           style: GoogleFonts.beVietnamPro(
-                            color: AppTheme.secondaryFixed,
+                            color: AppTheme.onSurfaceVariant,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const Spacer(),
-                        const BalanceVisibilityToggle(
-                            color: AppTheme.secondaryFixed),
+                        BalanceVisibilityToggle(
+                            color: AppTheme.onSurfaceVariant),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -547,7 +544,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                         total,
                         animate: !MediaQuery.disableAnimationsOf(context),
                         style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
+                          color: AppTheme.primary,
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                         ),
@@ -557,7 +554,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     Text(
                       '${accounts.length} ${accounts.length == 1 ? 'bolsillo' : 'bolsillos'}',
                       style: GoogleFonts.beVietnamPro(
-                        color: Colors.white70,
+                        color: AppTheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
