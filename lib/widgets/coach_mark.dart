@@ -34,7 +34,7 @@ class CoachStep {
 bool _tourActive = false;
 
 /// Lanza un recorrido de tooltips con spotlight sobre [steps], en el mismo
-/// estilo en toda la app: burbuja oscura, puntos de progreso, "Saltar" y
+/// estilo en toda la app: progreso, navegación y
 /// "Siguiente"/"Entendido". Si ya hay un recorrido activo (p. ej. el
 /// usuario cambió de pestaña a mitad de otro), no hace nada.
 ///
@@ -74,6 +74,7 @@ void showCoachMarkTour({
               total: steps.length,
               onSkip: controller.skip,
               onNext: controller.next,
+              onBack: controller.previous,
             ),
           ),
         ],
@@ -103,6 +104,7 @@ class _CoachBubble extends StatelessWidget {
     required this.total,
     required this.onSkip,
     required this.onNext,
+    required this.onBack,
   });
 
   final CoachStep step;
@@ -110,116 +112,99 @@ class _CoachBubble extends StatelessWidget {
   final int total;
   final VoidCallback onSkip;
   final VoidCallback onNext;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     final isLast = index == total - 1;
-    return Align(
-      alignment: Alignment.center,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 340),
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: AppTheme.navyFixed,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.35),
-              blurRadius: 28,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (total > 1)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Row(
-                  children: List.generate(total, (i) {
-                    final active = i == index;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: AnimatedContainer(
-                        duration: Duration(
-                            milliseconds:
-                                MediaQuery.disableAnimationsOf(context)
-                                    ? 0
-                                    : 200),
-                        width: active ? 22 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? AppTheme.successFixed
-                              : Colors.white.withOpacity(0.22),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            Text(
-              step.title,
-              style: GoogleFonts.plusJakartaSans(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              step.description,
-              style: GoogleFonts.beVietnamPro(
-                color: AppTheme.onPrimaryContainer,
-                fontSize: 13.5,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                TextButton(
-                  onPressed: onSkip,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    'Saltar',
-                    style: GoogleFonts.beVietnamPro(
-                      color: Colors.white.withOpacity(0.55),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                ElevatedButton(
-                  onPressed: onNext,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.successFixed,
-                    foregroundColor: Colors.white,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 11),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    isLast ? 'Entendido' : 'Siguiente',
-                    style: GoogleFonts.beVietnamPro(
-                        fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark ? const Color(0xff81e6bc) : AppTheme.successFixed;
+    final ink = dark ? Colors.white : AppTheme.navyFixed;
+    final muted = dark ? const Color(0xffc4d6db) : const Color(0xff47616a);
+    return Center(
+        child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 364),
+            child: Material(
+                color: dark ? const Color(0xff123340) : Colors.white,
+                elevation: 12,
+                shadowColor: Colors.black38,
+                borderRadius: BorderRadius.circular(24),
+                child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(22, 10, 16, 18),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            if (total > 1) ...[
+                              Text('${index + 1} de $total',
+                                  style: TextStyle(
+                                      color: accent,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13)),
+                              const SizedBox(width: 12),
+                              Flexible(
+                                  child: LinearProgressIndicator(
+                                      value: (index + 1) / total,
+                                      color: accent,
+                                      backgroundColor:
+                                          accent.withValues(alpha: .15),
+                                      borderRadius: BorderRadius.circular(4))),
+                            ] else
+                              Icon(Icons.flag_outlined,
+                                  color: accent, size: 20),
+                            const Spacer(),
+                            IconButton(
+                                tooltip: 'Cerrar recorrido',
+                                onPressed: onSkip,
+                                icon: Icon(Icons.close_rounded,
+                                    color: muted, size: 21)),
+                          ]),
+                          Semantics(
+                              header: true,
+                              liveRegion: true,
+                              child: Text(step.title,
+                                  style: GoogleFonts.plusJakartaSans(
+                                      color: ink,
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -.5))),
+                          const SizedBox(height: 8),
+                          Text(step.description,
+                              style: GoogleFonts.beVietnamPro(
+                                  color: muted, fontSize: 14, height: 1.55)),
+                          const SizedBox(height: 18),
+                          OverflowBar(
+                              alignment: index > 0
+                                  ? MainAxisAlignment.spaceBetween
+                                  : MainAxisAlignment.end,
+                              overflowAlignment: OverflowBarAlignment.end,
+                              children: [
+                                if (index > 0)
+                                  TextButton.icon(
+                                      onPressed: onBack,
+                                      style: TextButton.styleFrom(
+                                          foregroundColor: muted),
+                                      icon: const Icon(Icons.arrow_back_rounded,
+                                          size: 18),
+                                      label: const Text('Atrás')),
+                                FilledButton.icon(
+                                    onPressed: onNext,
+                                    style: FilledButton.styleFrom(
+                                        backgroundColor: accent,
+                                        foregroundColor: dark
+                                            ? AppTheme.navyFixed
+                                            : Colors.white,
+                                        minimumSize: const Size(0, 46)),
+                                    iconAlignment: IconAlignment.end,
+                                    icon: Icon(
+                                        isLast
+                                            ? Icons.check_rounded
+                                            : Icons.arrow_forward_rounded,
+                                        size: 18),
+                                    label: Text(
+                                        isLast ? 'Entendido' : 'Siguiente'))
+                              ])
+                        ])))));
   }
 }
