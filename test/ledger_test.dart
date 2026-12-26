@@ -70,6 +70,16 @@ void main() {
         .doc('g')
         .set({'userId': 'u', 'savedAmount': 0.0, 'targetAmount': 250.0});
   });
+  test('Deshacer restaura el saldo y conserva movimientos similares', () async {
+    final original = await balance();
+    final first = await ledger.addTransaction(item(20));
+    final second = await ledger.addTransaction(item(20));
+    expect(first.id, isNot(second.id));
+    await ledger.deleteTransaction(second);
+    expect(await balance(), original - 20);
+    await ledger.deleteTransaction(first);
+    expect(await balance(), original);
+  });
   test('Mover un gasto y eliminarlo dos veces solo revierte una vez', () async {
     await ledger.addTransaction(item(20));
     final original = (await items()).single;
