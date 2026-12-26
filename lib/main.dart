@@ -105,15 +105,22 @@ class _MonedoAppState extends State<MonedoApp> with WidgetsBindingObserver {
   }
 }
 
-class AuthWrapper extends StatelessWidget {
+class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
 
   @override
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<AuthWrapper> {
+  // Mantener la suscripción al cambiar de moneda o tema.
+  late final _sessions = AuthService().authStateChanges;
+
+  @override
   Widget build(BuildContext context) {
-    final authService = AuthService();
 
     return StreamBuilder(
-      stream: authService.authStateChanges,
+      stream: _sessions,
       builder: (context, snapshot) {
         // El link de "olvidé mi contraseña" debe funcionar sin importar
         // si ya hay una sesión activa en este navegador. Se detecta tanto

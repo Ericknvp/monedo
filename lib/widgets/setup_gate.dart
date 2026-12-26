@@ -25,17 +25,8 @@ import 'branded_loading_screen.dart';
 /// también el paso de categorías y se activa el recorrido guiado
 /// ([OnboardingTour]).
 ///
-/// Esa marca se guarda en [_confirmedNewAccounts] (estático: sobrevive a
-/// que este State se recree) porque, al elegir la moneda dentro del propio
-/// onboarding, [CurrencyFormatter.setCurrency] notifica al
-/// `ValueListenableBuilder` que envuelve toda la app en main.dart. Eso
-/// reconstruye [AuthWrapper] entero: su `StreamBuilder` pasa un instante por
-/// `ConnectionState.waiting` (nueva suscripción a `authStateChanges`) antes
-/// de volver a emitir el usuario ya autenticado, y en ese instante
-/// `AuthWrapper` muestra `BrandedLoadingScreen`, destruyendo este `SetupGate`
-/// a mitad del onboarding. Cuando se vuelve a crear, la moneda ya quedó
-/// guardada (`_needsCurrency` da `false`), así que sin esta marca se perdía
-/// la detección de cuenta nueva justo después del primer paso.
+/// [_confirmedNewAccounts] conserva la marca si se recrea la ruta tras
+/// guardar la moneda, cuando ese dato ya no permite distinguir cuentas nuevas.
 class SetupGate extends StatefulWidget {
   final Widget child;
 
