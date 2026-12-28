@@ -75,7 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               PreferencesSection(
                   onUsernameChanged: widget.onUsernameChanged,
                   showQuickLinks: !isDesktop,
-                  // Support card
+                  // ventana de soporte (cambiar ux)
                   help: SettingsHelp(
                       userId: FirebaseAuth.instance.currentUser?.uid ?? '',
                       joined: widget.memberSince == null

@@ -51,8 +51,6 @@ app.*.map.json
 # Claude Code / agents / skills (local tooling, not project source)
 .agents/
 .claude/
-skills-lock.json
-DESIGN.md
 
 # impeccable-ignore-start
 # Ephemeral output, runtime state, and per-dev overrides.

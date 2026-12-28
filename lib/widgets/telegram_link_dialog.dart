@@ -305,7 +305,7 @@ class TelegramLinkDialogContent extends StatelessWidget {
             children: [
               _header(),
               const SizedBox(height: 20),
-              _pinPanel(),
+              _pinPanel(context),
               const SizedBox(height: 20),
               if (error == null) ...[
                 _instructions(context),
@@ -423,13 +423,13 @@ class TelegramLinkDialogContent extends StatelessWidget {
     );
   }
 
-  Widget _pinPanel() {
+  Widget _pinPanel(BuildContext context) {
     if (loading) return _skeletonPanel();
     if (error != null) return _errorPanel(error!);
-    return _activePanel();
+    return _activePanel(context);
   }
 
-  Widget _activePanel() {
+  Widget _activePanel(BuildContext context) {
     final value = pin ?? '';
     final progress = remaining.inMilliseconds /
         TelegramLinkService.pinLifetime.inMilliseconds;
