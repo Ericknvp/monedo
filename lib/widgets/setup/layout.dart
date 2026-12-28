@@ -44,7 +44,7 @@ class SetupLayout extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(
                 height: 1.5, color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 22),
-        content,
+        KeyedSubtree(key: ValueKey(stage), child: content),
         if (short) actions
       ]);
       return Center(
@@ -61,6 +61,7 @@ class SetupLayout extends StatelessWidget {
                           const SizedBox(width: 60)
                         ],
                         Expanded(
+                            key: const ValueKey('setup-column'),
                             flex: 11,
                             child: Center(
                                 child: ConstrainedBox(
@@ -88,6 +89,7 @@ class SetupLayout extends StatelessWidget {
                                             total: steps.length,
                                             label: stage.label),
                                       Expanded(
+                                          key: const ValueKey('setup-body'),
                                           child: SetupBody(
                                               stage: stage,
                                               reverse: reverse,
