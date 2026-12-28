@@ -28,6 +28,7 @@ import '../widgets/transfer_preview.dart';
 Future<String?> showAddAccountSheet(
   BuildContext context, {
   required String userId,
+  PocketPreset? preset,
 }) {
   final isDesktop = MediaQuery.of(context).size.width >= 900;
 
@@ -47,7 +48,7 @@ Future<String?> showAddAccountSheet(
               clipBehavior: Clip.antiAlias,
               elevation: 4,
               shadowColor: Colors.black.withValues(alpha: 0.12),
-              child: _AddAccountSheet(userId: userId, isDialog: true),
+              child: _AddAccountSheet(userId: userId, isDialog: true, preset: preset),
             ),
           ),
         ),
@@ -64,7 +65,7 @@ Future<String?> showAddAccountSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (ctx) => _AddAccountSheet(userId: userId, isDialog: false),
+    builder: (ctx) => _AddAccountSheet(userId: userId, isDialog: false, preset: preset),
   );
 }
 
@@ -758,11 +759,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
   }
 }
 
+enum PocketPreset { cash, bank, wallet }
+
 class _AddAccountSheet extends StatefulWidget {
   final String userId;
   final bool isDialog;
 
-  const _AddAccountSheet({required this.userId, required this.isDialog});
+  final PocketPreset? preset;
+  const _AddAccountSheet({required this.userId, required this.isDialog, this.preset});
 
   @override
   State<_AddAccountSheet> createState() => _AddAccountSheetState();
@@ -782,6 +786,19 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
   String _cashName = 'Efectivo';
   String _bankName = '';
   _AccountKind? _kind;
+
+  @override
+  void initState() {
+    super.initState();
+    final preset = widget.preset;
+    if (preset == null) return;
+    _kind = preset == PocketPreset.cash ? _AccountKind.cash : _AccountKind.bank;
+    _nameCtrl.text = switch (preset) {
+      PocketPreset.cash => _cashName,
+      PocketPreset.bank => '',
+      PocketPreset.wallet => 'Billetera digital',
+    };
+  }
 
   @override
   void dispose() {
