@@ -40,6 +40,13 @@ class _CurrenciesState extends State<SetupCurrencies> {
         const Text(
             'No encontramos esa moneda. Prueba con otro nombre o código.'),
       for (final c in list) ...[
+        if (search.text.isEmpty && (c == list.first || c == list[3]))
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 10),
+            child: Text(
+                c == list.first ? 'Monedas frecuentes' : 'Otras monedas',
+                style: Theme.of(context).textTheme.labelLarge),
+          ),
         SetupChoice(
             leading: SizedBox(
                 width: 40,
