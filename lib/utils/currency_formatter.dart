@@ -107,10 +107,10 @@ class CurrencyFormatter {
 
   /// Agrupa un número con el separador de miles/decimales de la moneda
   /// activa, sin símbolo (ej. "1.234,56" para COP, "1,234.56" para USD).
-  static String formatNumber(double amount) {
-    final c = current;
+  static String formatNumber(double amount, {Currency? currency}) {
+    final c = currency ?? current;
     if (!amount.isFinite) return '—';
-    if (amount < 0) return '-${formatNumber(-amount)}';
+    if (amount < 0) return '-${formatNumber(-amount, currency: c)}';
     final digits = c.decimalDigits == 0 && amount != amount.roundToDouble()
         ? 2
         : c.decimalDigits;
