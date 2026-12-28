@@ -64,7 +64,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (widget.showAccounts) SetupStage.accounts,
     if (widget.showCategories) SetupStage.categories,
     if (widget.newAccount) SetupStage.goal,
-    if (widget.showCurrency || widget.showAccounts || widget.showCategories)
+    if (widget.newAccount ||
+        widget.showCurrency ||
+        widget.showAccounts ||
+        widget.showCategories)
       SetupStage.summary,
   ];
 
@@ -207,8 +210,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           await GoalService().addGoal(draft.create(uid));
           goalCreated = true;
         }
-        if (mounted && widget.showCategories)
+        if (mounted && widget.showCategories) {
           await EnabledCategoriesService().publish(uid);
+        }
         if (mounted) await widget.onFinish();
       } else {
         final destination = editing ? _steps.length - 1 : _page + 1;
@@ -226,6 +230,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget content() {
     switch (stage) {
       case SetupStage.welcome:
+        if (!widget.newAccount) {
+          return const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.sync_rounded),
+            title: Text('En tu celular y en la web'),
+            subtitle: Text(
+                'Usa la misma cuenta para consultar tus movimientos desde cualquier dispositivo.'),
+          );
+        }
         return Column(children: [
           for (final item in const [
             (Icons.wallet_outlined, 'Organiza tus bolsillos'),
@@ -337,7 +350,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final last = _page == _steps.length - 1;
     final name = widget.displayName?.trim().split(' ').first;
     return PopScope(
-        canPop: _page == 0 && !_saving,
+        canPop: _page == 0 && !editing && !_saving,
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop && !_saving) back();
         },
@@ -353,7 +366,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             content: AbsorbPointer(absorbing: _saving, child: content()),
             actions: SetupNavigation(
                 saving: _saving,
-                back: _page > 0 ? back : null,
+                back: _page > 0 || editing ? back : null,
                 next: ready ? () => next() : null,
                 skip: stage == SetupStage.goal ? () => next(skip: true) : null,
                 label: editing
