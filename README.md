@@ -66,11 +66,13 @@ Tipografía: **Plus Jakarta Sans** (encabezados y cuerpo) / **Be Vietnam Pro** (
 
 ## Última APK publicada
 
-[Descargar Monedo v2.5.0](https://github.com/Ericknvp/monedo/releases/tag/v2.5.0)
+[Descargar Monedo v3.0.0](https://github.com/Ericknvp/monedo/releases/download/v3.0.0/monedo.apk)
 
 ## Changelog
 
-### v3.0.0 — En preparación
+### v3.0.0 — Diciembre 2026
+
+- La configuración inicial muestra el avance, permite buscar moneda, elegir bolsillos y categorías, crear una meta opcional y revisar las elecciones antes de terminar.
 
 - Ajustes reúne cuenta, apariencia, privacidad, conexiones y ayuda. Busca por tema o abre Acerca de Monedo para consultar la versión instalada.
 - El panel, la navegación y los formularios se adaptan a móvil y escritorio. El menú lateral se puede plegar.
