@@ -17,7 +17,9 @@ class SetupPreview extends StatelessWidget {
   final bool wide;
   @override
   Widget build(BuildContext context) {
-    final art = WalletArt(stage: stage, symbol: symbol);
+    final art = MediaQuery.withNoTextScaling(
+      child: WalletArt(stage: stage, symbol: symbol),
+    );
     final info = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment:
