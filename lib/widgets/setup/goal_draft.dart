@@ -22,9 +22,11 @@ class SetupGoalDraft {
       savedAmount: initial!,
       createdAt: DateTime.now());
   void changeCurrency(Currency next) {
-    if (amount != null)
+    if (amount != null) {
       target = CurrencyFormatter.formatNumber(amount!, currency: next);
-    if (saved.isNotEmpty && initial != null)
+    }
+    if (saved.isNotEmpty && initial != null) {
       saved = CurrencyFormatter.formatNumber(initial!, currency: next);
+    }
   }
 }
