@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'motion.dart';
 
 class SetupChoice extends StatelessWidget {
@@ -41,7 +42,13 @@ class SetupChoice extends StatelessWidget {
                 type: MaterialType.transparency,
                 child: InkWell(
                     borderRadius: shape,
-                    onTap: onTap,
+                    onTap: onTap == null
+                        ? null
+                        : () {
+                            if (selected != null)
+                              HapticFeedback.selectionClick();
+                            onTap!();
+                          },
                     child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 15),
