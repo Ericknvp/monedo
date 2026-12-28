@@ -42,6 +42,7 @@ class _SetupGateState extends State<SetupGate> {
   final _authService = AuthService();
   final _accountService = AccountService();
   bool? _needsCurrency;
+  String? _name;
   bool? _needsAccounts;
 
   @override
@@ -52,6 +53,7 @@ class _SetupGateState extends State<SetupGate> {
 
   Future<void> _check() async {
     final userData = await _authService.getCurrentUserData();
+    _name = userData?.username;
     if (userData?.currency != null) {
       CurrencyFormatter.setCurrency(userData!.currency!);
     }
@@ -94,6 +96,8 @@ class _SetupGateState extends State<SetupGate> {
         showCurrency: _needsCurrency!,
         showAccounts: _needsAccounts!,
         showCategories: isNewAccount,
+        newAccount: isNewAccount,
+        displayName: _name,
         onFinish: () async {
           if (isNewAccount) {
             _confirmedNewAccounts.remove(uid);
