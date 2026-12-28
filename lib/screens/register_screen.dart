@@ -275,14 +275,14 @@ class _PostAuthOnboardingState extends State<PostAuthOnboarding> {
   @override
   Widget build(BuildContext context) {
     if (_done) return const DashboardScreen();
-    // La bienvenida ya se muestra antes de registrarse (OnboardingGate
-    // delante de RegisterScreen). Aquí, con la cuenta recién creada, solo
-    // falta moneda y bolsillos.
+    // La configuración de la cuenta es independiente de la introducción pública.
     return OnboardingScreen(
       showWelcome: false,
       showCurrency: true,
       showAccounts: true,
       showCategories: true,
+      newAccount: true,
+      displayName: AuthService().currentUser?.displayName,
       onFinish: () async {
         final uid = AuthService().currentUser?.uid;
         if (uid != null) await OnboardingTour.markNewAccount(uid);
